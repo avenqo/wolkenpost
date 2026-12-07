@@ -1,0 +1,338 @@
+<title>Wolkenpost – schematic</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a calm datasheet – schematic full width, tables and notes below */
+:root {
+  --bg: #f4f6f8; --panel: #ffffff; --fg: #1b232d; --muted: #5a6573; --rule: #d3d9e1; --block: #8a95a3;
+  --v5: #c2362c; --gnd: #2b333d; --v33: #b8710c; --data: #1d66c9;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151a; --panel: #181e25; --fg: #e4e9ef; --muted: #98a3b1; --rule: #2a323c; --block: #6c7887;
+  --v5: #f2675c; --gnd: #c3ccd7; --v33: #f0a53d; --data: #5ea3ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11151a; --panel: #181e25; --fg: #e4e9ef; --muted: #98a3b1; --rule: #2a323c; --block: #6c7887;
+  --v5: #f2675c; --gnd: #c3ccd7; --v33: #f0a53d; --data: #5ea3ff; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 28px; }
+header { display: grid; gap: 4px; }
+h1 { font-size: 1.6rem; font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; font-weight: 600; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+p { margin: 0; }
+.sub { color: var(--muted); max-width: 70ch; }
+.sheet { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; }
+.sheet svg { display: block; width: 100%; min-width: 980px; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.85rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { display: inline-block; width: 22px; height: 3px; border-radius: 2px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 28px; }
+.cols > section { min-width: 0; }
+.tbl { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+td.m, code { font-family: var(--mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; max-width: 75ch; }
+ol li::marker { color: var(--muted); font-family: var(--mono); font-size: 0.85em; }
+b { font-weight: 600; }
+
+/* schematic */
+.w { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rail { stroke-width: 3.2; }
+.v5 { stroke: var(--v5); } .gnd { stroke: var(--gnd); } .v33 { stroke: var(--v33); } .dat { stroke: var(--data); }
+.dot5 { fill: var(--v5); } .dotg { fill: var(--gnd); } .dot3 { fill: var(--v33); } .dotd { fill: var(--data); }
+.blk { fill: var(--panel); stroke: var(--block); stroke-width: 1.5; }
+.sym { fill: var(--panel); stroke: var(--fg); stroke-width: 1.6; }
+.fillfg { fill: var(--fg); }
+.t { fill: var(--fg); font-family: var(--sans); font-size: 13px; }
+.tb { fill: var(--fg); font-family: var(--sans); font-size: 15px; font-weight: 600; }
+.tp { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
+.ts { fill: var(--muted); font-family: var(--sans); font-size: 12px; }
+.tv5 { fill: var(--v5); font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.tg { fill: var(--gnd); font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.led { fill: var(--panel); stroke: var(--block); stroke-width: 1; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Wolkenpost – schematic</h1>
+    <p class="sub">ESP32 DevKit (WROOM-32D), four 8×8 modules (WS2812B-64), halo strip, AM312 PIR sensor, light sensor, DS18B20 temperature sensor and TTP223 touch module on one 5 V supply. All grounds are connected; ground symbols mean GND.</p>
+  </header>
+
+  <div class="legend" aria-label="Legend">
+    <span><i style="background:var(--v5)"></i>+5 V</span>
+    <span><i style="background:var(--gnd)"></i>GND</span>
+    <span><i style="background:var(--v33)"></i>3.3 V from the ESP32</span>
+    <span><i style="background:var(--data)"></i>Data / signals</span>
+  </div>
+
+  <div class="sheet">
+  <svg viewBox="0 0 1240 790" role="img" aria-label="Wall cloud schematic">
+    <!-- PSU -->
+    <rect class="blk" x="20" y="46" width="110" height="88" rx="5"/>
+    <text class="tb" x="75" y="84" text-anchor="middle">PSU</text>
+    <text class="ts" x="75" y="104" text-anchor="middle">5 V ⎓ 4–6 A</text>
+    <text class="tv5" x="120" y="66" text-anchor="end">+</text>
+    <text class="tg" x="120" y="126" text-anchor="end">−</text>
+
+    <!-- rails -->
+    <path class="w v5" d="M130 70 H150"/>
+    <rect class="sym" x="150" y="63" width="40" height="14"/>
+    <path class="w v5" d="M150 70 H190"/>
+    <text class="t" x="170" y="54" text-anchor="middle">F1 5 A</text>
+    <path class="w rail v5" d="M190 70 H1200"/>
+    <path class="w rail gnd" d="M130 110 H1200"/>
+    <text class="tv5" x="448" y="61">+5 V · 0.75 mm²</text>
+    <text class="tg" x="448" y="128">GND · 0.75 mm²</text>
+
+    <!-- C1 -->
+    <path class="w v5" d="M215 70 V86"/>
+    <path class="w gnd" d="M215 94 V110"/>
+    <rect class="sym" x="202" y="84" width="26" height="3" style="fill:var(--fg)"/>
+    <rect x="202" y="93" width="26" height="4" class="fillfg"/>
+    <text class="t" x="196" y="86" text-anchor="end">+</text>
+    <text class="t" x="236" y="94">C1 1000 µF</text>
+    <circle class="dot5" cx="215" cy="70" r="4"/><circle class="dotg" cx="215" cy="110" r="4"/>
+
+    <!-- ESP32 -->
+    <rect class="blk" x="250" y="200" width="180" height="270" rx="5"/>
+    <text class="tb" x="340" y="330" text-anchor="middle">ESP32 DevKit</text>
+    <text class="ts" x="340" y="350" text-anchor="middle">52 × 28.8 mm</text>
+    <path class="w v5" d="M370 200 V70"/><circle class="dot5" cx="370" cy="70" r="4"/>
+    <path class="w gnd" d="M415 200 V110"/><circle class="dotg" cx="415" cy="110" r="4"/>
+    <text class="tp" x="370" y="218" text-anchor="middle">VIN</text>
+    <text class="tp" x="415" y="218" text-anchor="middle">GND</text>
+    <text class="tp" x="422" y="264" text-anchor="end">GPIO 5</text>
+    <text class="tp" x="422" y="304" text-anchor="end">GPIO 18</text>
+    <text class="tp" x="280" y="458" text-anchor="middle">GPIO 27</text>
+    <text class="tp" x="330" y="440" text-anchor="middle">3V3</text>
+    <text class="tp" x="400" y="458" text-anchor="middle">GPIO 34</text>
+    <text class="tp" x="422" y="416" text-anchor="end">GPIO 32</text>
+    <text class="tp" x="422" y="440" text-anchor="end">GPIO 4</text>
+
+    <!-- level shifter U1 -->
+    <rect class="blk" x="520" y="210" width="150" height="170" rx="5"/>
+    <text class="tb" x="595" y="340" text-anchor="middle">U1</text>
+    <text class="ts" x="595" y="358" text-anchor="middle">74AHCT125</text>
+    <text class="tp" x="528" y="264">1A (2)</text>
+    <text class="tp" x="528" y="304">2A (5)</text>
+    <text class="tp" x="662" y="264" text-anchor="end">1Y (3)</text>
+    <text class="tp" x="662" y="304" text-anchor="end">2Y (6)</text>
+    <text class="tp" x="560" y="227" text-anchor="middle">VCC 14</text>
+    <text class="tp" x="630" y="227" text-anchor="middle">GND 7</text>
+    <text class="tp" x="560" y="372" text-anchor="middle">1OE 1</text>
+    <text class="tp" x="630" y="372" text-anchor="middle">2OE 4</text>
+    <path class="w v5" d="M560 210 V70"/><circle class="dot5" cx="560" cy="70" r="4"/>
+    <path class="w gnd" d="M630 210 V110"/><circle class="dotg" cx="630" cy="110" r="4"/>
+    <!-- C2 -->
+    <path class="w v5" d="M560 165 H588"/><path class="w gnd" d="M596 165 H630"/>
+    <path class="w" style="stroke:var(--fg)" d="M588 154 V176 M596 154 V176"/>
+    <circle class="dot5" cx="560" cy="165" r="4"/><circle class="dotg" cx="630" cy="165" r="4"/>
+    <text class="t" x="595" y="146" text-anchor="middle">C2 100 nF</text>
+    <!-- OE to GND -->
+    <path class="w gnd" d="M560 380 V386 M550 386 H570 M554 391 H566 M558 396 H562"/>
+    <path class="w gnd" d="M630 380 V386 M620 386 H640 M624 391 H636 M628 396 H632"/>
+
+    <!-- data ESP → U1 -->
+    <path class="w dat" d="M430 260 H520"/>
+    <path class="w dat" d="M430 300 H520"/>
+
+    <!-- R1 → M1 -->
+    <path class="w dat" d="M670 260 H690"/>
+    <rect class="sym" x="690" y="253" width="44" height="14"/>
+    <path class="w dat" d="M734 260 H790"/>
+    <text class="t" x="712" y="245" text-anchor="middle">R1 330 Ω</text>
+
+    <!-- R2 → Halo -->
+    <path class="w dat" d="M670 300 H690"/>
+    <rect class="sym" x="690" y="293" width="44" height="14"/>
+    <path class="w dat" d="M734 300 H770 V560 H790"/>
+    <text class="t" x="712" y="326" text-anchor="middle">R2 330 Ω</text>
+
+    <!-- modules -->
+    <g>
+      <rect class="blk" x="790" y="200" width="95" height="130" rx="4"/>
+      <text class="tb" x="837" y="285" text-anchor="middle">M1</text>
+      <text class="ts" x="837" y="304" text-anchor="middle">8×8</text>
+      <text class="tp" x="815" y="217" text-anchor="middle">V+</text>
+      <text class="tp" x="860" y="217" text-anchor="middle">V−</text>
+      <text class="tp" x="796" y="264">IN</text>
+      <text class="tp" x="879" y="264" text-anchor="end">OUT</text>
+      <path class="w v5" d="M815 200 V70"/><circle class="dot5" cx="815" cy="70" r="4"/>
+      <path class="w gnd" d="M860 200 V110"/><circle class="dotg" cx="860" cy="110" r="4"/>
+    </g>
+    <path class="w dat" d="M885 260 H900"/>
+    <g>
+      <rect class="blk" x="900" y="200" width="95" height="130" rx="4"/>
+      <text class="tb" x="947" y="285" text-anchor="middle">M2</text>
+      <text class="ts" x="947" y="304" text-anchor="middle">8×8</text>
+      <text class="tp" x="925" y="217" text-anchor="middle">V+</text>
+      <text class="tp" x="970" y="217" text-anchor="middle">V−</text>
+      <text class="tp" x="906" y="264">IN</text>
+      <text class="tp" x="989" y="264" text-anchor="end">OUT</text>
+      <path class="w v5" d="M925 200 V70"/><circle class="dot5" cx="925" cy="70" r="4"/>
+      <path class="w gnd" d="M970 200 V110"/><circle class="dotg" cx="970" cy="110" r="4"/>
+    </g>
+    <path class="w dat" d="M995 260 H1010"/>
+    <g>
+      <rect class="blk" x="1010" y="200" width="95" height="130" rx="4"/>
+      <text class="tb" x="1057" y="285" text-anchor="middle">M3</text>
+      <text class="ts" x="1057" y="304" text-anchor="middle">8×8</text>
+      <text class="tp" x="1035" y="217" text-anchor="middle">V+</text>
+      <text class="tp" x="1080" y="217" text-anchor="middle">V−</text>
+      <text class="tp" x="1016" y="264">IN</text>
+      <text class="tp" x="1099" y="264" text-anchor="end">OUT</text>
+      <path class="w v5" d="M1035 200 V70"/><circle class="dot5" cx="1035" cy="70" r="4"/>
+      <path class="w gnd" d="M1080 200 V110"/><circle class="dotg" cx="1080" cy="110" r="4"/>
+    </g>
+    <path class="w dat" d="M1105 260 H1120"/>
+    <g>
+      <rect class="blk" x="1120" y="200" width="95" height="130" rx="4"/>
+      <text class="tb" x="1167" y="285" text-anchor="middle">M4</text>
+      <text class="ts" x="1167" y="304" text-anchor="middle">8×8</text>
+      <text class="tp" x="1145" y="217" text-anchor="middle">V+</text>
+      <text class="tp" x="1190" y="217" text-anchor="middle">V−</text>
+      <text class="tp" x="1126" y="264">IN</text>
+      <text class="tp" x="1209" y="264" text-anchor="end">OUT</text>
+      <path class="w v5" d="M1145 200 V70"/><circle class="dot5" cx="1145" cy="70" r="4"/>
+      <path class="w gnd" d="M1190 200 V110"/><circle class="dotg" cx="1190" cy="110" r="4"/>
+    </g>
+    <text class="ts" x="1002" y="356" text-anchor="middle">Data in series OUT → IN · each module fed separately, 0.5 mm²</text>
+
+    <!-- Halo -->
+    <text class="t" x="1002" y="526" text-anchor="middle">Halo strip WS2812B · 53 LEDs (≈ 89 cm, ring around the base)</text>
+    <rect class="blk" x="790" y="540" width="425" height="40" rx="4"/>
+    <text class="tp" x="798" y="564">DIN</text>
+    <g>
+      <rect class="led" x="835" y="551" width="18" height="18"/><rect class="led" x="870" y="551" width="18" height="18"/>
+      <rect class="led" x="905" y="551" width="18" height="18"/><rect class="led" x="940" y="551" width="18" height="18"/>
+      <rect class="led" x="975" y="551" width="18" height="18"/><rect class="led" x="1010" y="551" width="18" height="18"/>
+      <rect class="led" x="1045" y="551" width="18" height="18"/><rect class="led" x="1080" y="551" width="18" height="18"/>
+      <rect class="led" x="1115" y="551" width="18" height="18"/><rect class="led" x="1150" y="551" width="18" height="18"/>
+      <rect class="led" x="1185" y="551" width="18" height="18"/>
+    </g>
+    <path class="w v5" d="M815 580 V608"/><text class="tv5" x="815" y="624" text-anchor="middle">+5 V</text>
+    <path class="w gnd" d="M860 580 V605 M850 605 H870 M854 610 H866 M858 615 H862"/>
+    <text class="ts" x="838" y="646" text-anchor="middle">Start</text>
+    <path class="w v5" d="M1145 580 V608"/><text class="tv5" x="1145" y="624" text-anchor="middle">+5 V</text>
+    <path class="w gnd" d="M1190 580 V605 M1180 605 H1200 M1184 610 H1196 M1188 615 H1192"/>
+    <text class="ts" x="1167" y="646" text-anchor="middle">End (recommended)</text>
+
+    <!-- 3V3 net -->
+    <path class="w v33" d="M330 470 V530 H310 V600"/>
+    <path class="w v33" d="M330 530 H470 V555"/>
+    <path class="w v33" d="M365 530 V728 H675 V645 H690 M545 728 V560"/>
+    <circle class="dot3" cx="365" cy="530" r="4"/><circle class="dot3" cx="545" cy="728" r="4"/>
+    <circle class="dot3" cx="330" cy="530" r="4"/>
+    <!-- PIR -->
+    <path class="w dat" d="M280 470 V600"/>
+    <rect class="blk" x="240" y="600" width="110" height="80" rx="5"/>
+    <text class="tp" x="278" y="617" text-anchor="middle">OUT</text>
+    <text class="tp" x="314" y="617" text-anchor="middle">VCC</text>
+    <text class="tb" x="295" y="648" text-anchor="middle">PIR</text>
+    <text class="ts" x="295" y="666" text-anchor="middle">AM312</text>
+    <path class="w gnd" d="M295 680 V705 M285 705 H305 M289 710 H301 M293 715 H297"/>
+    <!-- LDR + R3 -->
+    <rect class="sym" x="463" y="555" width="14" height="40"/>
+    <path class="w" style="stroke:var(--fg)" d="M432 548 L455 565 M455 565 L446 564 M455 565 L452 557 M432 566 L455 583 M455 583 L446 582 M455 583 L452 575"/>
+    <text class="t" x="430" y="603" text-anchor="end">LDR</text>
+    <text class="ts" x="430" y="619" text-anchor="end">GL5528</text>
+    <path class="w dat" d="M470 595 V620"/>
+    <path class="w dat" d="M400 470 V500 H510 V620 H470"/>
+    <circle class="dotd" cx="470" cy="620" r="4"/>
+    <path class="w gnd" d="M470 620 V640"/>
+    <rect class="sym" x="463" y="640" width="14" height="40"/>
+    <text class="t" x="488" y="665">R3 10 kΩ</text>
+    <path class="w gnd" d="M470 680 V705 M460 705 H480 M464 710 H476 M468 715 H472"/>
+    <text class="ts" x="380" y="748" text-anchor="middle">brighter = higher voltage at GPIO 34</text>
+
+    <!-- DS18B20 + R5 -->
+    <path class="w v33" d="M545 560 H595"/><path class="w dat" d="M625 560 H640"/>
+    <path class="w v33" d="M580 560 V600"/>
+    <circle class="dot3" cx="580" cy="560" r="4"/>
+    <rect class="sym" x="595" y="554" width="30" height="12"/>
+    <text class="ts" x="610" y="548" text-anchor="middle">R5 4.7 kΩ</text>
+    <path class="w dat" d="M430 436 H640 V600"/>
+    <circle class="dotd" cx="640" cy="560" r="4"/>
+    <rect class="blk" x="560" y="600" width="100" height="90" rx="5"/>
+    <text class="tp" x="580" y="617" text-anchor="middle">VDD</text>
+    <text class="tp" x="640" y="617" text-anchor="middle">DQ</text>
+    <text class="tb" x="610" y="643" text-anchor="middle">DS18B20</text>
+    <text class="ts" x="610" y="661" text-anchor="middle">temperature</text>
+    <text class="tp" x="610" y="683" text-anchor="middle">GND</text>
+    <path class="w gnd" d="M610 690 V705 M600 705 H620 M604 710 H616 M608 715 H612"/>
+
+    <!-- TTP223 -->
+    <path class="w dat" d="M430 412 H740 V600"/>
+    <rect class="blk" x="690" y="600" width="80" height="90" rx="5"/>
+    <text class="tp" x="696" y="649">VCC</text>
+    <text class="tp" x="740" y="617" text-anchor="middle">I/O</text>
+    <text class="tb" x="730" y="667" text-anchor="middle">TTP223</text>
+    <text class="tp" x="730" y="683" text-anchor="middle">GND</text>
+    <path class="w gnd" d="M730 690 V705 M720 705 H740 M724 710 H736 M728 715 H732"/>
+    <text class="ts" x="665" y="772" text-anchor="middle">DS18B20 outside the cloud on a 10–15 cm lead · TTP223 I/O high while touched</text>
+  </svg>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>Pin map</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>Signal</th><th>DevKit pin</th><th>GPIO</th><th>Goes to</th></tr></thead>
+        <tbody>
+          <tr><td>Matrix data</td><td class="m">D5 / GPIO5</td><td class="m">5</td><td>U1 1A → R1 → M1 IN</td></tr>
+          <tr><td>Halo data</td><td class="m">D18 / GPIO18</td><td class="m">18</td><td>U1 2A → R2 → Halo DIN</td></tr>
+          <tr><td>Motion</td><td class="m">D27 / GPIO27</td><td class="m">27</td><td>AM312 OUT</td></tr>
+          <tr><td>Brightness</td><td class="m">D34 / GPIO34</td><td class="m">34</td><td>Node LDR / R3 (ADC1, input only)</td></tr>
+          <tr><td>Temperature</td><td class="m">D4 / GPIO4</td><td class="m">4</td><td>DS18B20 DQ, R5 to 3.3 V</td></tr>
+          <tr><td>Touch</td><td class="m">D32 / GPIO32</td><td class="m">32</td><td>TTP223 I/O</td></tr>
+          <tr><td>Supply</td><td class="m">VIN</td><td class="m">–</td><td>+5 V from the distribution block</td></tr>
+          <tr><td>3.3 V</td><td class="m">3V3</td><td class="m">–</td><td>AM312 VCC, LDR, DS18B20, R5, TTP223</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Parts list</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>Part</th><th>Value / type</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td class="m">U2</td><td>ESP32 DevKit (WROOM-32D), 52 × 28.8 mm</td><td>in the holder above the display, cable ties</td></tr>
+          <tr><td>PSU</td><td>5 V, 4–6 A</td><td>barrel jack or screw terminals</td></tr>
+          <tr><td class="m">F1</td><td>Fuse 5 A</td><td>automotive blade fuse with holder</td></tr>
+          <tr><td class="m">C1</td><td>Electrolytic 1000 µF, 16 V</td><td>mind the polarity</td></tr>
+          <tr><td class="m">U1, C2</td><td>74AHCT125 (DIP-14), 100 nF</td><td>Level shifter 3.3 → 5 V</td></tr>
+          <tr><td class="m">R1, R2</td><td>330 Ω</td><td>close to the data input</td></tr>
+          <tr><td class="m">R3</td><td>10 kΩ</td><td>Divider with LDR</td></tr>
+          <tr><td class="m">R5</td><td>4.7 kΩ</td><td>1-Wire pull-up, close to the ESP</td></tr>
+          <tr><td>LDR</td><td>GL5528, 5 mm</td><td>behind the 0.8 mm window</td></tr>
+          <tr><td>PIR</td><td>AM312</td><td>in the tube of the front</td></tr>
+          <tr><td>Temperature</td><td>DS18B20</td><td>TO-92 or waterproof probe, 10–15 cm lead</td></tr>
+          <tr><td>Touch</td><td>TTP223 module</td><td>in the holder behind the front, pad side forward</td></tr>
+          <tr><td class="m">M1–M4</td><td>WS2812B-64, 8×8</td><td></td></tr>
+          <tr><td>Halo</td><td>WS2812B, 60 LED/m, 10 mm</td><td>53 LEDs, about 89 cm</td></tr>
+          <tr><td>Distribution</td><td>2× Wago 221 (5-way)</td><td>star for +5 V and GND</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>When wiring</h2>
+    <ol>
+      <li><b>Distribute power in a star.</b> Each module and the halo strip get +5 V and GND directly from the distribution block. Do not daisy-chain power from module to module; the board traces are too thin for that.</li>
+      <li><b>Data in series.</b> M1 OUT to M2 IN and so on. IN and OUT sit in diagonally opposite corners of each module, so the link runs diagonally behind the module. Which module is M1 does not matter; the order is set in the firmware and checked with test mode 0.</li>
+      <li><b>Feed the halo at both ends.</b> Start and end of the strip meet at the cable hole in the base. Connect both ends to +5 V and GND there so the ring lights evenly. Data only at the start (DIN).</li>
+      <li><b>Level shifter U1.</b> The prototype ran one module without it. With four modules, the strip and longer leads it is the safe choice. Without U1, GPIO 5 and GPIO 18 go straight to R1 and R2. Place C2 as close as possible to pins 14 and 7. Unused gates 3 and 4: inputs and OE to GND.</li>
+      <li><b>DS18B20 outside the cloud.</b> LEDs and ESP warm the inside by several kelvin. Lead the sensor 10–15 cm through the cable notch of the base so it hangs below the cloud against the wall. Put R5 (4.7 kΩ) between DQ and 3.3 V near the ESP.</li>
+      <li><b>TTP223 behind the front.</b> The module sits in its holder at the bottom centre, sensor pad facing forward. As delivered, I/O is high while touched (pads A and B open). Most modules ship without the Cs capacitor, which is maximum sensitivity. If it triggers on its own, a few pF at Cs make it less sensitive.</li>
+      <li><b>Limit current in the firmware.</b> All 309 LEDs at full white would need over 18 A on paper. The firmware limits to 3 A, which suits a 4 A supply.</li>
+      <li><b>USB and PSU at the same time.</b> Many boards separate USB and the 5V pin with a diode, but not all. If in doubt, unplug the PSU while flashing.</li>
+      <li><b>Wire gauges.</b> 0.75 mm² from the PSU to the distribution block, 0.5 mm² to modules and strip, 0.14–0.25 mm² for data and sensors.</li>
+    </ol>
+  </section>
+</div>
