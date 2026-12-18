@@ -3,7 +3,7 @@
 #pragma once
 #include <Arduino.h>
 
-#define FW_VERSION "0.1.0"
+#define FW_VERSION "0.2.0"
 
 // ---------- pins (ESP32 DevKit, see hardware/wolke.kicad_sch) ----------
 const uint8_t PIN_MATRIX = 5;    // through 74AHCT125 gate A and R1
@@ -55,6 +55,19 @@ const char* const NTP_2     = "pool.ntp.org";
 const uint32_t WIFI_PORTAL_AFTER_MS = 3UL * 60 * 1000;  // no connection for 3 min: open the setup hotspot
 const uint16_t WIFI_PORTAL_OPEN_S   = 300;              // hotspot closes after 5 min, then retry the saved network
 
+// ---------- weather and warnings ----------
+// Location (coordinates for the weather, regional key for the warnings) is not in the code: it is set over the
+// serial console ("loc", "ars") and kept in flash, namespace "place". Later the VPS configuration can set it.
+const uint32_t WEATHER_INTERVAL_MS = 15UL * 60 * 1000;   // Open-Meteo
+const uint32_t WEATHER_STALE_MS    = 2UL * 3600 * 1000;  // older weather is not shown
+const uint32_t WARN_INTERVAL_MS    = 5UL * 60 * 1000;    // NINA dashboard
+const uint32_t WARN_STALE_MS       = 30UL * 60 * 1000;   // older warnings are dropped
+const uint32_t FETCH_RETRY_MS      = 2UL * 60 * 1000;    // after a failed request
+const char* const WARN_SOURCES     = "dwd.,mow.";       // id prefixes kept: DWD weather, MoWaS civil protection
+const uint8_t  WARN_INTERRUPT_LEVEL = 2;                // this level and higher interrupt the display; lower: icon only
+const uint8_t  WARN_SCROLL_PASSES   = 2;                // an interrupting warning scrolls this often, then the icon stays
+const uint8_t  WARN_HALO_AWAY       = 6;                // halo level for a warning while nobody is present (steady, dim)
+
 // ---------- temperature ----------
 const uint32_t TEMP_INTERVAL_MS = 60000;
 const float    TEMP_OFFSET      = 0.0f;   // add to the reading if the sensor reads high or low (tune)
@@ -69,3 +82,7 @@ const RGB C_WARM    = {255, 150, 50};    // halo night light, welcome
 const RGB C_MOON    = {200, 200, 215};
 const RGB C_MOON_DK = {10, 10, 16};
 const RGB C_HINT    = {120, 120, 120};   // grey for status hints
+const RGB C_COLD    = {120, 170, 255};   // temperatures below 0 °C, daily minimum
+const RGB C_HOT     = {255, 140, 60};    // temperatures above 25 °C, daily maximum
+// warning levels 1..4 (DWD yellow, orange, red, violet; MoWaS uses the same scale)
+const RGB C_WARN[5] = { {0, 0, 0}, {255, 200, 0}, {255, 100, 0}, {255, 0, 0}, {170, 0, 255} };

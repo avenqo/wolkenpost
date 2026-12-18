@@ -4,6 +4,10 @@
 #include "sensors.h"
 #include "net.h"
 #include "layers.h"
+#include "place.h"
+#include "fetch.h"
+#include "weather.h"
+#include "warnings.h"
 
 static uint32_t lastActivity = 0;     // last motion or touch
 static uint32_t lastMotion = 0;       // last PIR motion (for "Willkommen zurück")
@@ -28,6 +32,13 @@ static void printHelp() {
     "  pir               pretend motion\n"
     "  away <hours>      pretend the last motion was <hours> ago (then 'pir' → welcome back)\n"
     "  settime YYYY-MM-DD HH:MM:SS   set the clock by hand (NTP corrects it later)\n"
+    "  loc <lat> <lon>   set the location for the weather, e.g. loc 52.52 13.40 (kept in flash)\n"
+    "  ars <key>         set the regional key (ARS, 12 digits) for the warnings (kept in flash)\n"
+    "  place [clear]     show or erase location and regional key\n"
+    "  wx                show the weather and fetch it again now\n"
+    "  wx test <code> <temp> | wx test off   pretend a weather (WMO code) for 30 min\n"
+    "  warn              show the warnings and fetch them again now\n"
+    "  warn test <1..4> [text] | warn test off   pretend a warning for 30 min\n"
     "  wifi              open the setup hotspot now\n"
     "  wifireset         forget the saved Wi-Fi and restart\n"
     "  restart"));
@@ -46,10 +57,14 @@ static void printStatus(uint32_t now) {
                 ldr(), night() ? "night" : "day", displayLevel(), haloLevel(), temp, tempSensorCount(),
                 present ? "present" : "away", motion(), (unsigned long)((now - lastActivity) / 1000),
                 pauseUntil ? " | PAUSED" : "", layersCurrentName(), lastMa, (unsigned long)ESP.getFreeHeap());
+  Weather wx;
+  if (weatherGet(wx)) Serial.printf("  weather %.1f °C code %u%s", wx.temp, wx.code, wx.test ? " (test)" : "");
+  else Serial.print(place().hasCoords ? "  weather -" : "  weather - (no location, see loc)");
+  Serial.printf(" | warnings: max level %u%s\n", warningsMaxLevel(), place().ars[0] ? "" : " (no regional key, see ars)");
 }
 
 static void handleSerial(uint32_t now) {
-  static char line[64];
+  static char line[128];
   static uint8_t len = 0;
   while (Serial.available()) {
     char c = Serial.read();
@@ -82,6 +97,35 @@ static void handleSerial(uint32_t now) {
         Serial.println("clock set");
       } else Serial.println("format: settime 2026-12-31 23:58:50");
     }
+    else if (cmd.startsWith("loc ")) {
+      float lat, lon;
+      if (sscanf(cmd.c_str() + 4, "%f %f", &lat, &lon) == 2 && placeSetCoords(lat, lon)) {
+        placePrint();
+        weatherTestOff();                               // fetch for the new place right away
+      } else Serial.println("format: loc 52.520 13.405 (decimal degrees, point as separator)");
+    }
+    else if (cmd.startsWith("ars ")) {
+      String k = cmd.substring(4); k.trim();
+      if (placeSetArs(k.c_str())) { placePrint(); warningsTestOff(); }
+      else Serial.println("format: ars 110000000000 (5 to 12 digits; only the district part, the first 5, is used)");
+    }
+    else if (cmd == "place") placePrint();
+    else if (cmd == "place clear") { placeClear(); Serial.println("location and regional key erased"); }
+    else if (cmd == "wx") { weatherPrint(); fetchWeatherNow(); }
+    else if (cmd == "wx test off") { weatherTestOff(); Serial.println("weather test off"); }
+    else if (cmd.startsWith("wx test ")) {
+      int code; float temp;
+      if (sscanf(cmd.c_str() + 8, "%d %f", &code, &temp) == 2) { weatherTest(code, temp); weatherPrint(); }
+      else Serial.println("format: wx test 71 -2.5   (0 clear, 2 partly, 3 cloudy, 45 fog, 61 rain, 71 snow, 95 thunder)");
+    }
+    else if (cmd == "warn") { warningsPrint(); fetchWarningsNow(); }
+    else if (cmd == "warn test off") { warningsTestOff(); Serial.println("warning test off"); }
+    else if (cmd.startsWith("warn test ")) {
+      int lvl = atoi(cmd.c_str() + 10);
+      const char* sp = strchr(cmd.c_str() + 10, ' ');
+      if (lvl >= 1 && lvl <= 4) { warningsTest(lvl, sp ? sp + 1 : nullptr); warningsPrint(); }
+      else Serial.println("format: warn test 3 Amtliche WARNUNG vor ORKANBÖEN");
+    }
     else if (cmd == "wifi") netOpenSetup();
     else if (cmd == "wifireset") netForget();
     else if (cmd == "restart") ESP.restart();
@@ -96,6 +140,8 @@ void setup() {
   displayBegin();
   sensorsBegin();
   netBegin();
+  placeBegin();
+  fetchBegin();
   layersBegin();
   lastActivity = lastMotion = millis();
   printHelp();
@@ -163,7 +209,9 @@ void loop() {
       for (int16_t x = 0; x < n; x++) setPx(x, H - 1, c);
     }
   }
-  lastMa = show(displayLevel() * fade, haloLevel() * fade);
+  uint8_t hl = haloLevel() * fade;
+  if (!pauseUntil && fade == 0 && layersAwayHalo(now)) hl = WARN_HALO_AWAY;   // nobody here: dim, steady warning colour
+  lastMa = show(displayLevel() * fade, hl);
 
   if (logOn && now - lastLog > 2000) { lastLog = now; printStatus(now); }
 }

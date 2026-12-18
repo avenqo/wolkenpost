@@ -2,6 +2,10 @@
 #include "display.h"
 #include "sensors.h"
 #include "net.h"
+#include "place.h"
+#include "weather.h"
+#include "warnings.h"
+#include "fetch.h"
 #include <math.h>
 
 static const char* const WEEKDAYS[] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
@@ -17,8 +21,8 @@ public:
   void show() {
     char buf[160];
     if (netOnline())
-      snprintf(buf, sizeof buf, "WLAN %d dBm | IP %s | FW " FW_VERSION " | Konfig -",
-               netRssi(), netIp().c_str());
+      snprintf(buf, sizeof buf, "WLAN %d dBm | IP %s | FW " FW_VERSION " | Ort %s | Warngebiet %s",
+               netRssi(), netIp().c_str(), place().hasCoords ? "ok" : "fehlt", place().ars[0] ? "ok" : "fehlt");
     else if (netSetupActive())
       snprintf(buf, sizeof buf, "WLAN einrichten: Hotspot %s | FW " FW_VERSION, AP_NAME);
     else
@@ -32,6 +36,73 @@ public:
     if (sc.passes >= 1) on = false;
   }
   void ack() override { on = false; }
+};
+
+// =====================================================================================
+// 1 Warning – DWD and MoWaS from NINA. Level 2 and higher interrupts and scrolls the headlines,
+//   then stays as an icon on the clock page; the halo shows the severity colour as long as it is valid.
+// =====================================================================================
+class WarningLayer : public Layer {
+  Scroller sc;
+  bool on = false, replayAll = false;
+  uint8_t level = 0;
+  uint32_t shownKeys[WARN_MAX];
+  uint8_t nShown = 0;
+  uint32_t done[16] = {};             // warnings already shown or acknowledged (ring)
+  uint8_t doneNext = 0;
+  Warnings w;
+  uint32_t lastRead = 0;
+
+  bool isDone(uint32_t k) { for (uint32_t d : done) if (d == k) return true; return false; }
+  void markDone(uint32_t k) { if (!isDone(k)) { done[doneNext] = k; doneNext = (doneNext + 1) % 16; } }
+  void read(uint32_t now) {
+    if (lastRead && now - lastRead < 1000) return;
+    lastRead = now;
+    warningsGet(w);
+  }
+  void finish() {
+    for (uint8_t i = 0; i < nShown; i++) markDone(shownKeys[i]);
+    on = false; nShown = 0;
+  }
+public:
+  const char* name() const override { return "warning"; }
+  bool active(uint32_t now) override {
+    read(now);
+    if (on) return true;
+    char buf[sizeof sc.text] = "";
+    nShown = 0; level = 0;
+    for (uint8_t i = 0; i < w.n; i++) {
+      const Warning& x = w.w[i];
+      if (!replayAll && (x.level < WARN_INTERRUPT_LEVEL || isDone(x.key))) continue;
+      if (buf[0] && strlen(buf) + strlen(x.text) + 6 >= sizeof buf) break;
+      if (buf[0]) strlcat(buf, "  +++  ", sizeof buf);
+      strlcat(buf, x.text, sizeof buf);
+      shownKeys[nShown++] = x.key;
+      level = max(level, x.level);
+    }
+    replayAll = false;
+    if (!nShown) return false;
+    Serial.printf("[warn] showing: %s\n", buf);
+    sc.set(buf);
+    on = true;
+    return true;
+  }
+  void draw(uint32_t now) override {
+    sc.draw(now, C_WARN[level]);
+    if (sc.passes >= WARN_SCROLL_PASSES) finish();
+  }
+  bool haloAlways() const override { return true; }
+  bool drawHalo(uint32_t now) override {
+    read(now);
+    uint8_t top = w.n ? w.w[0].level : 0;
+    if (top < WARN_INTERRUPT_LEVEL && !on) return false;
+    RGB c = C_WARN[max(top, level)];
+    if (on) fillHalo(scale(c, 150 + 105 * sinf(now / 400.0f)));   // pulses while the text runs
+    else fillHalo(c);                                               // steady while the warning is valid
+    return true;
+  }
+  void ack() override { finish(); }
+  void replay() override { on = false; replayAll = true; lastRead = 0; }
 };
 
 // =====================================================================================
@@ -156,8 +227,113 @@ public:
 };
 
 // =====================================================================================
-// 9 Base rotation – clock, date, indoor temperature, moon after dark, Wi-Fi setup hint
+// 9 Base rotation – clock, date, weather, indoor temperature, moon after sunset, Wi-Fi setup hint
 // =====================================================================================
+
+// Weather icons, 8×8. Letters pick the colour; precipitation is animated below the cloud.
+static RGB iconColour(char ch, bool night) {
+  switch (ch) {
+    case 'Y': return night ? C_MOON : RGB{255, 190, 30};    // sun (moon at night)
+    case 'W': return {200, 200, 210};                        // cloud
+    case 'G': return {100, 100, 115};                        // dark cloud, fog
+    case 'M': return C_MOON;
+  }
+  return C_BLACK;
+}
+static const char* const ICON_SUN[8] = {
+  "Y..Y..Y.", "..YYY...", ".YYYYY..", "YYYYYYY.", ".YYYYY..", "..YYY...", "Y..Y..Y.", "........" };
+static const char* const ICON_MOON[8] = {
+  "..MMM...", ".MM.....", "MM......", "MM......", "MM......", ".MM.....", "..MMM...", "........" };
+static const char* const ICON_PARTLY[8] = {
+  "Y.Y.....", ".YY.....", "YYYY....", ".YY.WW..", "...WWWW.", "..WWWWWW", ".WWWWWWW", "........" };
+static const char* const ICON_CLOUD[8] = {
+  "........", "...WW...", "..WWWW..", ".WWWWWW.", "WWWWWWWW", "WWWWWWWW", ".WWWWWW.", "........" };
+static const char* const ICON_CLOUD_TOP[8] = {   // with rain, snow or lightning below
+  "..WWW...", ".WWWWWW.", "WWWWWWWW", ".WWWWWW.", "........", "........", "........", "........" };
+
+static void drawIcon(int16_t x0, const char* const rows[8], bool night, char recolour = 0, RGB rc = C_BLACK) {
+  for (uint8_t y = 0; y < 8; y++)
+    for (uint8_t x = 0; x < 8; x++) {
+      char ch = rows[y][x];
+      if (ch == '.') continue;
+      setPx(x0 + x, y, ch == recolour ? rc : iconColour(ch, night));
+    }
+}
+
+static void drawWeatherIcon(int16_t x0, const Weather& wx, uint32_t now) {
+  bool night = !wx.isDay;
+  switch (weatherKind(wx.code)) {
+    case WK_CLEAR:  drawIcon(x0, night ? ICON_MOON : ICON_SUN, night); break;
+    case WK_PARTLY: drawIcon(x0, ICON_PARTLY, night); break;
+    case WK_CLOUDY: drawIcon(x0, ICON_CLOUD, night, 'W', {150, 150, 165}); break;
+    case WK_FOG:
+      for (uint8_t y = 1; y < 8; y += 2)
+        for (uint8_t x = 0; x < 8; x++)
+          if ((x + y + now / 400) % 5 != 0) setPx(x0 + x, y, iconColour('G', night));
+      break;
+    case WK_RAIN: {
+      drawIcon(x0, ICON_CLOUD_TOP, night, 'W', {150, 150, 165});
+      static const uint8_t cols[] = { 1, 3, 5, 6 }, phase[] = { 0, 2, 1, 3 };
+      for (uint8_t i = 0; i < 4; i++) setPx(x0 + cols[i], 4 + (now / 110 + phase[i]) % 4, {60, 120, 255});
+      break;
+    }
+    case WK_SNOW: {
+      drawIcon(x0, ICON_CLOUD_TOP, night);
+      static const uint8_t cols[] = { 1, 4, 6 }, phase[] = { 0, 2, 1 };
+      for (uint8_t i = 0; i < 3; i++) {
+        uint8_t step = (now / 350 + phase[i]) % 4;
+        setPx(x0 + cols[i] + (step & 1), 4 + step, {230, 235, 255});
+      }
+      break;
+    }
+    case WK_THUNDER: {
+      drawIcon(x0, ICON_CLOUD_TOP, night, 'W', {110, 110, 125});
+      uint32_t t = now % 2600;
+      if (t < 900 || (t > 1100 && t < 1250)) {
+        const int8_t bolt[][2] = { {4, 4}, {3, 5}, {4, 5}, {3, 6}, {2, 7} };
+        for (auto& b : bolt) setPx(x0 + b[0], b[1], {255, 220, 0});
+      }
+      break;
+    }
+  }
+}
+
+static RGB tempColour(float v) { return v < 0 ? C_COLD : v > 25 ? C_HOT : C_TEXT; }
+
+static void formatTemp(char* buf, size_t size, float v) {   // whole degrees: "-3°", "12°"
+  int d = (int)lroundf(v);
+  snprintf(buf, size, "%d\xC2\xB0", d);
+}
+
+// Halo colour by weather (daytime only; at night the night light takes over)
+static bool weatherHalo(uint32_t now) {
+  Weather wx;
+  if (!weatherGet(wx)) return false;
+  switch (weatherKind(wx.code)) {
+    case WK_CLEAR:  fillHalo(wx.isDay ? RGB{255, 150, 40} : RGB{40, 50, 140}); break;
+    case WK_PARTLY: fillHalo(wx.isDay ? RGB{230, 170, 100} : RGB{70, 70, 130}); break;
+    case WK_CLOUDY: fillHalo({120, 120, 135}); break;
+    case WK_FOG:    fillHalo(scale({120, 120, 130}, 150 + 60 * sinf(now / 2500.0f))); break;
+    case WK_RAIN:                                     // slow wave running around the halo
+      for (uint16_t i = 0; i < HALO_LEDS; i++)
+        halo[i] = scale({30, 80, 255}, 150 + 105 * sinf(i * 0.5f - now / 350.0f));
+      break;
+    case WK_SNOW:                                     // cold white with twinkling flakes
+      for (uint16_t i = 0; i < HALO_LEDS; i++) {
+        uint32_t h = (i * 2654435761u) ^ ((now / 180) * 40503u);
+        h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+        halo[i] = (h % 19 == 0) ? RGB{255, 255, 255} : RGB{100, 120, 190};
+      }
+      break;
+    case WK_THUNDER: {                                // violet, with a flash now and then
+      uint32_t t = now % 7300;
+      bool flash = t < 90 || (t > 220 && t < 300);
+      fillHalo(flash ? RGB{255, 255, 255} : RGB{80, 30, 150});
+      break;
+    }
+  }
+  return true;
+}
 static float moonPhase(time_t now) {                // 0 = new moon, 0.5 = full moon
   const double ref = 947182440.0;                   // new moon 6 Jan 2000 18:14 UTC
   const double synodic = 29.530588853 * 86400.0;
@@ -166,8 +342,8 @@ static float moonPhase(time_t now) {                // 0 = new moon, 0.5 = full 
 }
 
 class BaseLayer : public Layer {
-  enum Page : uint8_t { CLOCK, DATE, INDOOR, MOON, SETUP, PAGES };
-  const uint16_t DURATION[PAGES] = { 8000, 4000, 4000, 4000, 0 };   // SETUP: one scroll pass
+  enum Page : uint8_t { CLOCK, DATE, WEATHER, INDOOR, MOON, SETUP, PAGES };
+  const uint16_t DURATION[PAGES] = { 8000, 4000, 7000, 4000, 4000, 0 };   // SETUP: one scroll pass
   uint8_t page = CLOCK;
   uint32_t pageStart = 0;
   Scroller setupText;
@@ -177,8 +353,9 @@ class BaseLayer : public Layer {
     switch (p) {
       case CLOCK:  return timeValid();
       case DATE:   return timeValid();
+      case WEATHER: { Weather wx; return weatherGet(wx); }
       case INDOOR: return tempValid();
-      case MOON:   return localNow(t) && (t.tm_hour >= 17 || t.tm_hour < 7);   // TODO step 2: sunset from Open-Meteo
+      case MOON:   return afterSunset();
       case SETUP:  return netSetupActive();
     }
     return false;
@@ -195,11 +372,42 @@ class BaseLayer : public Layer {
       setupText.set(buf);
     }
   }
+  bool afterSunset() {
+    if (!localNow(t)) return false;
+    int16_t m = t.tm_hour * 60 + t.tm_min, rise, set;
+    if (sunTimesToday(rise, set)) return m >= set || m < rise;
+    return t.tm_hour >= 17 || t.tm_hour < 7;          // no weather yet: rough winter times
+  }
   void drawClock() {
     char buf[8];
     if (localNow(t)) snprintf(buf, sizeof buf, "%02d:%02d", t.tm_hour, t.tm_min);
     else strcpy(buf, "--:--");
     drawCentered(buf, C_CLOCK, BIG, true);
+    uint8_t lvl = warningsMaxLevel();                 // warning icon in the top right corner
+    if (lvl) {
+      RGB c = C_WARN[lvl];
+      setPx(30, 0, c); setPx(29, 1, c); setPx(31, 1, c);
+      setPx(29, 2, c); setPx(30, 2, c); setPx(31, 2, c);
+    }
+  }
+  void drawWeather(uint32_t now) {
+    Weather wx;
+    if (!weatherGet(wx)) return;
+    drawWeatherIcon(0, wx, now);
+    char buf[16];
+    if (now - pageStart < 4000 || isnan(wx.tMin) || isnan(wx.tMax)) {   // current temperature
+      formatTemp(buf, sizeof buf, wx.temp);
+      int16_t w = textWidth(buf, BIG);
+      drawText(9 + (W - 9 - w) / 2, 0, buf, tempColour(wx.temp), BIG);
+    } else {                                                          // today: min and max
+      char lo[8], hi[8];
+      formatTemp(lo, sizeof lo, wx.tMin);
+      formatTemp(hi, sizeof hi, wx.tMax);
+      int16_t wl = textWidth(lo, SMALL), wh = textWidth(hi, SMALL);
+      int16_t x = 9 + (W - 9 - (wl + 4 + wh)) / 2;
+      drawText(x, 1, lo, C_COLD, SMALL);
+      drawText(x + wl + 4, 1, hi, C_HOT, SMALL);
+    }
   }
   void drawDate() {
     if (!localNow(t)) return;
@@ -250,28 +458,31 @@ public:
     switch (page) {
       case CLOCK:  drawClock(); break;
       case DATE:   drawDate(); break;
+      case WEATHER: drawWeather(now); break;
       case INDOOR: drawIndoor(); break;
       case MOON:   drawMoon(); break;
       case SETUP:  setupText.draw(now, C_TEXT); break;
     }
   }
   bool drawHalo(uint32_t now) override {
-    if (page != MOON || !available(MOON)) return false;
-    float p = moonPhase(time(nullptr));
-    if (fabsf(p - 0.5f) > 0.034f) return false;        // full moon: about ±1 day
-    uint8_t lvl = 60 + 50 * sinf(now / 1500.0f);       // slow silver breathing
-    fillHalo(scale(C_MOON, lvl));
-    return true;
+    if (page == MOON && available(MOON) && fabsf(moonPhase(time(nullptr)) - 0.5f) <= 0.034f) {
+      uint8_t lvl = 60 + 50 * sinf(now / 1500.0f);     // full moon (about ±1 day): slow silver breathing
+      fillHalo(scale(C_MOON, lvl));
+      return true;
+    }
+    if (night()) return false;                         // night light
+    return weatherHalo(now);
   }
   void ack() override { nextPage(millis()); }        // tap on the base: next page
 };
 
 // =====================================================================================
 static InfoLayer    infoLayer;
+static WarningLayer warningLayer;
 static NewYearLayer newYearLayer;
 static WelcomeLayer welcomeLayer;
 static BaseLayer    baseLayer;
-static Layer* const LAYERS[] = { &infoLayer, &newYearLayer, &welcomeLayer, &baseLayer };
+static Layer* const LAYERS[] = { &infoLayer, &warningLayer, &newYearLayer, &welcomeLayer, &baseLayer };
 static Layer* current = nullptr;
 static Layer* lastMessage = nullptr;
 
@@ -288,7 +499,7 @@ Layer* layersDraw(uint32_t now) {
   if (top) top->draw(now);
   bool haloDone = false;
   for (Layer* l : LAYERS)
-    if (l->active(now) && l->drawHalo(now)) { haloDone = true; break; }
+    if ((l->haloAlways() || l->active(now)) && l->drawHalo(now)) { haloDone = true; break; }
   if (!haloDone && night()) fillHalo(C_WARM);   // night light (halo level is ~5 % at night)
   return top;
 }
@@ -306,3 +517,8 @@ void layersDoubleTap(uint32_t now) {
 void layersShowInfo() { infoLayer.show(); }
 void layersWelcome()  { welcomeLayer.trigger(); }
 const char* layersCurrentName() { return current ? current->name() : "-"; }
+
+bool layersAwayHalo(uint32_t now) {
+  clearAll();
+  return warningLayer.drawHalo(now);
+}

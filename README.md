@@ -21,7 +21,7 @@ wiring in [`docs/wiring.html`](docs/wiring.html).
 | --- | --- |
 | Mechanics (front, base, grid, clamps, glued parts) | Front and base printed and joined with hot glue; frame and clamps corrected since, see Open points |
 | Schematic | Complete (KiCad, rev 4); no PCB, wired by hand |
-| Firmware | Step 1 (offline base) works: clock, date, indoor temperature, moon, presence, touch, New Year's Eve, welcome back. Updates over the air: designed, not implemented |
+| Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA). Updates over the air: designed, not implemented |
 | Server side (JSON, feeds) | Concept only |
 
 ## Conventions
@@ -87,8 +87,8 @@ arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/wol
 arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> firmware/wolkenpost
 ```
 
-- Core arduino-esp32 3.3.x. Libraries: Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu).
-- Partition scheme **min_spiffs** (two 1.9 MB app slots) is required: step 1 is already 1.13 MB.
+- Core arduino-esp32 3.3.x. Libraries: Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu), ArduinoJson 7.
+- Partition scheme **min_spiffs** (two 1.9 MB app slots) is required: the firmware is already well over 1.2 MB.
 - Serial monitor 115200 baud, `h` lists the commands.
 
 ### Architecture (`firmware/wolkenpost`)
@@ -98,12 +98,15 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
 - `layers.cpp`: display layers in priority order. The first active layer draws the display; an interrupted layer keeps
   its state and resumes. The halo is asked separately in the same order, else the night light shows.
   Priorities: 0 info, 1 warning, 2 greeting, 3 birthday, 4 countdown, 5 New Year's Eve, 6 welcome back,
-  7 special day, 8 news, 9 base rotation. Implemented: 0, 5, 6, 9.
+  7 special day, 8 news, 9 base rotation. Implemented: 0, 1, 5, 6, 9.
 - `display.cpp`: `fb[32*8]` and `halo[53]` are drawn at full intensity; `show(dispLevel, haloLevel)` applies the colour
   calibration, the levels and the current limit. Text: UTF-8 in, `BIG` 5 × 7 and `SMALL` 3 × 5 proportional fonts
   with ä ö ü ß °; other characters become `?`. `Scroller` resumes without jumping.
 - `sensors.cpp`: everything non-blocking (DS18B20 with `setWaitForConversion(false)`).
 - `net.cpp`: WiFiManager in non-blocking mode, hotspot "Wolke-Setup"; NTP with `CET-1CEST,M3.5.0,M10.5.0/3`.
+- `fetch.cpp`: web requests one after the other in a task on core 0; `weather.cpp` (Open-Meteo) and `warnings.cpp`
+  (NINA) hand their results to the display under a spinlock.
+- `place.cpp`: coordinates and regional key in flash (namespace `place`), set with the serial commands `loc` and `ars`.
 - Rules: nothing may block the loop for more than a few ms; HTTPS requests one after the other (no PSRAM);
   new tuning values go into `config.h`.
 
@@ -125,8 +128,8 @@ How to calibrate: [`docs/calibration.md`](docs/calibration.md).
 
 ### Testing
 
-- Serial commands simulate touch (`tap`, `dtap`, `hold3`, `hold10`), motion (`pir`, `away <h>`) and time
-  (`settime 2026-12-31 23:58:50`).
+- Serial commands simulate touch (`tap`, `dtap`, `hold3`, `hold10`), motion (`pir`, `away <h>`), time
+  (`settime 2026-12-31 23:58:50`), weather (`wx test 95 18`) and warnings (`warn test 3 <text>`).
 - Display code (`display.cpp`, `layers.cpp`) also builds on a PC with small stubs for Arduino, NeoPixel and Preferences,
   which is handy for rendering frames to images and checking layouts without hardware (the stubs are not in the
   repository yet).
@@ -135,13 +138,13 @@ How to calibrate: [`docs/calibration.md`](docs/calibration.md).
 ## Roadmap
 
 1. **Updates over the air** – design in [`docs/ota.md`](docs/ota.md); must be in the version that is given away.
-2. Weather (Open-Meteo, no key, every 15 min): weather page, halo colour by weather code, snow and thunderstorm
-   effects, sunrise and sunset fades; moon page after real sunset instead of 17:00.
+2. ~~Weather (Open-Meteo)~~ done: weather page, halo colour by weather code, snow and thunderstorm effects, moon page
+   after real sunset. Still open: sunrise and sunset fades.
 3. Configuration JSON from the VPS (every 15 min, HTTPS with per-device token, `If-None-Match`/ETag, last valid copy in
    LittleFS): greetings, birthdays with automatic 7-day countdown, countdowns, special days, settings.
-4. Official warnings from the NINA dashboard (`https://warnung.bund.de/api31/dashboard/{ARS}.json`, every 5 min, district
-   key from the JSON): keep DWD and MoWaS; level 2 (orange) and higher interrupts, level 1 only as an icon;
-   halo shows the severity colour, dimmed and steady while nobody is present. Warnings never depend on the VPS.
+4. ~~Official warnings from the NINA dashboard~~ done (every 5 min, DWD and MoWaS, level 2 and higher interrupts,
+   level 1 only as an icon, halo in the severity colour, dim and steady while nobody is present). Warnings never depend
+   on the VPS. The regional key is set over the serial console for now; later it can come from the JSON.
 5. News headlines: the VPS condenses RSS feeds into `headlines`; the ESP limits them per feed and day.
 6. VPS script: reads the source JSON, fetches feeds, derives district key and coordinates from the municipality key,
    writes the file the cloud downloads.

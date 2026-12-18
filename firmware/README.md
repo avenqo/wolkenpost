@@ -13,7 +13,7 @@
 | --- | --- |
 | Board | ESP32 Dev Module, arduino-esp32 core 3.x (compiles with 3.3.13) |
 | Partition Scheme | **Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)** (`PartitionScheme=min_spiffs`) |
-| Libraries | Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu) |
+| Libraries | Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu), ArduinoJson 7 |
 
 ```sh
 arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/wolkenpost
@@ -24,20 +24,23 @@ two 1.9 MB slots, which leaves room for the features still to come and for updat
 can only be changed over USB. Calibration and layout in flash survive the change, because the NVS partition keeps its place;
 only "Erase All Flash Before Sketch Upload" would delete them.
 
-## Main firmware, step 1
+## Main firmware
 
-Works without a server. Only the time comes from the internet (NTP), so every feature that needs the time waits
-until the cloud is online.
+Works without a server of our own. Time (NTP), weather (Open-Meteo) and official warnings (NINA) come straight from
+public services, so every feature that needs them waits until the cloud is online.
 
 | Feature | Behaviour |
 | --- | --- |
-| Base rotation | Clock 8 s, date 4 s, indoor temperature 4 s, moon phase 4 s (17:00–07:00 until sunset times come with the weather) |
+| Base rotation | Clock 8 s, date 4 s, weather 7 s, indoor temperature 4 s, moon phase 4 s between sunset and sunrise (17:00–07:00 until the first weather arrives) |
+| Weather | Open-Meteo every 15 min, no key. Page: animated icon (sun or moon, partly cloudy, cloudy, fog, rain, snow, thunderstorm) with the current temperature, then today's minimum and maximum. Hidden when older than 2 h |
+| Weather halo | In daylight (LDR day profile) the halo shows the weather: warm for sun, grey for clouds, a blue wave for rain, twinkling white for snow, violet with flashes for thunderstorms. At night the night light stays |
+| Warnings | NINA dashboard every 5 min (`warnung.bund.de/api31/dashboard/<district>0000000.json`), DWD and MoWaS only. Level 2 (orange) and higher interrupts and scrolls the headlines twice in the severity colour; afterwards a small triangle in the severity colour stays at the top right of the clock. The halo shows the severity colour as long as the warning is valid, pulsing while the text runs, and dim and steady while nobody is present. Level 1 (yellow): only the triangle. Tap acknowledges, double tap shows all current warnings again |
 | Presence | Display and halo fade in on motion or touch and fade out 10 min after the last one |
 | Welcome back | First motion after 16 h without motion: „Willkommen zurück!“ with a warm halo |
 | New Year's Eve | 31 Dec 23:59: seconds countdown, halo fills up; at 00:00 fireworks and „Frohes neues Jahr“ until 00:10 |
 | Full moon | Slow silver halo while the moon page shows, about ±1 day around full moon |
 | Light | Day and night profile from the LDR with hysteresis; at night the display dims and the halo is a 5 % night light |
-| Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version). A bar on the bottom row shows how long the touch has been held |
+| Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version, whether location and regional key are set). A bar on the bottom row shows how long the touch has been held |
 | Wi-Fi | First start opens the hotspot „Wolke-Setup“ for choosing the network. Without a connection for 3 min the hotspot opens again for 5 min, then the saved network is tried again |
 | Calibration | Module layout and colour calibration come from flash, as saved by `hardware_test`; how-to in [`../docs/calibration.md`](../docs/calibration.md) |
 | Current limit | 3 A for matrix and halo together, after calibration |
@@ -55,6 +58,13 @@ current per LED channel. The serial command `s` prints the LDR value, the levels
 | `pir` | Pretend motion |
 | `away <h>` | Pretend the last motion was h hours ago; with `pir` afterwards this tests the welcome |
 | `settime 2026-12-31 23:58:50` | Set the clock by hand, e.g. to test New Year's Eve; NTP corrects it within the hour |
+| `loc 52.520 13.405` | Location for the weather (decimal degrees), kept in flash |
+| `ars 110000000000` | Regional key (ARS) for the warnings, kept in flash; only the district part (first 5 digits) is used |
+| `place`, `place clear` | Show or erase location and regional key |
+| `wx` | Show the weather and fetch it again |
+| `wx test 71 -2.5`, `wx test off` | Pretend a weather (WMO code, temperature) for 30 min: 0 clear, 2 partly cloudy, 3 cloudy, 45 fog, 61 rain, 71 snow, 95 thunderstorm |
+| `warn` | Show the warnings and fetch them again |
+| `warn test 3 <text>`, `warn test off` | Pretend a warning of level 1–4 for 30 min (repeat to add more) |
 | `wifi` | Open the setup hotspot now |
 | `wifireset` | Forget the saved network and restart |
 | `restart` | Restart |
@@ -69,9 +79,28 @@ current per LED channel. The serial command `s` prints the LDR value, the levels
 | `display.cpp` | Frame buffers, text with umlauts, calibration, current limit |
 | `sensors.cpp` | PIR, LDR, DS18B20 (non-blocking), touch gestures |
 | `net.cpp` | Wi-Fi with setup hotspot, time zone and NTP |
+| `place.cpp` | Location and regional key in flash |
+| `fetch.cpp` | Background task for web requests, HTTPS and JSON |
+| `weather.cpp` | Open-Meteo: current weather, today's min/max, sunrise and sunset |
+| `warnings.cpp` | NINA dashboard: DWD and MoWaS warnings, severity levels, headlines cleaned for the font |
 | `font.h` | Generated by `tools/gen_font.py`: 5 × 7 and 3 × 5 font with ä ö ü ß ° |
 
 `setup()` and `loop()` are in `main.cpp`; the `.ino` only holds the build notes.
+
+### Location
+
+Location and regional key are personal data of the recipient, so they are not in the repository. Set them once over
+the serial monitor before the cloud is given away; they stay in flash (Preferences namespace `place`, separate from the
+calibration in `wolke`). The regional key (Amtlicher Regionalschlüssel, 12 digits) of a municipality is listed by
+Destatis (Gemeindeverzeichnis); the first 5 digits are the district, which is what the NINA dashboard uses.
+Later the configuration JSON from the VPS can set both.
+
+### Web requests
+
+`fetch.cpp` runs the requests one after the other in a FreeRTOS task on core 0, so the display loop never waits for
+the network. HTTPS uses the root CA bundle of ESP-IDF when the core links it in; otherwise it falls back to HTTPS
+without a certificate check and says so at start-up (`[fetch] HTTPS ...`). JSON is parsed from the stream with an
+ArduinoJson filter, so the NINA answer needs only a few kB of RAM.
 
 ## Updates over the air
 
@@ -82,7 +111,5 @@ version cannot reach Wi-Fi and the VPS. Design and test plan: [`../docs/ota.md`]
 ## Next steps
 
 1. **Updates over the air** – must be in the version that is given away, see `docs/ota.md`
-2. Weather from Open-Meteo: weather page, halo colour, snow and thunderstorm effects, sunrise and sunset
-3. Configuration from the VPS: greetings, birthdays, countdowns, special days
-4. NINA warnings
-5. News headlines
+2. Configuration from the VPS: greetings, birthdays, countdowns, special days, location
+3. News headlines
