@@ -62,6 +62,7 @@ const uint32_t WEATHER_INTERVAL_MS = 15UL * 60 * 1000;   // Open-Meteo
 const uint32_t WEATHER_STALE_MS    = 2UL * 3600 * 1000;  // older weather is not shown
 const uint32_t WARN_INTERVAL_MS    = 5UL * 60 * 1000;    // NINA dashboard
 const uint32_t WARN_STALE_MS       = 30UL * 60 * 1000;   // older warnings are dropped
+const uint32_t WARN_NO_EXPIRY_S = 24UL * 3600;   // a warning without "expires" is dropped this long after "sent" (MoWaS entries can linger on NINA for months)
 const uint32_t FETCH_RETRY_MS      = 2UL * 60 * 1000;    // after a failed request
 const char* const WARN_SOURCES     = "dwd.,mow.";       // id prefixes kept: DWD weather, MoWaS civil protection
 const uint8_t  WARN_INTERRUPT_LEVEL = 2;                // this level and higher interrupt the display; lower: icon only

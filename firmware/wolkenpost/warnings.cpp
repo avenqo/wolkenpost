@@ -96,6 +96,7 @@ bool warningsFetch() {
   filter[0]["i18nTitle"]["de"] = true;
   filter[0]["onset"] = true;
   filter[0]["expires"] = true;
+  filter[0]["sent"] = true;
   JsonDocument doc;
   int code = httpGetJson(url, doc, &filter);
   if (code != 200) {
@@ -113,6 +114,8 @@ bool warningsFetch() {
     time_t expires = parseIso(item["expires"] | (const char*)nullptr);
     if (onset && onset > now) continue;          // announced for later: shows once it starts
     if (expires && expires < now) continue;
+    time_t sent = parseIso(item["sent"] | (const char*)nullptr);
+    if (!expires && sent && now - sent > (time_t)WARN_NO_EXPIRY_S) continue;   // no expiry: drop a day after sending
     bool mowas = !strncmp(id, "mow.", 4);
     Warning x;
     x.key = hashOf(id);

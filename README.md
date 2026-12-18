@@ -87,7 +87,7 @@ arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/wol
 arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> firmware/wolkenpost
 ```
 
-- Core arduino-esp32 3.3.x. Libraries: Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu), ArduinoJson 7.
+- Core arduino-esp32 3.3.x (also compiles with 4.0.0). Libraries: Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu), ArduinoJson 7.
 - Partition scheme **min_spiffs** (two 1.9 MB app slots) is required: the firmware is already well over 1.2 MB.
 - Serial monitor 115200 baud, `h` lists the commands.
 

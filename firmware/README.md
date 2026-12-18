@@ -11,7 +11,7 @@
 
 | Setting | Value |
 | --- | --- |
-| Board | ESP32 Dev Module, arduino-esp32 core 3.x (compiles with 3.3.13) |
+| Board | ESP32 Dev Module, arduino-esp32 core 3.x (compiles with 3.3.13 and 4.0.0) |
 | Partition Scheme | **Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)** (`PartitionScheme=min_spiffs`) |
 | Libraries | Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu), ArduinoJson 7 |
 
@@ -34,7 +34,7 @@ public services, so every feature that needs them waits until the cloud is onlin
 | Base rotation | Clock 8 s, date 4 s, weather 7 s, indoor temperature 4 s, moon phase 4 s between sunset and sunrise (17:00–07:00 until the first weather arrives) |
 | Weather | Open-Meteo every 15 min, no key. Page: animated icon (sun or moon, partly cloudy, cloudy, fog, rain, snow, thunderstorm) with the current temperature, then today's minimum and maximum. Hidden when older than 2 h |
 | Weather halo | In daylight (LDR day profile) the halo shows the weather: warm for sun, grey for clouds, a blue wave for rain, twinkling white for snow, violet with flashes for thunderstorms. At night the night light stays |
-| Warnings | NINA dashboard every 5 min (`warnung.bund.de/api31/dashboard/<district>0000000.json`), DWD and MoWaS only. Level 2 (orange) and higher interrupts and scrolls the headlines twice in the severity colour; afterwards a small triangle in the severity colour stays at the top right of the clock. The halo shows the severity colour as long as the warning is valid, pulsing while the text runs, and dim and steady while nobody is present. Level 1 (yellow): only the triangle. Tap acknowledges, double tap shows all current warnings again |
+| Warnings | NINA dashboard every 5 min (`warnung.bund.de/api31/dashboard/<district>0000000.json`), DWD and MoWaS only. Level 2 (orange) and higher interrupts and scrolls the headlines twice in the severity colour; afterwards a small triangle in the severity colour stays at the top right of the clock. The halo shows the severity colour as long as the warning is valid, pulsing while the text runs, and dim and steady while nobody is present. Level 1 (yellow): only the triangle. Tap acknowledges, double tap shows all current warnings again. Warnings without an expiry date (some MoWaS messages) are dropped 24 h after they were sent |
 | Presence | Display and halo fade in on motion or touch and fade out 10 min after the last one |
 | Welcome back | First motion after 16 h without motion: „Willkommen zurück!“ with a warm halo |
 | New Year's Eve | 31 Dec 23:59: seconds countdown, halo fills up; at 00:00 fireworks and „Frohes neues Jahr“ until 00:10 |
