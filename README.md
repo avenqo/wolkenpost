@@ -3,7 +3,7 @@
 ![Wolkenpost](logo/wolkenpost_signatur_quer.png)
 
 A 3D-printed cloud for the wall with an ESP32, a 32 × 8 LED display (4 × WS2812B 8 × 8 modules) and a halo of
-27 LEDs around it. It shows time, weather and indoor temperature while someone is near, and interrupts only for
+26 LEDs around it. It shows time, weather and indoor temperature while someone is near, and interrupts only for
 official weather and civil-protection warnings, personal greetings, countdowns and a few moments that matter.
 Greetings, countdowns and news feeds are maintained remotely in a JSON file on a server, so the cloud
 needs no app and no MQTT at home.
@@ -37,7 +37,7 @@ wiring in [`docs/wiring.html`](docs/wiring.html).
 | --- | --- |
 | ESP32 DevKit (ESP32-WROOM-32D), 52 × 28.8 mm | Controller, Wi-Fi; 4 MB flash, **no PSRAM** |
 | 4 × WS2812B-64 (8 × 8) modules | 32 × 8 pixel display behind a 0.8 mm white window and a grey light grid |
-| WS2812B strip, 27 LEDs | Halo, in a groove around the base |
+| WS2812B strip, 26 LEDs | Halo, in a groove around the base |
 | 74AHCT125 | Level shifter 3.3 V → 5 V for both LED data lines |
 | AM312 PIR | Presence |
 | GL5528 LDR + 10 kΩ | Ambient light |
@@ -99,7 +99,7 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
   its state and resumes. The halo is asked separately in the same order, else the night light shows.
   Priorities: 0 info, 1 warning, 2 greeting, 3 birthday, 4 countdown, 5 New Year's Eve, 6 welcome back,
   7 special day, 8 news, 9 base rotation. Implemented: 0, 1, 5, 6, 9.
-- `display.cpp`: `fb[32*8]` and `halo[27]` are drawn at full intensity; `show(dispLevel, haloLevel)` applies the colour
+- `display.cpp`: `fb[32*8]` and `halo[26]` are drawn at full intensity; `show(dispLevel, haloLevel)` applies the colour
   calibration, the levels and the current limit. Text: UTF-8 in, `BIG` 5 × 7 and `SMALL` 3 × 5 proportional fonts
   with ä ö ü ß °; other characters become `?`. `Scroller` resumes without jumping.
 - `sensors.cpp`: everything non-blocking (DS18B20 with `setWaitForConversion(false)`).

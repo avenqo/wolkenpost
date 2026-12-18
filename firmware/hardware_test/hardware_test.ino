@@ -25,6 +25,7 @@
     max        matrix and halo full white, limited to the firmware's current budget (MAX_MA, 3 A)
     max 4000   the same with another budget, 500..4500 mA (the supply fuse is 5 A)
   Calibration gains are ignored, so this is the highest current the LEDs can draw within that budget.
+  The printout explains how to tune MA_PER_CH from two readings at the supply (max and 0).
   Ends by itself after 60 s; 0, any other test or the touch spot end it earlier. Use the 5 V supply, not USB.
 
   Fixing the display orientation (no rewiring, no reflashing needed to try):
@@ -66,9 +67,9 @@ const uint8_t PIN_TOUCH  = 32;
 const uint8_t  MODULES   = 4;
 const uint8_t  W = 8 * MODULES, H = 8;
 const uint16_t MATRIX_LEDS = W * H;
-const uint16_t HALO_LEDS   = 27;
+const uint16_t HALO_LEDS   = 26;
 const uint16_t MAX_MA      = 3000;   // current limit for matrix + halo together (5 V supply)
-const uint16_t MA_PER_CH   = 20;     // estimate per colour channel at full level, as in firmware/wolkenpost/config.h
+const uint16_t MA_PER_CH   = 9;      // estimate per colour channel at full level, keep equal to firmware/wolkenpost/config.h
 const uint16_t MAXLOAD_MIN_MA = 500, MAXLOAD_MAX_MA = 4500;   // budgets allowed for "max <mA>", below the 5 A fuse
 const uint32_t MAXLOAD_MS  = 60000;  // the max load test switches itself off after this time
 
@@ -284,10 +285,10 @@ void render() {
   if (test == TEST_MAX && step == 0) {   // report once, after the current limit has chosen the brightness
     step = 1;
     uint32_t est = estimateMa(shownBrightness);
-    Serial.printf("brightness %u/255, estimate %lu mA for the LEDs (%u per channel); the ESP32 adds about 100-250 mA\n",
-                  shownBrightness, (unsigned long)est, MA_PER_CH);
-    Serial.printf("Measured LED current differs? Set MA_PER_CH in config.h to about %u x measured / %lu (mA, LEDs only)\n",
-                  MA_PER_CH, (unsigned long)est);
+    Serial.printf("brightness %u/255, estimate %lu mA for the LEDs (%u mA per channel, %u mA idle); ESP32 not included\n",
+                  shownBrightness, (unsigned long)est, MA_PER_CH, MATRIX_LEDS + HALO_LEDS);
+    Serial.printf("To tune: MA_PER_CH = %u x (supply now - supply with 0) / %lu, in mA; same value in config.h\n",
+                  MA_PER_CH, (unsigned long)(est - MATRIX_LEDS - HALO_LEDS));
   }
 }
 

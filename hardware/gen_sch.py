@@ -55,7 +55,7 @@ def six(name, value, l, r):
         ("1", l[0], l[3], -12.7, 2.54, 0), ("2", l[1], "input", -12.7, 0, 0), ("3", l[2], l[3], -12.7, -2.54, 0),
         ("4", r[0], r[3], 12.7, 2.54, 180), ("5", r[1], "output", 12.7, 0, 180), ("6", r[2], r[3], 12.7, -2.54, 180)], "M", value)
 MOD = six("WS2812B_8x8", "WS2812B-64 8×8", ("V+", "IN", "V-", "power_in"), ("V+", "OUT", "V-", "passive"))
-STRIP = six("WS2812B_Strip", "WS2812B strip 27 LED", ("+5V", "DIN", "GND", "power_in"), ("+5V", "DOUT", "GND", "power_in"))
+STRIP = six("WS2812B_Strip", "WS2812B strip 26 LED", ("+5V", "DIN", "GND", "power_in"), ("+5V", "DOUT", "GND", "power_in"))
 PIRS = custom("AM312", (-5.08, 5.08, 5.08, -5.08), [
     ("1", "VCC", "power_in", -10.16, 2.54, 0), ("2", "OUT", "output", 10.16, 0, 180), ("3", "GND", "power_in", -10.16, -2.54, 0)], "U", "AM312")
 PSU = custom("PSU_5V", (-5.08, 5.08, 2.54, -5.08), [
@@ -183,7 +183,7 @@ text("Per module: IN corner = V+, IN, V−; OUT corner = V−, OUT, V+ (diagonal
 
 # 5 Halo
 text("5  Halo strip", 25.4, 195.58, 2.0, True)
-LED1 = Sym(STRIP, "LED1", "WS2812B strip, 27 LED", 63.5, 210.82, refpos=(63.5, 204.47), valpos=(63.5, 217.17))
+LED1 = Sym(STRIP, "LED1", "WS2812B strip, 26 LED", 63.5, 210.82, refpos=(63.5, 204.47), valpos=(63.5, 217.17))
 stub(LED1, "1", "+5V"); stub(LED1, "2", "HALO_DIN"); stub(LED1, "3", "GND")
 stub(LED1, "4", "+5V"); stub(LED1, "6", "GND"); nc(LED1.p("5")[0])
 text("Start and end meet at the cable hole in the base:\nboth ends to +5 V / GND, data at the start only.", 25.4, 228.6)

@@ -17,14 +17,14 @@ const uint8_t PIN_TOUCH  = 32;   // TTP223, high while touched
 const uint8_t  MODULES   = 4;
 const uint8_t  W = 32, H = 8;
 const uint16_t MATRIX_LEDS = 256;
-const uint16_t HALO_LEDS   = 27;
+const uint16_t HALO_LEDS   = 26;
 // Module layout as found on the prototype. "save" in the hardware test overrides these in flash.
 const uint8_t DEFAULT_MODULE_ORDER[MODULES] = {3, 2, 1, 0};
 const uint8_t DEFAULT_MODULE_ROT[MODULES]   = {2, 2, 2, 2};
 
 // ---------- current limit ----------
 const uint16_t MAX_MA    = 3000;  // 5 V supply budget for matrix + halo
-const uint8_t  MA_PER_CH = 20;    // datasheet worst case; measure at the supply and lower it (tune)
+const uint8_t  MA_PER_CH = 9;     // measured on the built cloud with "max" in the hardware test (Dec 2026: 8.7); datasheet worst case 20
 
 // ---------- presence and touch ----------
 const uint32_t DISPLAY_TIMEOUT_MS = 10UL * 60 * 1000;   // dark 10 min after the last motion or touch
