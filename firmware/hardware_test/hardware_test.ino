@@ -29,7 +29,8 @@
   The touch spot also steps to the next test.
 
   Colour calibration (gains 0..255, 255 = unchanged; gains only darken). How-to: docs/calibration.md
-    c w     calibration view in white (also c k warm/clock, c t text, c r, c g, c b)
+    c       calibration view in white; colour in the same line: c w white, c k warm/clock, c t text,
+            c r, c g, c b (cw, ck ... without the space work too)
     p 2 255 230 240   gain R G B of the module at place 2 (1..4, left to right from the front); p 2 shows it
     x 5 3 200 255 255 gain R G B of the pixel at x 5, y 3 (x 0..31 left to right, y 0..7 top to bottom);
                       x 5 3 only marks the pixel (it blinks) and shows its gain
@@ -391,8 +392,9 @@ bool handleCalibration(const String& line) {     // true if the line was a calib
   if (line == "load")  { loadSettings(false); printLayout(); return true; }
   if (line == "clear") { clearCalibration(); Serial.println("all gains 255 (not saved yet)"); return true; }
   char c = line[0];
-  if (c == 'c' && (line.length() == 1 || line[1] == ' ')) {
-    char k = line.length() > 2 ? line[2] : 'w';
+  if (c == 'c' && (line.length() <= 3)) {         // "c", "c w", "cw"
+    char k = line.length() == 1 ? 'w' : line[line.length() - 1];
+    if (!strchr("wktrgb", k)) { Serial.println("colours: c w | c k | c t | c r | c g | c b"); return true; }
     switch (k) {
       case 'r': calColour = 0xFF0000; break;
       case 'g': calColour = 0x00FF00; break;
@@ -402,6 +404,11 @@ bool handleCalibration(const String& line) {     // true if the line was a calib
       default:  calColour = 0xFFFFFF; break;
     }
     setTest(TEST_CAL);
+    if (line.length() == 1) Serial.println("other colours: type c and the letter in one line, e.g. c k (warm) or c r");
+    return true;
+  }
+  if (line.length() == 1 && strchr("wktgb", c)) {  // a colour letter on its own line
+    Serial.printf("colour letters go after c in the same line: c %c\n", c);
     return true;
   }
   if (c == 'p' && (line.length() == 1 || line[1] == ' ')) {
@@ -435,7 +442,8 @@ void printHelp() {
   for (uint8_t i = 0; i < 10; i++) Serial.printf("  %s\n", TEST_NAMES[i]);
   Serial.println("  + / - brightness | a auto 1-7 | h help | touch = next test");
   Serial.println("  layout: o 2143 order | r rotate all | r 3 rotate place 3 | m mirror | s print settings");
-  Serial.println("  colour: c w|k|t|r|g|b view | p 2 255 230 240 module gain | x 5 3 200 255 255 pixel gain");
+  Serial.println("  colour: c = view in white, c k / c t / c r / c g / c b other colour (one line)");
+  Serial.println("          p 2 255 230 240 module gain | x 5 3 200 255 255 pixel gain");
   Serial.println("  flash:  save | load | clear      how-to: docs/calibration.md");
 }
 

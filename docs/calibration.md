@@ -6,6 +6,9 @@ cell that stands out. The hardware test can store correction gains in flash; the
 to every frame.
 
 Everything is stored in the Preferences namespace `wolke` (format in the [README](../README.md#flash-data-shared-with-hardware_test)).
+Every command is one line in the serial monitor: type it including its numbers or letters, separated by spaces,
+then press Enter. `c w` means c, space, w, Enter, not two separate inputs.
+
 Gains go from 0 to 255; 255 leaves a channel unchanged. **Gains can only darken**, so the dimmest module or the
 most strongly tinted one sets the reference and the others are brought down to it.
 
@@ -37,7 +40,7 @@ continue an earlier calibration.
 
 ## 3. Match the modules
 
-1. Type `c w`. All 256 pixels show the same white with the current gains applied.
+1. Type `c` (or `c w`). All 256 pixels show the same white with the current gains applied.
 2. Set a realistic brightness with `+` / `-`. The main firmware runs at about 24–160 by day and 4 at night;
    judge at a mid level, about 60–100, and check again at a low one.
 3. Compare the four modules and pick the reference: the one that is dimmest, or whose tint you like best.
@@ -48,6 +51,7 @@ continue an earlier calibration.
    - `p 2` alone prints the current gain of place 2.
 5. Change in small steps (10–20) and look from a few metres away; the eye judges tint better than numbers.
 6. Check the colours the cloud actually uses: `c k` (warm clock colour) and `c t` (text colour), then `c r`, `c g`, `c b`.
+   Each is one line: c, space, letter, Enter.
    Warm white matters most, because the clock is shown most of the time.
 
 The gains follow the module, not the place: if you change the order with `o` afterwards, each module keeps its gain.
