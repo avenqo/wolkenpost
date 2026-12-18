@@ -40,19 +40,30 @@ continue an earlier calibration.
 
 ## 3. Match the modules
 
-1. Type `c` (or `c w`). All 256 pixels show the same white with the current gains applied.
+You do not need to work out numbers. Start from a preset, then nudge one colour at a time and look.
+The place counts 1–4 from left to right as seen from the front; `a` means all four modules.
+
+1. Type `c`. All 256 pixels show the same white with the current gains applied.
 2. Set a realistic brightness with `+` / `-`. The main firmware runs at about 24–160 by day and 4 at night;
    judge at a mid level, about 60–100, and check again at a low one.
-3. Compare the four modules and pick the reference: the one that is dimmest, or whose tint you like best.
-4. Lower the other modules with `p <place> <r> <g> <b>`. The place counts 1–4 from left to right as seen from the front.
-   Examples:
-   - module 2 is too blue: `p 2 255 255 225`
-   - module 4 is brighter overall: `p 4 230 230 230`
-   - `p 2` alone prints the current gain of place 2.
-5. Change in small steps (10–20) and look from a few metres away; the eye judges tint better than numbers.
-6. Check the colours the cloud actually uses: `c k` (warm clock colour) and `c t` (text colour), then `c r`, `c g`, `c b`.
-   Each is one line: c, space, letter, Enter.
-   Warm white matters most, because the clock is shown most of the time.
+3. **Less blue for all modules.** WS2812B white is bluish. Start with `p a 255 235 190`, then step with
+   `p a b-10` or `p a b+10` until the white looks neutral to slightly warm.
+4. **Match each module to its neighbours.** Look at one module at a time and step only that one:
+
+   | The module looks … | Type (example for module 3) |
+   | --- | --- |
+   | bluer than the others | `p 3 b-10` |
+   | greener or more cyan | `p 3 g-10` |
+   | pinker or more violet | `p 3 r-10` (or `b-10` if it is violet) |
+   | yellower or warmer | `p 3 b+10` (if blue is below 255), otherwise lower `r` and `g` a little: `p 3 r-5 g-5` |
+   | brighter overall | `p 3 r-10 g-10 b-10` |
+
+   Several steps fit in one line, e.g. `p 3 g-10 b-20`. Without a number the step is 10. Each command prints the new
+   values. `p 3` alone shows them.
+5. Look from a few metres away; the eye judges tint better than a phone camera, which adds its own white balance.
+6. Check the colours the cloud actually uses: `c k` (warm clock colour) and `c t` (text colour). Each is one line:
+   c, space, letter, Enter. Warm white matters most, because the clock is shown most of the time.
+7. Absolute values also work: `p 2 255 230 200` sets module 2, `p a 255 235 190` all modules.
 
 The gains follow the module, not the place: if you change the order with `o` afterwards, each module keeps its gain.
 

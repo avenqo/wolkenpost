@@ -32,6 +32,8 @@
     c       calibration view in white; colour in the same line: c w white, c k warm/clock, c t text,
             c r, c g, c b (cw, ck ... without the space work too)
     p 2 255 230 240   gain R G B of the module at place 2 (1..4, left to right from the front); p 2 shows it
+    p a 255 230 190   the same for all modules
+    p 2 b-20 g-10     step single channels (r, g, b; + or -; default step 10); p a b-10 steps all modules
     x 5 3 200 255 255 gain R G B of the pixel at x 5, y 3 (x 0..31 left to right, y 0..7 top to bottom);
                       x 5 3 only marks the pixel (it blinks) and shows its gain
     save    write layout and calibration to flash (namespace "wolke"; read by the main firmware)
@@ -412,12 +414,47 @@ bool handleCalibration(const String& line) {     // true if the line was a calib
     return true;
   }
   if (c == 'p' && (line.length() == 1 || line[1] == ' ')) {
-    long v[4]; uint8_t n = numbers(line, v, 4);
-    if (n < 1 || v[0] < 1 || v[0] > MODULES) { Serial.println("p <place 1..4> [r g b]"); return true; }
-    uint8_t* g = PAN_GAIN[MODULE_ORDER[v[0] - 1]];
-    if (n == 4 && gainsValid(v + 1)) { g[0] = v[1]; g[1] = v[2]; g[2] = v[3]; }
-    else if (n != 1 && n != 4) Serial.println("p <place 1..4> <r> <g> <b>");
-    Serial.printf("p %ld %u %u %u\n", v[0], g[0], g[1], g[2]);
+    // p <place 1..4 | a> [r g b]       set the gains (a = all modules)
+    // p <place 1..4 | a> b-20 g+10 ... step single channels; without a number the step is 10
+    char tok[8][12]; uint8_t nt = 0;
+    const char* s = line.c_str() + 1;
+    while (*s && nt < 8) {
+      while (*s == ' ') s++;
+      if (!*s) break;
+      uint8_t k = 0;
+      while (*s && *s != ' ') { if (k < 11) tok[nt][k++] = *s; s++; }
+      tok[nt++][k] = 0;
+    }
+    int from = 0, to = -1;
+    if (nt >= 1 && (tok[0][0] == 'a' || tok[0][0] == '0') && !tok[0][1]) { from = 0; to = MODULES - 1; }
+    else if (nt >= 1 && tok[0][0] >= '1' && tok[0][0] <= '0' + MODULES && !tok[0][1]) from = to = tok[0][0] - '1';
+    if (to < 0) {
+      Serial.println("p <place 1..4 | a> <r> <g> <b>   or   p <place | a> b-20 g+10 (steps)");
+      return true;
+    }
+    bool ok = true;
+    if (nt == 4 && isdigit(tok[1][0])) {              // absolute values
+      long v[3] = { atol(tok[1]), atol(tok[2]), atol(tok[3]) };
+      if (gainsValid(v))
+        for (int p = from; p <= to; p++) { uint8_t* g = PAN_GAIN[MODULE_ORDER[p]]; g[0] = v[0]; g[1] = v[1]; g[2] = v[2]; }
+    } else {
+      for (uint8_t i = 1; i < nt; i++) {               // steps like b-20, r+
+        const char* t = tok[i];
+        int ch = t[0] == 'r' ? 0 : t[0] == 'g' ? 1 : t[0] == 'b' ? 2 : -1;
+        int sign = t[1] == '+' ? 1 : t[1] == '-' ? -1 : 0;
+        if (ch < 0 || !sign) { ok = false; continue; }
+        int d = t[2] ? atoi(t + 2) : 10;
+        for (int p = from; p <= to; p++) {
+          uint8_t* g = PAN_GAIN[MODULE_ORDER[p]];
+          g[ch] = constrain(g[ch] + sign * d, 0, 255);
+        }
+      }
+      if (!ok) Serial.println("steps look like r-10, g+5, b-20");
+    }
+    for (int p = from; p <= to; p++) {
+      const uint8_t* g = PAN_GAIN[MODULE_ORDER[p]];
+      Serial.printf("p %d %u %u %u\n", p + 1, g[0], g[1], g[2]);
+    }
     if (test != TEST_CAL) setTest(TEST_CAL);
     return true;
   }
@@ -443,7 +480,8 @@ void printHelp() {
   Serial.println("  + / - brightness | a auto 1-7 | h help | touch = next test");
   Serial.println("  layout: o 2143 order | r rotate all | r 3 rotate place 3 | m mirror | s print settings");
   Serial.println("  colour: c = view in white, c k / c t / c r / c g / c b other colour (one line)");
-  Serial.println("          p 2 255 230 240 module gain | x 5 3 200 255 255 pixel gain");
+  Serial.println("          p 2 255 230 240 module gain | p a ... all modules | p 2 b-20 g+10 steps");
+  Serial.println("          x 5 3 200 255 255 pixel gain");
   Serial.println("  flash:  save | load | clear      how-to: docs/calibration.md");
 }
 
