@@ -60,7 +60,7 @@ const uint8_t PIN_TOUCH  = 32;
 const uint8_t  MODULES   = 4;
 const uint8_t  W = 8 * MODULES, H = 8;
 const uint16_t MATRIX_LEDS = W * H;
-const uint16_t HALO_LEDS   = 53;
+const uint16_t HALO_LEDS   = 27;
 const uint16_t MAX_MA      = 3000;   // current limit for matrix + halo together (5 V supply)
 
 // Display layout – adjust with the serial commands o, r, m and copy the result printed by s.

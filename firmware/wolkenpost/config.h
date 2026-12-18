@@ -17,7 +17,7 @@ const uint8_t PIN_TOUCH  = 32;   // TTP223, high while touched
 const uint8_t  MODULES   = 4;
 const uint8_t  W = 32, H = 8;
 const uint16_t MATRIX_LEDS = 256;
-const uint16_t HALO_LEDS   = 53;
+const uint16_t HALO_LEDS   = 27;
 // Module layout as found on the prototype. "save" in the hardware test overrides these in flash.
 const uint8_t DEFAULT_MODULE_ORDER[MODULES] = {3, 2, 1, 0};
 const uint8_t DEFAULT_MODULE_ROT[MODULES]   = {2, 2, 2, 2};

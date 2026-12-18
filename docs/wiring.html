@@ -205,7 +205,7 @@ b { font-weight: 600; }
     <text class="ts" x="1002" y="356" text-anchor="middle">Data in series OUT → IN · each module fed separately, 0.5 mm²</text>
 
     <!-- Halo -->
-    <text class="t" x="1002" y="526" text-anchor="middle">Halo strip WS2812B · 53 LEDs (≈ 89 cm, ring around the base)</text>
+    <text class="t" x="1002" y="526" text-anchor="middle">Halo strip WS2812B · 27 LEDs (ring around the base)</text>
     <rect class="blk" x="790" y="540" width="425" height="40" rx="4"/>
     <text class="tp" x="798" y="564">DIN</text>
     <g>
@@ -314,7 +314,7 @@ b { font-weight: 600; }
           <tr><td>Temperature</td><td>DS18B20</td><td>TO-92 or waterproof probe, 10–15 cm lead</td></tr>
           <tr><td>Touch</td><td>TTP223 module</td><td>in the holder behind the front, pad side forward</td></tr>
           <tr><td class="m">M1–M4</td><td>WS2812B-64, 8×8</td><td></td></tr>
-          <tr><td>Halo</td><td>WS2812B, 60 LED/m, 10 mm</td><td>53 LEDs, about 89 cm</td></tr>
+          <tr><td>Halo</td><td>WS2812B, 10 mm</td><td>27 LEDs</td></tr>
           <tr><td>Distribution</td><td>2× Wago 221 (5-way)</td><td>star for +5 V and GND</td></tr>
         </tbody>
       </table></div>
@@ -330,7 +330,7 @@ b { font-weight: 600; }
       <li><b>Level shifter U1.</b> The prototype ran one module without it. With four modules, the strip and longer leads it is the safe choice. Without U1, GPIO 5 and GPIO 18 go straight to R1 and R2. Place C2 as close as possible to pins 14 and 7. Unused gates 3 and 4: inputs and OE to GND.</li>
       <li><b>DS18B20 outside the cloud.</b> LEDs and ESP warm the inside by several kelvin. Lead the sensor 10–15 cm through the cable notch of the base so it hangs below the cloud against the wall. Put R5 (4.7 kΩ) between DQ and 3.3 V near the ESP.</li>
       <li><b>TTP223 behind the front.</b> The module sits in its holder at the bottom centre, sensor pad facing forward. As delivered, I/O is high while touched (pads A and B open). Most modules ship without the Cs capacitor, which is maximum sensitivity. If it triggers on its own, a few pF at Cs make it less sensitive.</li>
-      <li><b>Limit current in the firmware.</b> All 309 LEDs at full white would need over 18 A on paper. The firmware limits to 3 A, which suits a 4 A supply.</li>
+      <li><b>Limit current in the firmware.</b> All 283 LEDs at full white would need about 17 A on paper. The firmware limits to 3 A, which suits a 4 A supply.</li>
       <li><b>USB and PSU at the same time.</b> Many boards separate USB and the 5V pin with a diode, but not all. If in doubt, unplug the PSU while flashing.</li>
       <li><b>Wire gauges.</b> 0.75 mm² from the PSU to the distribution block, 0.5 mm² to modules and strip, 0.14–0.25 mm² for data and sensors.</li>
     </ol>

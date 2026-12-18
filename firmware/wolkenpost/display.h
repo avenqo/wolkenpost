@@ -1,5 +1,5 @@
 // Wolkenpost – frame buffers, drawing and output to the LEDs.
-// Everything draws into fb (32×8) and halo (53) at full intensity; show() applies the
+// Everything draws into fb (32×8) and halo (27) at full intensity; show() applies the
 // calibration from flash, the brightness levels and the current limit, then sends the frame.
 #pragma once
 #include "config.h"
