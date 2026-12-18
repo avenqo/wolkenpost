@@ -38,7 +38,23 @@ continue an earlier calibration.
 2. If not: `1` shows the chain order; then `o 2143` (the numbers from test 1, left to right), `r` / `r 3` to rotate,
    `m` to mirror. The built cloud uses order `{3, 2, 1, 0}` (shown as `o 4321`), rotation 2 for every module, no mirror.
 
-## 3. Match the modules
+## 3. Find the lever: compare two modules channel by channel
+
+A tint is hard to judge, the brightness of one pure colour is easy. So compare the modules one colour at a time,
+two at a time, and the channel that differs is the one to correct.
+
+1. `clear` (start without corrections), then `v 23`: only the modules at places 2 and 3 light up.
+2. `c r`: both modules red. Which one is brighter, or are they equal? Then the same with `c g` and `c b`.
+   Write it down, e.g. "red equal, green equal, blue: 2 clearly brighter".
+3. Gains only darken, so the dimmer module is the reference for that channel. Lower the same channel on the
+   brighter module until both look equal, still in that colour: e.g. in `c b` type `p 2 b-10` and repeat.
+4. Repeat for every channel where they differ, then the next pair: `v 12`, `v 34`. Finish with `v` (all four).
+5. Only now look at `c w` and `c k`: if all four match in red, green and blue, they also match in white.
+
+If one channel differs a lot *inside* a module (single pixels much brighter in one colour), that is LED scatter,
+not a module difference; see section 5 (single pixels) or accept it.
+
+## 4. Match the modules by tint (shortcut)
 
 You do not need to work out numbers. Start from a preset, then nudge one colour at a time and look.
 The place counts 1–4 from left to right as seen from the front; `a` means all four modules.
@@ -67,7 +83,7 @@ The place counts 1–4 from left to right as seen from the front; `a` means all 
 
 The gains follow the module, not the place: if you change the order with `o` afterwards, each module keeps its gain.
 
-## 4. Single pixels (optional)
+## 5. Single pixels (optional)
 
 Only needed if one cell stands out against its neighbours.
 
@@ -76,7 +92,7 @@ Only needed if one cell stands out against its neighbours.
 2. `x <x> <y> <r> <g> <b>` sets its gain, e.g. `x 17 4 220 235 255`. The mark stops blinking.
 3. Pixel gains multiply with the module gain.
 
-## 5. Save and check
+## 6. Save and check
 
 1. `s` prints the layout and all gains. Copy the output into a note: it is the only backup besides the flash.
 2. `save` writes everything to flash. Expected: `[ OK ] layout and calibration saved`.

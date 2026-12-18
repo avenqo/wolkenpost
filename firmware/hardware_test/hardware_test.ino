@@ -33,6 +33,7 @@
             c r, c g, c b (cw, ck ... without the space work too)
     p 2 255 230 240   gain R G B of the module at place 2 (1..4, left to right from the front); p 2 shows it
     p a 255 230 190   the same for all modules
+    v 23    light only the modules at places 2 and 3 in the calibration view (v alone: all four)
     p 2 b-20 g-10     step single channels (r, g, b; + or -; default step 10); p a b-10 steps all modules
     x 5 3 200 255 255 gain R G B of the pixel at x 5, y 3 (x 0..31 left to right, y 0..7 top to bottom);
                       x 5 3 only marks the pixel (it blinks) and shows its gain
@@ -95,6 +96,7 @@ bool     tempPending = false;
 uint32_t tempTime = 0;
 uint32_t calColour = 0xFFFFFF;       // colour of the calibration view
 int16_t  markX = -1, markY = -1;     // pixel marked with "x x y"
+uint8_t  viewMask = 0x0F;            // places lit in the calibration view, bit 0 = place 1
 
 // ---------- 5x7 font (columns, bit 0 = top) ----------
 struct Glyph { char c; uint8_t col[5]; };
@@ -239,6 +241,7 @@ void render() {
           uint32_t c = matrix.Color((uint32_t)r * pg[0] * ng[0] / 65025, (uint32_t)g * pg[1] * ng[1] / 65025,
                                     (uint32_t)b * pg[2] * ng[2] / 65025);
           if (x == markX && y == markY && (now / 400) % 2) c = 0;   // marked pixel blinks
+          if (!(viewMask & (1 << (x / 8)))) c = 0;                  // module not selected with "v"
           matrix.setPixelColor(i, c);
         }
       break;
@@ -409,6 +412,16 @@ bool handleCalibration(const String& line) {     // true if the line was a calib
     if (line.length() == 1) Serial.println("other colours: type c and the letter in one line, e.g. c k (warm) or c r");
     return true;
   }
+  if (c == 'v' && (line.length() == 1 || line[1] == ' ')) {   // "v 23": only places 2 and 3
+    uint8_t m = 0;
+    for (unsigned i = 1; i < line.length(); i++) if (line[i] >= '1' && line[i] <= '0' + MODULES) m |= 1 << (line[i] - '1');
+    viewMask = m ? m : 0x0F;
+    Serial.print("calibration view shows places");
+    for (uint8_t p = 0; p < MODULES; p++) if (viewMask & (1 << p)) Serial.printf(" %u", p + 1);
+    Serial.println();
+    if (test != TEST_CAL) setTest(TEST_CAL);
+    return true;
+  }
   if (line.length() == 1 && strchr("wktgb", c)) {  // a colour letter on its own line
     Serial.printf("colour letters go after c in the same line: c %c\n", c);
     return true;
@@ -481,6 +494,7 @@ void printHelp() {
   Serial.println("  layout: o 2143 order | r rotate all | r 3 rotate place 3 | m mirror | s print settings");
   Serial.println("  colour: c = view in white, c k / c t / c r / c g / c b other colour (one line)");
   Serial.println("          p 2 255 230 240 module gain | p a ... all modules | p 2 b-20 g+10 steps");
+  Serial.println("          v 23 compare only places 2 and 3 | v all places");
   Serial.println("          x 5 3 200 255 255 pixel gain");
   Serial.println("  flash:  save | load | clear      how-to: docs/calibration.md");
 }
