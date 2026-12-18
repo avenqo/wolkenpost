@@ -2,30 +2,40 @@
 
 ![Wolkenpost](logo/wolkenpost_signatur_quer.png)
 
-A 3D-printed cloud for the wall with a 32 × 8 LED display and a halo of light around it. It shows time,
-weather and indoor temperature while someone is near, and interrupts only for official weather and
-civil-protection warnings, personal greetings, countdowns and a few moments that matter.
+A 3D-printed cloud for the wall with an ESP32, a 32 × 8 LED display (4 × WS2812B 8 × 8 modules) and a halo of
+53 LEDs around it. It shows time, weather and indoor temperature while someone is near, and interrupts only for
+official weather and civil-protection warnings, personal greetings, countdowns and a few moments that matter.
 Greetings, countdowns and news feeds are maintained remotely in a JSON file on a server, so the cloud
 needs no app and no MQTT at home.
 
-Made by [luchlabs.de](https://luchlabs.de).
+Made by [luchlabs.de](https://luchlabs.de). Target for the first release: **24 December 2026**.
 
 ![Front](docs/images/vorschau.png)
+
+More detail: firmware in [`firmware/README.md`](firmware/README.md), updates over the air in [`docs/ota.md`](docs/ota.md),
+wiring in [`docs/wiring.html`](docs/wiring.html).
 
 ## Status
 
 | Part | State |
 | --- | --- |
-| Mechanics (front, base, grid, clamps, glued parts) | First front printed; frame and clamps corrected since, see Open points |
-| Schematic | Complete (KiCad, rev 5); no PCB, wired by hand |
-| Firmware | Test sketch for one LED module only; main firmware not written yet |
+| Mechanics (front, base, grid, clamps, glued parts) | Front and base printed and joined with hot glue; frame and clamps corrected since, see Open points |
+| Schematic | Complete (KiCad, rev 4); no PCB, wired by hand |
+| Firmware | Step 1 (offline base) works: clock, date, indoor temperature, moon, presence, touch, New Year's Eve, welcome back. Updates over the air: designed, not implemented |
 | Server side (JSON, feeds) | Concept only |
+
+## Conventions
+
+- Code, code comments, READMEs and docs are in English. Text shown on the display is German.
+- Parts that are already printed (front and base) are not changed without asking first.
+- No personal data of the recipient in the repository (name, town, location keys). Those live only in the
+  configuration JSON on the VPS.
 
 ## Hardware
 
 | Part | Notes |
 | --- | --- |
-| ESP32 DevKit (ESP32-WROOM-32D), 52 × 28.8 mm | Controller, Wi-Fi |
+| ESP32 DevKit (ESP32-WROOM-32D), 52 × 28.8 mm | Controller, Wi-Fi; 4 MB flash, **no PSRAM** |
 | 4 × WS2812B-64 (8 × 8) modules | 32 × 8 pixel display behind a 0.8 mm white window and a grey light grid |
 | WS2812B strip, 53 LEDs (≈ 89 cm, 60/m) | Halo, in a groove around the base |
 | 74AHCT125 | Level shifter 3.3 V → 5 V for both LED data lines |
@@ -35,37 +45,121 @@ Made by [luchlabs.de](https://luchlabs.de).
 | TTP223 module | Touch spot behind the front |
 | 5 V supply, 4–6 A, 5 A fuse, 1000 µF capacitor | Firmware limits LED current to 3 A |
 
-Pin map: GPIO5 matrix data, GPIO18 halo data, GPIO27 PIR, GPIO34 LDR, GPIO4 DS18B20, GPIO32 TTP223,
-VIN = 5 V. Full schematic and wiring notes: [`hardware/wolkenpost_schematic.pdf`](hardware/wolkenpost_schematic.pdf)
-and [`docs/wiring.html`](docs/wiring.html).
+### Pin map (fixed)
+
+| Function | GPIO | Notes |
+| --- | --- | --- |
+| Matrix data | 5 | through 74AHCT125 gate A and 330 Ω |
+| Halo data | 18 | through 74AHCT125 gate B and 330 Ω |
+| PIR AM312 | 27 | high while motion |
+| LDR GL5528 | 34 | ADC1, LDR to 3.3 V, 10 kΩ to GND: brighter = higher |
+| DS18B20 | 4 | single TO-92 part, 4.7 kΩ pull-up, on a lead outside the cloud |
+| TTP223 | 32 | high while touched |
+
+VIN = 5 V. The LEDs run from the separate 5 V supply. Never power them from USB: at full white the USB supply sags
+and the ESP32 browns out.
+
+Module layout of the built cloud: `MODULE_ORDER {3, 2, 1, 0}`, `MODULE_ROT {2, 2, 2, 2}` (90° steps), no mirror.
+
+Full schematic: [`hardware/wolke_schaltplan.pdf`](hardware/wolke_schaltplan.pdf); wiring notes and parts list:
+[`docs/wiring.html`](docs/wiring.html).
 
 ## Repository layout
 
 ```
-hardware/    KiCad project (wolkenpost.kicad_pro/.kicad_sch), PDF export, gen_sch.py (generates the schematic)
-mechanics/   wolke.scad (parametric OpenSCAD model), signatur_2d.scad (logo outlines), STL exports, print tests
-  stl/         front, sockel (base), gitter (grid, 4×), klemme (clamp, 4×)
-  stl/glued/   blue touch ring, blue contour line, Wolkenpost sign (white/blue/grey)
-  tests/       first-layer and display-window test prints
+3d/          wolke.scad (parametric OpenSCAD model) and the STL files to print
+  glued/       blue touch ring, blue contour line, Wolkenpost sign (white/blue/grey)
+hardware/    KiCad project (wolke.kicad_pro/.kicad_sch), PDF export wolke_schaltplan.pdf, gen_sch.py (generates the schematic)
+firmware/    wolkenpost: main firmware; hardware_test: checks every LED and sensor, sets layout and calibration;
+             matrix_test: early test for one 8 × 8 module; tools/gen_font.py: builds font.h
 logo/        Wolkenpost logo as PNG (all rights reserved), gen_signatur.py, Nunito font (SIL OFL)
-firmware/    matrix_test: Arduino sketch to test one 8 × 8 module
-docs/        wiring page and images
+docs/        ota.md (update design), wiring page and images
 ```
+
+Not in the repository (see `.gitignore`): `3d/exports/`, `3d/slicer/`, `3d/tests/` (first-layer and display-window test prints).
+
+## Firmware
+
+### Build
+
+```sh
+arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/wolkenpost
+arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> firmware/wolkenpost
+```
+
+- Core arduino-esp32 3.3.x. Libraries: Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu).
+- Partition scheme **min_spiffs** (two 1.9 MB app slots) is required: step 1 is already 1.13 MB.
+- Serial monitor 115200 baud, `h` lists the commands.
+
+### Architecture (`firmware/wolkenpost`)
+
+- The `.ino` holds only build notes; all code is in `.cpp`/`.h` with explicit prototypes.
+- `main.cpp`: loop at 50 fps; presence (PIR/touch, 10 min timeout), 1 h pause, fade, touch gestures, serial console.
+- `layers.cpp`: display layers in priority order. The first active layer draws the display; an interrupted layer keeps
+  its state and resumes. The halo is asked separately in the same order, else the night light shows.
+  Priorities: 0 info, 1 warning, 2 greeting, 3 birthday, 4 countdown, 5 New Year's Eve, 6 welcome back,
+  7 special day, 8 news, 9 base rotation. Implemented: 0, 5, 6, 9.
+- `display.cpp`: `fb[32*8]` and `halo[53]` are drawn at full intensity; `show(dispLevel, haloLevel)` applies the colour
+  calibration, the levels and the current limit. Text: UTF-8 in, `BIG` 5 × 7 and `SMALL` 3 × 5 proportional fonts
+  with ä ö ü ß °; other characters become `?`. `Scroller` resumes without jumping.
+- `sensors.cpp`: everything non-blocking (DS18B20 with `setWaitForConversion(false)`).
+- `net.cpp`: WiFiManager in non-blocking mode, hotspot "Wolke-Setup"; NTP with `CET-1CEST,M3.5.0,M10.5.0/3`.
+- Rules: nothing may block the loop for more than a few ms; HTTPS requests one after the other (no PSRAM);
+  new tuning values go into `config.h`.
+
+### Flash data shared with `hardware_test`
+
+Preferences namespace `wolke`, read by `display.cpp` and meant to be written by `hardware_test` (`save`).
+Keep the format compatible:
+
+| Key | Content |
+| --- | --- |
+| `pix` | 768 bytes: R, G, B gain per LED, by chain index (255 = unchanged; gains only darken) |
+| `pan` | 12 bytes: R, G, B gain per panel, by chain position |
+| `order` | 4 bytes: chain position per place, left to right |
+| `rot` | 4 bytes: rotation per place, 0..3 |
+| `mirror` | bool |
+
+Note: the `save` command is not in `hardware_test` yet; until it is, the firmware uses the defaults from `config.h`
+and no colour calibration.
+
+### Testing
+
+- Serial commands simulate touch (`tap`, `dtap`, `hold3`, `hold10`), motion (`pir`, `away <h>`) and time
+  (`settime 2026-12-31 23:58:50`).
+- Display code (`display.cpp`, `layers.cpp`) also builds on a PC with small stubs for Arduino, NeoPixel and Preferences,
+  which is handy for rendering frames to images and checking layouts without hardware (the stubs are not in the
+  repository yet).
+- `firmware/tools/gen_font.py <Adafruit GFX src folder>` regenerates `font.h` (fonts are BSD-licensed, notices kept).
+
+## Roadmap
+
+1. **Updates over the air** – design in [`docs/ota.md`](docs/ota.md); must be in the version that is given away.
+2. Weather (Open-Meteo, no key, every 15 min): weather page, halo colour by weather code, snow and thunderstorm
+   effects, sunrise and sunset fades; moon page after real sunset instead of 17:00.
+3. Configuration JSON from the VPS (every 15 min, HTTPS with per-device token, `If-None-Match`/ETag, last valid copy in
+   LittleFS): greetings, birthdays with automatic 7-day countdown, countdowns, special days, settings.
+4. Official warnings from the NINA dashboard (`https://warnung.bund.de/api31/dashboard/{ARS}.json`, every 5 min, district
+   key from the JSON): keep DWD and MoWaS; level 2 (orange) and higher interrupts, level 1 only as an icon;
+   halo shows the severity colour, dimmed and steady while nobody is present. Warnings never depend on the VPS.
+5. News headlines: the VPS condenses RSS feeds into `headlines`; the ESP limits them per feed and day.
+6. VPS script: reads the source JSON, fetches feeds, derives district key and coordinates from the municipality key,
+   writes the file the cloud downloads.
 
 ## Parts to print
 
 | Part | File | Qty | Colour | Notes |
 | --- | --- | --- | --- | --- |
-| Front | `stl/front.stl` | 1 | white | 388 × 189 × 18 mm, needs a bed of at least 400 mm; visible face on the bed |
-| Base | `stl/sockel.stl` | 1 | white | carries the halo strip and the two keyholes |
-| Grid | `stl/gitter.stl` | 4 | grey | one per LED module; white lets light bleed into neighbouring cells |
-| Clamp | `stl/klemme.stl` | 4 | any | one per LED module |
-| Touch ring | `stl/glued/einlage_ring.stl` | 1 | blue | glued flush into the recess at the touch spot |
-| Contour line | `stl/glued/aufkleber_kontur.stl` | 1 | blue | glued onto the front, 6 mm inside the edge |
-| Sign | `stl/glued/schild_*.stl` | 1 set | white, blue, grey | load as one object with three parts; logo license applies |
-| Print tests | `tests/*.stl` | – | – | optional: first layer and display window |
+| Front | `3d/front.stl` | 1 | white | 388 × 189 × 18 mm, needs a bed of at least 400 mm; visible face on the bed |
+| Base | `3d/sockel.stl` | 1 | white | carries the halo strip and the two keyholes |
+| Grid | `3d/gitter.stl` | 4 | grey | one per LED module; white lets light bleed into neighbouring cells |
+| Clamp | `3d/klemme.stl` | 4 | any | one per LED module |
+| Touch holder | `3d/touch_halter.stl` | 1 | any | holds the TTP223 module behind the touch spot |
+| Touch ring | `3d/glued/einlage_ring.stl` | 1 | blue | glued flush into the recess at the touch spot |
+| Contour line | `3d/glued/aufkleber_kontur.stl` | 1 | blue | glued onto the front, 6 mm inside the edge |
+| Sign | `3d/glued/schild_*.stl` | 1 set | white, blue, grey | load as one object with three parts; logo license applies |
 
-Each part can be re-exported from `mechanics/wolke.scad` by setting `teil` (or using the Customizer).
+Front, base, grid and clamp can be re-exported from `3d/wolke.scad` by setting `teil` (or using the Customizer).
 For printers with a bed under 400 mm, set `geteilt = true`: front and base are split in halves joined with straps (`lasche`).
 
 ## Small parts
@@ -101,14 +195,17 @@ Electronic parts are listed in [`docs/wiring.html`](docs/wiring.html). In additi
 - **Power inlet:** connector or cable type through the notch in the base is not fixed yet.
 - **Untested:** the corrected front (straight display-frame wall) and the clamps with centring ribs have not been
   printed yet. On the first front the ledges over the grid pocket had to be milled off.
+- **OpenSCAD model behind the STLs:** `3d/wolke.scad` does not yet contain the touch holder, the touch ring, the
+  contour line or the sign, and `3d/signatur_2d.scad` is not in the repository; those STLs cannot be regenerated from here yet.
 
 ## Regenerating files
 
 | What | How |
 | --- | --- |
-| STL files | OpenSCAD 2021+: `openscad -o stl/front.stl -D 'teil="front"' wolke.scad` |
+| STL files | OpenSCAD 2021+: `openscad -o 3d/front.stl -D 'teil="front"' 3d/wolke.scad` |
 | Schematic | `python3 hardware/gen_sch.py` (needs the KiCad symbol libraries; set `KICAD_SYMBOL_DIR` if not found) |
-| Logo outlines for the sign | `pip install fonttools brotli shapely numpy`, then `python3 logo/gen_signatur.py` |
+| Logo outlines for the sign | `pip install fonttools brotli shapely numpy`, then `python3 logo/gen_signatur.py` (writes `3d/signatur_2d.scad`) |
+| Display font | `python3 firmware/tools/gen_font.py <Adafruit GFX src folder>` |
 
 ## License
 
@@ -116,6 +213,7 @@ MIT, see [`LICENSE`](LICENSE). This covers the code, the OpenSCAD model, the STL
 
 Exceptions:
 - **Wolkenpost name and logo:** all rights reserved, see [`logo/LICENSE.md`](logo/LICENSE.md). This includes the sign files
-  `mechanics/signatur_2d.scad` and `mechanics/stl/glued/schild_*.stl`. If you build your own cloud, leave the sign off
+  `3d/signatur_2d.scad` and `3d/glued/schild_*.stl`. If you build your own cloud, leave the sign off
   or make your own.
 - **Nunito font** in `logo/fonts`: SIL Open Font License 1.1 (`logo/fonts/OFL.txt`).
+- **Display fonts** in `firmware/wolkenpost/font.h`: from Adafruit GFX, BSD licence (notices in the file).

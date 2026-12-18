@@ -1,7 +1,7 @@
 """Generates wolke.kicad_sch (KiCad 7) for the wall cloud."""
-import math, re, uuid
+import math, os, re, uuid
 
-LIB = "/usr/share/kicad/symbols/"
+LIB = os.path.join(os.environ.get("KICAD_SYMBOL_DIR", "/usr/share/kicad/symbols"), "")
 ROOT = str(uuid.uuid4())
 U = lambda: str(uuid.uuid4())
 F = '(effects (font (size 1.27 1.27)))'
@@ -225,5 +225,5 @@ out = f'''(kicad_sch (version 20230121) (generator eeschema)
   (sheet_instances (path "/" (page "1")))
 )
 '''
-open("/home/claude/wolke/kicad/wolke.kicad_sch", "w").write(out)
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "wolke.kicad_sch"), "w").write(out)
 print("ok", len(items), "items")

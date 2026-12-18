@@ -1,0 +1,32 @@
+// Wolkenpost – display layers.
+//
+// Layers are kept in priority order. Each frame the first active layer draws the display;
+// a higher layer interrupts a lower one, and the interrupted layer keeps its state, so it
+// resumes where it stopped. The halo is asked separately in the same order: the first
+// active layer that wants the halo gets it, otherwise the ambient light (night light) shows.
+//
+// Priorities as in the feature concept (step 1 implements Info, New Year's Eve, Welcome back
+// and the base rotation; warnings, greetings, birthdays, countdowns, special days and news follow):
+//   0 Info page (hold 10 s)   1 Warning   2 Greeting   3 Birthday   4 Countdown
+//   5 New Year's Eve          6 Welcome back            7 Special day   8 News   9 Base rotation
+#pragma once
+#include "config.h"
+
+class Layer {
+public:
+  virtual const char* name() const = 0;
+  virtual bool active(uint32_t now) = 0;          // wants the display now
+  virtual void draw(uint32_t now) = 0;            // draw into fb (already cleared)
+  virtual bool drawHalo(uint32_t now) { (void)now; return false; }   // true: this layer owns the halo
+  virtual bool isMessage() const { return true; } // tap acknowledges a message; on the base it turns the page
+  virtual void ack() {}                           // tap while this layer shows
+  virtual void replay() {}                        // double tap: show again
+};
+
+void   layersBegin();
+Layer* layersDraw(uint32_t now);    // draws display and halo of the current frame, returns the layer shown
+void   layersTap(uint32_t now);
+void   layersDoubleTap(uint32_t now);
+void   layersShowInfo();
+void   layersWelcome();             // first motion after a long absence
+const char* layersCurrentName();

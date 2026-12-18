@@ -1,0 +1,24 @@
+// Wolkenpost – PIR, light, temperature and touch gestures.
+#pragma once
+#include "config.h"
+
+enum TouchEvent : uint8_t { T_NONE, T_TAP, T_DOUBLE, T_PAUSE, T_INFO };
+
+void sensorsBegin();
+void sensorsUpdate(uint32_t now);   // call every loop
+
+bool     motion();                  // PIR output high
+uint16_t ldr();                     // smoothed raw value 0..4095, brighter = higher
+bool     night();                   // night profile (with hysteresis)
+uint8_t  displayLevel();            // from the light profile
+uint8_t  haloLevel();
+
+bool     tempValid();
+float    tempC();                   // rounded to 0.5 °C
+uint8_t  tempSensorCount();
+
+TouchEvent takeTouchEvent();        // returns each gesture once
+bool       touchDown();
+uint32_t   touchHeldMs(uint32_t now);
+bool       takeTouchStart();        // true once per new touch (wakes the display)
+void       injectTouchEvent(TouchEvent e);   // serial test commands

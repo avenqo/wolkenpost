@@ -1,0 +1,169 @@
+// Wolkenpost – main loop: presence, pause, fading, touch gestures and the serial console.
+#include "config.h"
+#include "display.h"
+#include "sensors.h"
+#include "net.h"
+#include "layers.h"
+
+static uint32_t lastActivity = 0;     // last motion or touch
+static uint32_t lastMotion = 0;       // last PIR motion (for "Willkommen zurück")
+static bool     wasMotion = false;
+static bool     present = true;
+static uint32_t pauseUntil = 0;       // 0 = no pause
+static uint32_t pauseStart = 0;
+static bool     ignoreGesture = false; // a touch that woke the dark display only wakes it
+static float    fade = 0;             // 0 dark .. 1 full
+static uint32_t lastFrame = 0, lastLog = 0;
+static uint16_t lastMa = 0;
+static bool     logOn = false;
+static Layer*   shown = nullptr;
+
+static void printHelp() {
+  Serial.println(F(
+    "\nWolkenpost " FW_VERSION " – serial commands\n"
+    "  s                 status\n"
+    "  log               status every 2 s on/off\n"
+    "  tap | dtap        touch: tap, double tap\n"
+    "  hold3 | hold10    touch: pause 1 h, info page\n"
+    "  pir               pretend motion\n"
+    "  away <hours>      pretend the last motion was <hours> ago (then 'pir' → welcome back)\n"
+    "  settime YYYY-MM-DD HH:MM:SS   set the clock by hand (NTP corrects it later)\n"
+    "  wifi              open the setup hotspot now\n"
+    "  wifireset         forget the saved Wi-Fi and restart\n"
+    "  restart"));
+}
+
+static void printStatus(uint32_t now) {
+  struct tm t;
+  char tbuf[24] = "unknown";
+  if (localNow(t)) strftime(tbuf, sizeof tbuf, "%Y-%m-%d %H:%M:%S", &t);
+  const char* ns = netOnline() ? "online" : netSetupActive() ? "setup hotspot" : "connecting";
+  char temp[12] = "--";
+  if (tempValid()) snprintf(temp, sizeof temp, "%.1f", tempC());
+  Serial.printf("time %s | wifi %s", tbuf, ns);
+  if (netOnline()) Serial.printf(" %s %d dBm", netIp().c_str(), netRssi());
+  Serial.printf(" | LDR %u %s | level disp %u halo %u | temp %s °C (%u sensor) | %s, motion %d, idle %lus%s | layer %s | %u mA | heap %lu\n",
+                ldr(), night() ? "night" : "day", displayLevel(), haloLevel(), temp, tempSensorCount(),
+                present ? "present" : "away", motion(), (unsigned long)((now - lastActivity) / 1000),
+                pauseUntil ? " | PAUSED" : "", layersCurrentName(), lastMa, (unsigned long)ESP.getFreeHeap());
+}
+
+static void handleSerial(uint32_t now) {
+  static char line[64];
+  static uint8_t len = 0;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c != '\n' && c != '\r') { if (len < sizeof line - 1) line[len++] = c; continue; }
+    if (!len) continue;
+    line[len] = 0; len = 0;
+    String cmd(line); cmd.trim();
+    if (cmd == "h" || cmd == "help") printHelp();
+    else if (cmd == "s") printStatus(now);
+    else if (cmd == "log") { logOn = !logOn; Serial.printf("log %s\n", logOn ? "on" : "off"); }
+    else if (cmd == "tap") injectTouchEvent(T_TAP);
+    else if (cmd == "dtap") injectTouchEvent(T_DOUBLE);
+    else if (cmd == "hold3") injectTouchEvent(T_PAUSE);
+    else if (cmd == "hold10") injectTouchEvent(T_INFO);
+    else if (cmd == "pir") {
+      if (now - lastMotion >= WELCOME_AFTER_MS) layersWelcome();
+      lastMotion = lastActivity = now;
+    }
+    else if (cmd.startsWith("away ")) {
+      uint32_t h = cmd.substring(5).toInt();
+      lastMotion = now - h * 3600000UL;
+      Serial.printf("last motion set to %lu h ago\n", (unsigned long)h);
+    }
+    else if (cmd.startsWith("settime ")) {
+      struct tm t = {};
+      if (sscanf(cmd.c_str() + 8, "%d-%d-%d %d:%d:%d", &t.tm_year, &t.tm_mon, &t.tm_mday,
+                 &t.tm_hour, &t.tm_min, &t.tm_sec) == 6) {
+        t.tm_year -= 1900; t.tm_mon -= 1; t.tm_isdst = -1;
+        setClock(mktime(&t));                           // local time, TZ is set by configTzTime
+        Serial.println("clock set");
+      } else Serial.println("format: settime 2026-12-31 23:58:50");
+    }
+    else if (cmd == "wifi") netOpenSetup();
+    else if (cmd == "wifireset") netForget();
+    else if (cmd == "restart") ESP.restart();
+    else Serial.println("unknown command, h for help");
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(200);
+  Serial.println("\n\nWolkenpost " FW_VERSION);
+  displayBegin();
+  sensorsBegin();
+  netBegin();
+  layersBegin();
+  lastActivity = lastMotion = millis();
+  printHelp();
+}
+
+void loop() {
+  uint32_t now = millis();
+  sensorsUpdate(now);
+  netUpdate(now);
+  handleSerial(now);
+
+  // ---------- presence ----------
+  bool m = motion();
+  bool paused = pauseUntil && (int32_t)(pauseUntil - now) > 0;
+  if (!paused) pauseUntil = 0;
+  if (m && !wasMotion && !paused && now - lastMotion >= WELCOME_AFTER_MS) layersWelcome();
+  if (m) lastMotion = now;
+  wasMotion = m;
+
+  bool wasPresent = present;
+  if (!paused && (m || touchDown())) lastActivity = now;
+  present = now - lastActivity < DISPLAY_TIMEOUT_MS;
+  if (takeTouchStart()) ignoreGesture = !wasPresent && !paused;
+
+  // ---------- touch gestures ----------
+  TouchEvent e = takeTouchEvent();
+  if (e != T_NONE && ignoreGesture) { e = T_NONE; ignoreGesture = false; }
+  if (paused) {
+    if (e == T_TAP || e == T_DOUBLE) {                 // a tap ends the pause early
+      pauseUntil = 0; paused = false; lastActivity = now; present = true;
+      Serial.println("[pause] ended by touch");
+    }
+  } else {
+    switch (e) {
+      case T_TAP:    layersTap(now); break;
+      case T_DOUBLE: layersDoubleTap(now); break;
+      case T_PAUSE:
+        pauseUntil = now + PAUSE_MS; pauseStart = now;
+        Serial.println("[pause] display and halo off for 1 h");
+        break;
+      case T_INFO:   layersShowInfo(); break;
+      default: break;
+    }
+  }
+
+  // ---------- frame ----------
+  if (now - lastFrame < 20) return;                    // 50 frames per second
+  uint32_t dt = now - lastFrame;
+  lastFrame = now;
+
+  bool pauseNote = pauseUntil && now - pauseStart < 1500;   // "Pause" shows briefly before going dark
+  bool on = pauseNote || (present && !pauseUntil);
+  float step = (float)dt / FADE_MS;
+  fade = on ? min(1.0f, fade + step) : max(0.0f, fade - step);
+
+  clearAll();
+  if (pauseNote) {
+    drawCentered("Pause", C_HINT, BIG);
+  } else if (fade > 0 && !pauseUntil) {
+    shown = layersDraw(now);
+    uint32_t held = touchHeldMs(now);
+    if (held > 800) {                                  // hold feedback: bar fills towards 10 s
+      int16_t n = min<uint32_t>(W, held * W / HOLD_INFO_MS);
+      RGB c = held >= HOLD_PAUSE_MS ? RGB{60, 110, 255} : C_HINT;
+      for (int16_t x = 0; x < n; x++) setPx(x, H - 1, c);
+    }
+  }
+  lastMa = show(displayLevel() * fade, haloLevel() * fade);
+
+  if (logOn && now - lastLog > 2000) { lastLog = now; printStatus(now); }
+}
