@@ -24,15 +24,25 @@
   Fixing the display orientation (no rewiring, no reflashing needed to try):
     o 2143  module order: type the chain numbers test 1 shows, left to right
     r       rotate all modules by 90°        r 3   rotate only the module at place 3
-    m       mirror all modules               s     print the settings to paste into the code
+    m       mirror all modules               s     print layout and calibration
   Goal in test 2: "1 2 3 4" readable, a red pixel in the top-left corner of every module.
   The touch spot also steps to the next test.
+
+  Colour calibration (gains 0..255, 255 = unchanged; gains only darken). How-to: docs/calibration.md
+    c w     calibration view in white (also c k warm/clock, c t text, c r, c g, c b)
+    p 2 255 230 240   gain R G B of the module at place 2 (1..4, left to right from the front); p 2 shows it
+    x 5 3 200 255 255 gain R G B of the pixel at x 5, y 3 (x 0..31 left to right, y 0..7 top to bottom);
+                      x 5 3 only marks the pixel (it blinks) and shows its gain
+    save    write layout and calibration to flash (namespace "wolke"; read by the main firmware)
+    load    reload them from flash (done automatically at start)
+    clear   reset all gains to 255 (type save to make it permanent)
 */
 
 #include <Adafruit_NeoPixel.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <WiFi.h>
+#include <Preferences.h>
 
 // ---------- pins (see hardware/wolke_schaltplan.pdf) ----------
 const uint8_t PIN_MATRIX = 5;
@@ -57,6 +67,10 @@ uint8_t MODULE_ORDER[MODULES] = {3, 2, 1, 0};   // chain runs from right to left
 uint8_t MODULE_ROT[MODULES]   = {2, 2, 2, 2};   // modules sit 90° turned against the single-module test (rot 3)
 bool    MIRROR = false;
 
+// Colour calibration, same format as the main firmware reads it (firmware/wolkenpost/display.cpp).
+uint8_t PIX_GAIN[MATRIX_LEDS][3];   // per LED, by chain index
+uint8_t PAN_GAIN[MODULES][3];       // per panel, by chain position
+
 Adafruit_NeoPixel matrix(MATRIX_LEDS, PIN_MATRIX, NEO_GRB + NEO_KHZ800);
 Adafruit_NeoPixel halo(HALO_LEDS, PIN_HALO, NEO_GRB + NEO_KHZ800);
 OneWire oneWire(PIN_TEMP);
@@ -65,6 +79,8 @@ DallasTemperature temps(&oneWire);
 void wifiScan();
 void sensorsLive();
 void handleLayout(const String& line);
+bool handleCalibration(const String& line);
+void printCalibration();
 
 // ---------- state ----------
 uint8_t  test = 0, brightness = 40;
@@ -74,6 +90,8 @@ float    lastTemp = NAN;
 uint8_t  tempCount = 0;
 bool     tempPending = false;
 uint32_t tempTime = 0;
+uint32_t calColour = 0xFFFFFF;       // colour of the calibration view
+int16_t  markX = -1, markY = -1;     // pixel marked with "x x y"
 
 // ---------- 5x7 font (columns, bit 0 = top) ----------
 struct Glyph { char c; uint8_t col[5]; };
@@ -144,11 +162,13 @@ const char* TEST_NAMES[] = {
   "0 all off", "1 matrix chain order", "2 matrix orientation", "3 pixel walk", "4 colour fill",
   "5 scrolling text", "6 halo chase", "7 halo white", "8 sensors live", "9 wifi scan"
 };
+const uint8_t TEST_CAL = 10;         // calibration view, entered with "c", not part of the touch or auto cycle
 const uint32_t CHAIN_COLOURS[MODULES] = {0xFF0000, 0x00FF00, 0x0000FF, 0xFFFFFF};
 
 void setTest(uint8_t t) {
-  test = t % 10; step = 0; stepTime = millis();
+  test = t > TEST_CAL ? t % 10 : t; step = 0; stepTime = millis();
   matrix.clear(); halo.clear();
+  if (test == TEST_CAL) { Serial.printf("\n--- calibration view, colour %06lX ---\n", (unsigned long)calColour); return; }
   Serial.printf("\n--- test %s ---\n", TEST_NAMES[test]);
   if (test == 1) Serial.println("Chain colours: module 1 red, 2 green, 3 blue, 4 white. Seen from the front, left to right?");
   if (test == 2) Serial.println("Expect \"1 2 3 4\" readable, red pixel top left in every module. Fix with o / r / m.");
@@ -206,6 +226,20 @@ void render() {
     case 8:
       sensorsLive();
       break;
+    case TEST_CAL: {                       // the same colour everywhere, with the gains applied
+      uint8_t r = calColour >> 16, g = calColour >> 8, b = calColour;
+      for (uint8_t y = 0; y < H; y++)
+        for (uint8_t x = 0; x < W; x++) {
+          uint16_t i = XY(x, y);
+          const uint8_t* pg = PIX_GAIN[i];
+          const uint8_t* ng = PAN_GAIN[i / 64];
+          uint32_t c = matrix.Color((uint32_t)r * pg[0] * ng[0] / 65025, (uint32_t)g * pg[1] * ng[1] / 65025,
+                                    (uint32_t)b * pg[2] * ng[2] / 65025);
+          if (x == markX && y == markY && (now / 400) % 2) c = 0;   // marked pixel blinks
+          matrix.setPixelColor(i, c);
+        }
+      break;
+    }
     default:
       break;
   }
@@ -287,11 +321,122 @@ void printLayout() {
   Serial.printf("bool    MIRROR = %s;\n", MIRROR ? "true" : "false");
 }
 
+// ---------- colour calibration ----------
+void clearCalibration() {
+  memset(PIX_GAIN, 255, sizeof PIX_GAIN);
+  memset(PAN_GAIN, 255, sizeof PAN_GAIN);
+}
+
+void printCalibration() {
+  for (uint8_t place = 0; place < MODULES; place++) {
+    const uint8_t* g = PAN_GAIN[MODULE_ORDER[place]];
+    Serial.printf("p %u %u %u %u\n", place + 1, g[0], g[1], g[2]);
+  }
+  uint16_t n = 0;
+  for (uint8_t y = 0; y < H; y++)
+    for (uint8_t x = 0; x < W; x++) {
+      const uint8_t* g = PIX_GAIN[XY(x, y)];
+      if (g[0] != 255 || g[1] != 255 || g[2] != 255) { Serial.printf("x %u %u %u %u %u\n", x, y, g[0], g[1], g[2]); n++; }
+    }
+  Serial.printf("%u pixels with their own gain\n", n);
+}
+
+void saveSettings() {
+  Preferences prefs;
+  if (!prefs.begin("wolke", false)) { Serial.println("[FAIL] cannot open flash namespace \"wolke\""); return; }
+  bool ok = prefs.putBytes("pix", PIX_GAIN, sizeof PIX_GAIN) == sizeof PIX_GAIN;
+  ok &= prefs.putBytes("pan", PAN_GAIN, sizeof PAN_GAIN) == sizeof PAN_GAIN;
+  ok &= prefs.putBytes("order", MODULE_ORDER, MODULES) == MODULES;
+  ok &= prefs.putBytes("rot", MODULE_ROT, MODULES) == MODULES;
+  ok &= prefs.putBool("mirror", MIRROR) == 1;
+  prefs.end();
+  Serial.println(ok ? "[ OK ] layout and calibration saved; the main firmware reads them at start"
+                    : "[FAIL] saving to flash failed");
+}
+
+void loadSettings(bool quiet) {
+  clearCalibration();
+  Preferences prefs;
+  if (!prefs.begin("wolke", true)) { if (!quiet) Serial.println("nothing saved yet, using the defaults"); return; }
+  if (prefs.getBytesLength("pix") == sizeof PIX_GAIN) prefs.getBytes("pix", PIX_GAIN, sizeof PIX_GAIN);
+  if (prefs.getBytesLength("pan") == sizeof PAN_GAIN) prefs.getBytes("pan", PAN_GAIN, sizeof PAN_GAIN);
+  if (prefs.getBytesLength("order") == MODULES) prefs.getBytes("order", MODULE_ORDER, MODULES);
+  if (prefs.getBytesLength("rot") == MODULES) prefs.getBytes("rot", MODULE_ROT, MODULES);
+  if (prefs.isKey("mirror")) MIRROR = prefs.getBool("mirror");
+  prefs.end();
+  Serial.println("[INFO] layout and calibration loaded from flash");
+}
+
+// reads up to max numbers after the first word; returns how many were found
+uint8_t numbers(const String& line, long* v, uint8_t max) {
+  uint8_t n = 0;
+  const char* s = line.c_str();
+  while (*s && *s != ' ') s++;                   // skip the command word
+  while (*s && n < max) {
+    char* end;
+    long x = strtol(s, &end, 10);
+    if (end == s) { s++; continue; }
+    v[n++] = x; s = end;
+  }
+  return n;
+}
+
+bool gainsValid(const long* v) {
+  for (uint8_t i = 0; i < 3; i++) if (v[i] < 0 || v[i] > 255) { Serial.println("gains are 0..255"); return false; }
+  return true;
+}
+
+bool handleCalibration(const String& line) {     // true if the line was a calibration command
+  if (line == "save")  { saveSettings(); return true; }
+  if (line == "load")  { loadSettings(false); printLayout(); return true; }
+  if (line == "clear") { clearCalibration(); Serial.println("all gains 255 (not saved yet)"); return true; }
+  char c = line[0];
+  if (c == 'c' && (line.length() == 1 || line[1] == ' ')) {
+    char k = line.length() > 2 ? line[2] : 'w';
+    switch (k) {
+      case 'r': calColour = 0xFF0000; break;
+      case 'g': calColour = 0x00FF00; break;
+      case 'b': calColour = 0x0000FF; break;
+      case 'k': calColour = 0xFFBE78; break;     // C_CLOCK of the main firmware
+      case 't': calColour = 0xFFDCAA; break;     // C_TEXT of the main firmware
+      default:  calColour = 0xFFFFFF; break;
+    }
+    setTest(TEST_CAL);
+    return true;
+  }
+  if (c == 'p' && (line.length() == 1 || line[1] == ' ')) {
+    long v[4]; uint8_t n = numbers(line, v, 4);
+    if (n < 1 || v[0] < 1 || v[0] > MODULES) { Serial.println("p <place 1..4> [r g b]"); return true; }
+    uint8_t* g = PAN_GAIN[MODULE_ORDER[v[0] - 1]];
+    if (n == 4 && gainsValid(v + 1)) { g[0] = v[1]; g[1] = v[2]; g[2] = v[3]; }
+    else if (n != 1 && n != 4) Serial.println("p <place 1..4> <r> <g> <b>");
+    Serial.printf("p %ld %u %u %u\n", v[0], g[0], g[1], g[2]);
+    if (test != TEST_CAL) setTest(TEST_CAL);
+    return true;
+  }
+  if (c == 'x' && (line.length() == 1 || line[1] == ' ')) {
+    long v[5]; uint8_t n = numbers(line, v, 5);
+    if (n < 2 || v[0] < 0 || v[0] >= W || v[1] < 0 || v[1] >= H) {
+      Serial.println("x <x 0..31> <y 0..7> [r g b]"); markX = markY = -1; return true;
+    }
+    markX = v[0]; markY = v[1];
+    uint8_t* g = PIX_GAIN[XY(markX, markY)];
+    if (n == 5 && gainsValid(v + 2)) { g[0] = v[2]; g[1] = v[3]; g[2] = v[4]; markX = markY = -1; }
+    else if (n != 2 && n != 5) Serial.println("x <x> <y> <r> <g> <b>");
+    Serial.printf("x %ld %ld %u %u %u\n", v[0], v[1], g[0], g[1], g[2]);
+    if (test != TEST_CAL) setTest(TEST_CAL);
+    return true;
+  }
+  return false;
+}
+
 void printHelp() {
   Serial.println("\nCommands:");
   for (uint8_t i = 0; i < 10; i++) Serial.printf("  %s\n", TEST_NAMES[i]);
   Serial.println("  + / - brightness | a auto 1-7 | h help | touch = next test");
   Serial.println("  layout: o 2143 order | r rotate all | r 3 rotate place 3 | m mirror | s print settings");
+  Serial.println("  colour: c w|k|t|r|g|b view | p 2 255 230 240 module gain | x 5 3 200 255 255 pixel gain");
+  Serial.println("  flash:  save | load | clear      how-to: docs/calibration.md");
 }
 
 // ---------- input ----------
@@ -299,6 +444,7 @@ void handleSerial() {
   if (!Serial.available()) return;
   String line = Serial.readStringUntil('\n'); line.trim();
   if (!line.length()) return;
+  if (handleCalibration(line)) return;
   char c = line[0];
   if (c == 'o' || c == 'r' || c == 'm' || c == 's') { handleLayout(line); return; }
   if (c >= '0' && c <= '9') setTest(c - '0');
@@ -324,6 +470,10 @@ void handleLayout(const String& line) {
     for (uint8_t i = 0; i < MODULES; i++) if (place == 0 || place == i + 1) MODULE_ROT[i] = (MODULE_ROT[i] + 1) & 3;
   } else if (c == 'm') {
     MIRROR = !MIRROR;
+  } else if (c == 's') {
+    printLayout();
+    printCalibration();
+    return;
   }
   if (test != 1) setTest(2);
   printLayout();
@@ -334,7 +484,7 @@ void handleTouch() {
   bool now = digitalRead(PIN_TOUCH);
   if (now != last && millis() - t > 50) {
     t = millis(); last = now;
-    if (now && test != 8) setTest(test == 9 ? 1 : test + 1);   // in test 8 touch is shown, not used
+    if (now && test != 8) setTest(test >= 9 ? 1 : test + 1);   // in test 8 touch is shown, not used
   }
 }
 
@@ -346,6 +496,7 @@ void setup() {
   pinMode(PIN_TOUCH, INPUT);
   matrix.begin(); halo.begin();
   matrix.clear(); halo.clear(); showAll();
+  loadSettings(true);
   selfCheck();
   printHelp();
 }

@@ -73,7 +73,7 @@ hardware/    KiCad project (wolke.kicad_pro/.kicad_sch), PDF export wolke_schalt
 firmware/    wolkenpost: main firmware; hardware_test: checks every LED and sensor, sets layout and calibration;
              matrix_test: early test for one 8 × 8 module; tools/gen_font.py: builds font.h
 logo/        Wolkenpost logo as PNG (all rights reserved), gen_signatur.py, Nunito font (SIL OFL)
-docs/        ota.md (update design), wiring page and images
+docs/        ota.md (update design), calibration.md (colour calibration how-to), wiring page and images
 ```
 
 Not in the repository (see `.gitignore`): `3d/exports/`, `3d/slicer/`, `3d/tests/` (first-layer and display-window test prints).
@@ -109,7 +109,7 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
 
 ### Flash data shared with `hardware_test`
 
-Preferences namespace `wolke`, read by `display.cpp` and meant to be written by `hardware_test` (`save`).
+Preferences namespace `wolke`, written by `hardware_test` (`save`), read by `display.cpp`.
 Keep the format compatible:
 
 | Key | Content |
@@ -120,8 +120,8 @@ Keep the format compatible:
 | `rot` | 4 bytes: rotation per place, 0..3 |
 | `mirror` | bool |
 
-Note: the `save` command is not in `hardware_test` yet; until it is, the firmware uses the defaults from `config.h`
-and no colour calibration.
+Without saved data the firmware uses the layout defaults from `config.h` and no colour calibration.
+How to calibrate: [`docs/calibration.md`](docs/calibration.md).
 
 ### Testing
 

@@ -39,7 +39,7 @@ until the cloud is online.
 | Light | Day and night profile from the LDR with hysteresis; at night the display dims and the halo is a 5 % night light |
 | Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version). A bar on the bottom row shows how long the touch has been held |
 | Wi-Fi | First start opens the hotspot „Wolke-Setup“ for choosing the network. Without a connection for 3 min the hotspot opens again for 5 min, then the saved network is tried again |
-| Calibration | Module layout and colour calibration come from flash, as saved by `hardware_test` |
+| Calibration | Module layout and colour calibration come from flash, as saved by `hardware_test`; how-to in [`../docs/calibration.md`](../docs/calibration.md) |
 | Current limit | 3 A for matrix and halo together, after calibration |
 
 Values to tune on the finished cloud are in `config.h`, marked "tune": the LDR thresholds, the brightness levels and the
