@@ -21,6 +21,12 @@
     0   All LEDs off
     + / -   brightness       a   run tests 1–7 automatically       h   help
 
+  Maximum load (worst case for supply, fuse, wiring and heat):
+    max        matrix and halo full white, limited to the firmware's current budget (MAX_MA, 3 A)
+    max 4000   the same with another budget, 500..4500 mA (the supply fuse is 5 A)
+  Calibration gains are ignored, so this is the highest current the LEDs can draw within that budget.
+  Ends by itself after 60 s; 0, any other test or the touch spot end it earlier. Use the 5 V supply, not USB.
+
   Fixing the display orientation (no rewiring, no reflashing needed to try):
     o 2143  module order: type the chain numbers test 1 shows, left to right
     r       rotate all modules by 90°        r 3   rotate only the module at place 3
@@ -62,6 +68,9 @@ const uint8_t  W = 8 * MODULES, H = 8;
 const uint16_t MATRIX_LEDS = W * H;
 const uint16_t HALO_LEDS   = 27;
 const uint16_t MAX_MA      = 3000;   // current limit for matrix + halo together (5 V supply)
+const uint16_t MA_PER_CH   = 20;     // estimate per colour channel at full level, as in firmware/wolkenpost/config.h
+const uint16_t MAXLOAD_MIN_MA = 500, MAXLOAD_MAX_MA = 4500;   // budgets allowed for "max <mA>", below the 5 A fuse
+const uint32_t MAXLOAD_MS  = 60000;  // the max load test switches itself off after this time
 
 // Display layout – adjust with the serial commands o, r, m and copy the result printed by s.
 // MODULE_ORDER: chain position (0 = first after the ESP32) of the module at each place, left to right from the front.
@@ -97,6 +106,8 @@ uint32_t tempTime = 0;
 uint32_t calColour = 0xFFFFFF;       // colour of the calibration view
 int16_t  markX = -1, markY = -1;     // pixel marked with "x x y"
 uint8_t  viewMask = 0x0F;            // places lit in the calibration view, bit 0 = place 1
+uint16_t maxLoadMa = MAX_MA;         // current budget of the max load test
+uint8_t  shownBrightness = 0;        // brightness after the current limit, as last sent to the LEDs
 
 // ---------- 5x7 font (columns, bit 0 = top) ----------
 struct Glyph { char c; uint8_t col[5]; };
@@ -153,13 +164,17 @@ uint32_t rawSum(Adafruit_NeoPixel& s) {
   return sum;
 }
 uint32_t estimateMa(uint8_t b) {                 // ~20 mA per channel at full level, ~1 mA idle per LED
-  return (rawSum(matrix) + rawSum(halo)) * 20UL / 255 * b / 255 + MATRIX_LEDS + HALO_LEDS;
+  return (rawSum(matrix) + rawSum(halo)) * MA_PER_CH / 255 * b / 255 + MATRIX_LEDS + HALO_LEDS;
 }
+const uint8_t TEST_MAX = 11;          // max load test, entered with "max"
 void showAll() {
-  uint8_t b = brightness;
-  while (b > 1 && estimateMa(b) > MAX_MA) b--;   // never exceed the supply budget
+  bool maxLoad = test == TEST_MAX;
+  uint8_t b = maxLoad ? 255 : brightness;        // the max load test starts from full brightness
+  uint16_t budget = maxLoad ? maxLoadMa : MAX_MA;
+  while (b > 1 && estimateMa(b) > budget) b--;   // never exceed the supply budget
   matrix.setBrightness(b); halo.setBrightness(b);
   matrix.show(); halo.show();
+  shownBrightness = b;
 }
 
 // ---------- tests ----------
@@ -171,9 +186,17 @@ const uint8_t TEST_CAL = 10;         // calibration view, entered with "c", not 
 const uint32_t CHAIN_COLOURS[MODULES] = {0xFF0000, 0x00FF00, 0x0000FF, 0xFFFFFF};
 
 void setTest(uint8_t t) {
-  test = t > TEST_CAL ? t % 10 : t; step = 0; stepTime = millis();
+  test = t > TEST_MAX ? t % 10 : t; step = 0; stepTime = millis();
   matrix.clear(); halo.clear();
   if (test == TEST_CAL) { Serial.printf("\n--- calibration view, colour %06lX ---\n", (unsigned long)calColour); return; }
+  if (test == TEST_MAX) {
+    Serial.printf("\n--- max load: matrix and halo full white, budget %u mA, off after %lu s ---\n",
+                  maxLoadMa, (unsigned long)(MAXLOAD_MS / 1000));
+    Serial.println("Only on the 5 V supply, never on USB. Measure the current at the supply. 0 or touch ends it.");
+    if (maxLoadMa > MAX_MA)
+      Serial.printf("[WARN] %u mA is above the firmware limit of %u mA; the main firmware never draws this much.\n", maxLoadMa, MAX_MA);
+    return;
+  }
   Serial.printf("\n--- test %s ---\n", TEST_NAMES[test]);
   if (test == 1) Serial.println("Chain colours: module 1 red, 2 green, 3 blue, 4 white. Seen from the front, left to right?");
   if (test == 2) Serial.println("Expect \"1 2 3 4\" readable, red pixel top left in every module. Fix with o / r / m.");
@@ -231,6 +254,14 @@ void render() {
     case 8:
       sensorsLive();
       break;
+    case TEST_MAX:                         // plain white, no calibration gains: the highest current per level
+      if (now - stepTime > MAXLOAD_MS) {
+        Serial.println("max load test ended (time limit); type max to run it again");
+        setTest(0);
+        break;
+      }
+      matrix.fill(0xFFFFFF); halo.fill(0xFFFFFF);
+      break;
     case TEST_CAL: {                       // the same colour everywhere, with the gains applied
       uint8_t r = calColour >> 16, g = calColour >> 8, b = calColour;
       for (uint8_t y = 0; y < H; y++)
@@ -250,6 +281,27 @@ void render() {
       break;
   }
   showAll();
+  if (test == TEST_MAX && step == 0) {   // report once, after the current limit has chosen the brightness
+    step = 1;
+    uint32_t est = estimateMa(shownBrightness);
+    Serial.printf("brightness %u/255, estimate %lu mA for the LEDs (%u per channel); the ESP32 adds about 100-250 mA\n",
+                  shownBrightness, (unsigned long)est, MA_PER_CH);
+    Serial.printf("Measured LED current differs? Set MA_PER_CH in config.h to about %u x measured / %lu (mA, LEDs only)\n",
+                  MA_PER_CH, (unsigned long)est);
+  }
+}
+
+bool handleMaxLoad(const String& line) {         // "max" or "max 4000"
+  if (line != "max" && !line.startsWith("max ")) return false;
+  long ma = line.length() > 3 ? line.substring(4).toInt() : MAX_MA;
+  if (ma < MAXLOAD_MIN_MA || ma > MAXLOAD_MAX_MA) {
+    Serial.printf("max [mA]: budget %u..%u mA, default %u (the firmware limit)\n", MAXLOAD_MIN_MA, MAXLOAD_MAX_MA, MAX_MA);
+    return true;
+  }
+  maxLoadMa = ma;
+  autoRun = false;
+  setTest(TEST_MAX);
+  return true;
 }
 
 // ---------- sensors ----------
@@ -491,6 +543,7 @@ void printHelp() {
   Serial.println("\nCommands:");
   for (uint8_t i = 0; i < 10; i++) Serial.printf("  %s\n", TEST_NAMES[i]);
   Serial.println("  + / - brightness | a auto 1-7 | h help | touch = next test");
+  Serial.printf("  max     max load: all LEDs full white at the %u mA budget, 60 s | max 4000 other budget (500-4500)\n", MAX_MA);
   Serial.println("  layout: o 2143 order | r rotate all | r 3 rotate place 3 | m mirror | s print settings");
   Serial.println("  colour: c = view in white, c k / c t / c r / c g / c b other colour (one line)");
   Serial.println("          p 2 255 230 240 module gain | p a ... all modules | p 2 b-20 g+10 steps");
@@ -504,6 +557,7 @@ void handleSerial() {
   if (!Serial.available()) return;
   String line = Serial.readStringUntil('\n'); line.trim();
   if (!line.length()) return;
+  if (handleMaxLoad(line)) return;               // before the layout commands, "max" starts with m
   if (handleCalibration(line)) return;
   char c = line[0];
   if (c == 'o' || c == 'r' || c == 'm' || c == 's') { handleLayout(line); return; }

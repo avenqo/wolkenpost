@@ -2,7 +2,7 @@
 
 | Folder | Purpose |
 | --- | --- |
-| `hardware_test/` | Checks every LED and sensor of the assembled cloud; sets and saves the module layout and the colour calibration |
+| `hardware_test/` | Checks every LED and sensor of the assembled cloud; sets and saves the module layout and the colour calibration; runs the maximum load test (`max`) |
 | `wolkenpost/` | Main firmware |
 | `matrix_test/` | Early test for a single 8 × 8 module |
 | `tools/gen_font.py` | Builds `wolkenpost/font.h` from the fonts in Adafruit GFX |
@@ -23,6 +23,33 @@ The main firmware is about 1.1 MB, so it nearly fills the 1.25 MB app slot of th
 two 1.9 MB slots, which leaves room for the features still to come and for updates over the air. The partition table
 can only be changed over USB. Calibration and layout in flash survive the change, because the NVS partition keeps its place;
 only "Erase All Flash Before Sketch Upload" would delete them.
+
+## Hardware test
+
+`hardware_test/` needs only Adafruit NeoPixel, OneWire and DallasTemperature. Type `h` in the serial monitor
+(115200 baud) for the commands; the full list is at the top of `hardware_test.ino`, the calibration how-to is in
+[`../docs/calibration.md`](../docs/calibration.md).
+
+### Maximum load
+
+`max` lights all 256 matrix LEDs and all 27 halo LEDs in plain white and lets the current limit choose the brightness,
+exactly like the main firmware: the estimate stays at the 3 A budget (`MAX_MA`), which is the most the finished cloud
+can ever draw for its LEDs. Calibration gains are ignored, so it is the true worst case at that budget. Use it to check
+the supply, the 5 A fuse, the wiring (warm leads or connectors, voltage drop at the far module) and the heat inside the
+cloud, and to tune the current estimate.
+
+| Command | Action |
+| --- | --- |
+| `max` | All LEDs full white at the firmware budget of 3000 mA (about brightness 40/255 with the default estimate) |
+| `max 4000` | The same with another budget, 500–4500 mA; above 3000 mA it warns, because the main firmware never goes there |
+| `0`, any test, touch | End it early; it switches itself off after 60 s |
+
+The serial monitor prints the brightness and the estimated LED current. Measure at the 5 V supply and subtract about
+100–250 mA for the ESP32. If the LEDs draw less than estimated, set `MA_PER_CH` in `wolkenpost/config.h` (and in
+`hardware_test.ino`) to about `20 × measured / estimate`; the printout gives the numbers. There is no mode without a
+limit on purpose: all 283 LEDs at full white would draw about 17 A, far beyond the supply and the fuse.
+
+Always run it on the 5 V supply, never on USB alone.
 
 ## Main firmware
 
