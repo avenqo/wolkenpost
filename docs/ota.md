@@ -224,13 +224,15 @@ chmod 600 ~/.config/wolkenpost/ota_private_key.pem
 
    The 0.2.1 bug fix commit raised it already. Do **not** flash this over USB; the cloud must stay on 0.2.0 for
    the test.
-2. Make sure everything is committed (`release.sh --publish` refuses uncommitted firmware changes):
+2. Check that the fixes are committed:
 
    ```sh
-   git status --short firmware/wolkenpost
+   git log --oneline -3
    ```
 
-   No output means clean.
+   The top line should read `... Version 0.2.1: fix double tap, pause fade-out and New Year's fireworks`.
+   (`release.sh --publish` refuses to run while `firmware/wolkenpost` has uncommitted changes, so you do not
+   need to check that by hand: it tells you if something is missing.)
 
 3. Build, sign and publish. This pushes your branch to GitHub and creates the release `v0.2.1`:
 
