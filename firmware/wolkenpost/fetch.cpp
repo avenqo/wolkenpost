@@ -3,7 +3,7 @@
 #include "place.h"
 #include "weather.h"
 #include "warnings.h"
-#include <WiFiClientSecure.h>
+#include "ota.h"
 #include <HTTPClient.h>
 
 // Root CA bundle of ESP-IDF, if this core links it in. Weak, so the build also works without it.
@@ -14,10 +14,14 @@ static volatile bool wantWeather = false, wantWarnings = false;
 
 bool fetchTlsVerified() { return crtBundleStart != nullptr && crtBundleEnd != nullptr; }
 
-int httpGetJson(const char* url, JsonDocument& doc, const JsonDocument* filter) {
-  WiFiClientSecure client;
+void fetchSetupTls(WiFiClientSecure& client) {
   if (fetchTlsVerified()) client.setCACertBundle(crtBundleStart, crtBundleEnd - crtBundleStart);
   else client.setInsecure();
+}
+
+int httpGetJson(const char* url, JsonDocument& doc, const JsonDocument* filter) {
+  WiFiClientSecure client;
+  fetchSetupTls(client);
   HTTPClient http;
   http.useHTTP10(true);                 // no chunked encoding, so the stream is plain JSON
   http.setTimeout(10000);
@@ -54,6 +58,7 @@ static void task(void*) {
       bool ok = warningsFetch();
       nextWarnings = millis() + (ok ? WARN_INTERVAL_MS : FETCH_RETRY_MS);
     }
+    otaFetchTask(millis());                     // update check, and the download after "Install"
   }
 }
 

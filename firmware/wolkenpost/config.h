@@ -69,6 +69,15 @@ const uint8_t  WARN_INTERRUPT_LEVEL = 2;                // this level and higher
 const uint8_t  WARN_SCROLL_PASSES   = 2;                // an interrupting warning scrolls this often, then the icon stays
 const uint8_t  WARN_HALO_AWAY       = 6;                // halo level for a warning while nobody is present (steady, dim)
 
+// ---------- firmware updates and web interface (docs/ota.md) ----------
+// The cloud asks GitHub for the latest release; it installs one only when someone presses the button in the
+// web interface (http://wolkenpost.local or the IP from the info page). Images must be signed (ota_key.h).
+const char* const OTA_RELEASES_URL = "https://api.github.com/repos/avenqo/wolkenpost/releases/latest";
+const uint32_t OTA_FIRST_CHECK_MS  = 60UL * 1000;           // first check this long after the clock is set
+const uint32_t OTA_CHECK_MS        = 24UL * 3600 * 1000;    // then once a day (plus up to 1 h at random)
+const uint32_t OTA_RETRY_MS        = 30UL * 60 * 1000;      // after a failed check
+const uint32_t OTA_CONFIRM_MS      = 10UL * 60 * 1000;      // a new image must get online within this time, else rollback
+
 // ---------- temperature ----------
 const uint32_t TEMP_INTERVAL_MS = 60000;
 const float    TEMP_OFFSET      = 0.0f;   // add to the reading if the sensor reads high or low (tune)
@@ -85,5 +94,7 @@ const RGB C_MOON_DK = {10, 10, 16};
 const RGB C_HINT    = {120, 120, 120};   // grey for status hints
 const RGB C_COLD    = {120, 170, 255};   // temperatures below 0 °C, daily minimum
 const RGB C_HOT     = {255, 140, 60};    // temperatures above 25 °C, daily maximum
+const RGB C_UPDATE  = {0, 90, 160};      // marker pixel bottom right on the clock page: an update is available
+const RGB C_UPDATE_TEXT = {120, 180, 255};   // "Update" while one installs
 // warning levels 1..4 (DWD yellow, orange, red, violet; MoWaS uses the same scale)
 const RGB C_WARN[5] = { {0, 0, 0}, {255, 200, 0}, {255, 100, 0}, {255, 0, 0}, {170, 0, 255} };

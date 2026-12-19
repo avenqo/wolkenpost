@@ -21,7 +21,7 @@ wiring in [`docs/wiring.html`](docs/wiring.html).
 | --- | --- |
 | Mechanics (front, base, grid, clamps, glued parts) | Front and base printed and joined with hot glue; frame and clamps corrected since, see Open points |
 | Schematic | Complete (KiCad, rev 4); no PCB, wired by hand |
-| Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA). Updates over the air: designed, not implemented |
+| Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA). Web interface (http://wolkenpost.local) with location settings and signed updates from GitHub Releases on button press |
 | Server side (JSON, feeds) | Concept only |
 
 ## Conventions
@@ -73,7 +73,7 @@ hardware/    KiCad project (wolke.kicad_pro/.kicad_sch), PDF export wolke_schalt
 firmware/    wolkenpost: main firmware; hardware_test: checks every LED and sensor, sets layout and calibration;
              matrix_test: early test for one 8 × 8 module; tools/gen_font.py: builds font.h
 logo/        Wolkenpost logo as PNG (all rights reserved), gen_signatur.py, Nunito font (SIL OFL)
-docs/        ota.md (update design), calibration.md (colour calibration how-to), wiring page and images
+docs/        ota.md (updates and releases), calibration.md (colour calibration how-to), wiring page and images
 ```
 
 Not in the repository (see `.gitignore`): `3d/exports/`, `3d/slicer/`, `3d/tests/` (first-layer and display-window test prints).
@@ -87,7 +87,7 @@ arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/wol
 arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> firmware/wolkenpost
 ```
 
-- Core arduino-esp32 3.3.x (also compiles with 4.0.0). Libraries: Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu), ArduinoJson 7.
+- Core arduino-esp32 4.0.0 (signed updates; `build_opt.h` defines `UPDATE_SIGN`). Libraries: Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu), ArduinoJson 7.
 - Partition scheme **min_spiffs** (two 1.9 MB app slots) is required: the firmware is already well over 1.2 MB.
 - Serial monitor 115200 baud, `h` lists the commands.
 
@@ -106,7 +106,11 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
 - `net.cpp`: WiFiManager in non-blocking mode, hotspot "Wolke-Setup"; NTP with `CET-1CEST,M3.5.0,M10.5.0/3`.
 - `fetch.cpp`: web requests one after the other in a task on core 0; `weather.cpp` (Open-Meteo) and `warnings.cpp`
   (NINA) hand their results to the display under a spinlock.
-- `place.cpp`: coordinates and regional key in flash (namespace `place`), set with the serial commands `loc` and `ars`.
+- `place.cpp`: coordinates and regional key in flash (namespace `place`), set in the web interface or with the serial
+  commands `loc` and `ars`.
+- `web.cpp`: web server in the main loop while online (stops while the setup hotspot uses port 80), mDNS `wolkenpost.local`.
+- `ota.cpp`: update check in the fetch task, install on request only, signature check (`ota_key.h`), rollback unless
+  the new image gets online within 10 min. Releases: `firmware/tools/release.sh --publish`, see `docs/ota.md`.
 - Rules: nothing may block the loop for more than a few ms; HTTPS requests one after the other (no PSRAM);
   new tuning values go into `config.h`.
 
@@ -137,7 +141,8 @@ How to calibrate: [`docs/calibration.md`](docs/calibration.md).
 
 ## Roadmap
 
-1. **Updates over the air** – design in [`docs/ota.md`](docs/ota.md); must be in the version that is given away.
+1. ~~Updates over the air~~ done in 0.2.0 (web interface, GitHub Releases, signed, button press), not yet tested on the
+   cloud; test plan in [`docs/ota.md`](docs/ota.md). Next: test commands in the web interface.
 2. ~~Weather (Open-Meteo)~~ done: weather page, halo colour by weather code, snow and thunderstorm effects, moon page
    after real sunset. Still open: sunrise and sunset fades.
 3. Configuration JSON from the VPS (every 15 min, HTTPS with per-device token, `If-None-Match`/ETag, last valid copy in

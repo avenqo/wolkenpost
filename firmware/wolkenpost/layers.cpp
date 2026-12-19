@@ -6,6 +6,7 @@
 #include "weather.h"
 #include "warnings.h"
 #include "fetch.h"
+#include "ota.h"
 #include <math.h>
 
 static const char* const WEEKDAYS[] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
@@ -21,8 +22,9 @@ public:
   void show() {
     char buf[160];
     if (netOnline())
-      snprintf(buf, sizeof buf, "WLAN %d dBm | IP %s | FW " FW_VERSION " | Ort %s | Warngebiet %s",
-               netRssi(), netIp().c_str(), place().hasCoords ? "ok" : "fehlt", place().ars[0] ? "ok" : "fehlt");
+      snprintf(buf, sizeof buf, "WLAN %d dBm | IP %s, Web: wolkenpost.local | FW " FW_VERSION "%s%s | Ort %s | Warngebiet %s",
+               netRssi(), netIp().c_str(), otaAvailable() ? ", neu: " : "", otaAvailable() ? otaStatus().latest : "",
+               place().hasCoords ? "ok" : "fehlt", place().ars[0] ? "ok" : "fehlt");
     else if (netSetupActive())
       snprintf(buf, sizeof buf, "WLAN einrichten: Hotspot %s | FW " FW_VERSION, AP_NAME);
     else
@@ -389,6 +391,7 @@ class BaseLayer : public Layer {
       setPx(30, 0, c); setPx(29, 1, c); setPx(31, 1, c);
       setPx(29, 2, c); setPx(30, 2, c); setPx(31, 2, c);
     }
+    if (otaAvailable()) setPx(W - 1, H - 1, C_UPDATE);   // update available: one pixel bottom right
   }
   void drawWeather(uint32_t now) {
     Weather wx;

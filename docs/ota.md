@@ -1,87 +1,123 @@
-# Firmware updates over the air (OTA)
+# Firmware updates and web interface
 
-Status: **design, not implemented yet.** The version that is given away must already contain the update check;
-everything else can follow over the air, the update function itself cannot.
+Status: **implemented in 0.2.0, not yet tested on the cloud.** The version that is given away must already contain
+this; everything else can follow over the air, the update function itself cannot.
 
-The cloud pulls new firmware from the giver's VPS. Nothing can push to it from outside, because it sits behind
-the recipient's router (NAT, no port forwarding).
+## How it works
 
-## Flow
+The cloud has a small web page in the recipient's home network: **http://wolkenpost.local**, or the IP address that
+the info page shows (hold the touch spot for 10 s). It offers:
 
-1. **Build:** raise `FW_VERSION` in `firmware/wolkenpost/config.h`, then in the Arduino IDE
-   Sketch → Export Compiled Binary (or `arduino-cli compile --output-dir build ...`). The result is `wolkenpost.ino.bin`.
-2. **Publish:** copy the `.bin` to an HTTPS folder on the VPS. A small script there writes the manifest with
-   version, size and SHA-256 (see below).
-3. **Check:** the ESP reads the manifest
-   - shortly after boot, once it is online,
-   - once a day at a random minute (so a broken release does not hit at a fixed time),
-   - on demand: info page (hold 10 s) or serial command `update`.
-4. **Download:** if the manifest version is newer than `FW_VERSION`, the image streams over HTTPS into the
-   inactive app slot (`Update.begin(size)`, `Update.write()` in chunks, SHA-256 computed on the way with mbedTLS).
-   The display keeps running; the halo can show progress. On any error (`Update.abort()`) the running firmware stays.
-5. **Switch:** only a complete image whose size and SHA-256 match becomes the boot slot (`Update.end(true)`).
-   The restart waits until nobody is present (no motion for 10 min), or at most until 04:00.
+- **Status:** Wi-Fi, IP, uptime, indoor temperature, whether weather and warnings work.
+- **Firmware:** installed version, newest version on GitHub, release notes, buttons *Jetzt prüfen* and
+  *Update installieren*, and *Firmware-Datei hochladen* as a fallback.
+- **Standort:** coordinates for the weather and the regional key (ARS) for the warnings (the same as the serial
+  commands `loc` and `ars`).
+- **Neu starten.**
 
-## Manifest
+The cloud asks GitHub for the latest release of `avenqo/wolkenpost` one minute after the clock is set, then once a day
+(at a random minute within an hour, so not all at the same time). If the release is newer than the running firmware
+and has a `.bin` attached:
 
-`https://<vps>/wolkenpost/manifest.json`
+- the web page shows *Neue Version … verfügbar* with the release notes,
+- the clock page shows **one blue pixel in the bottom right corner**,
+- the info page says `neu: v…`.
 
-```json
-{
-  "version": "0.2.0",
-  "url": "https://<vps>/wolkenpost/wolkenpost-0.2.0.bin",
-  "size": 1183744,
-  "sha256": "<64 hex digits>",
-  "notes": "weather page"
-}
-```
+Nothing is installed until someone presses *Update installieren* (or types `update install` in the serial monitor).
+Then the cloud downloads the file over HTTPS into the inactive app slot. The display shows `Update` with a progress
+bar; the running firmware keeps working, and on any error it simply stays. After a complete download the signature is
+checked; only then the new slot becomes the boot slot and the cloud restarts.
 
-Versions are compared as three numbers (major.minor.patch). A manifest with an older version never downgrades;
-a downgrade is done by publishing the old code with a higher version number.
+There is no way to push an update from outside: the cloud sits behind the recipient's router. The recipient (or a
+visitor in that Wi-Fi) has to press the button.
 
-## VPS side
+## Releasing a new version
 
-- A static folder served over HTTPS (Let's Encrypt), e.g. `/var/www/wolkenpost/` → `https://<vps>/wolkenpost/`.
-- Optional: the same per-device token in a request header as for the configuration JSON, so random visitors
-  cannot download the image.
-- Publish script (sketch):
+Once per computer: the signing key must be at `~/.config/wolkenpost/ota_private_key.pem` (see below), `gh` must be
+logged in (`gh auth status`), and the Arduino IDE (or `arduino-cli` on the PATH) must be installed.
+
+1. Raise `FW_VERSION` in `firmware/wolkenpost/config.h` (three numbers, e.g. `0.2.1`), commit.
+2. Build, sign and publish:
+
+   ```sh
+   NOTES="Was ist neu, ein bis zwei Sätze (zeigt die Wolke an)" firmware/tools/release.sh --publish
+   ```
+
+   The script compiles with the min_spiffs scheme, signs the image, checks the signature, pushes the current branch and
+   creates the GitHub release `v<version>` with `dist/wolkenpost-<version>.bin` attached. Without `--publish` it only
+   builds and signs into `dist/` (not in git), e.g. for an upload in the browser.
+
+   By hand instead: `firmware/tools/release.sh`, then on GitHub *Releases → Draft a new release*, tag `v0.2.1`,
+   attach `dist/wolkenpost-0.2.1.bin`, write the notes, *Publish release*.
+
+3. Test it on your own cloud first: open http://wolkenpost.local, press *Jetzt prüfen*, then *Update installieren*.
+
+Rules the firmware relies on:
+
+- The tag is the version, with or without a leading `v`. Only a higher version counts as an update; there are no
+  downgrades over GitHub. To go back, publish the old code with a higher version number (or upload an older signed
+  file in the browser, which is allowed).
+- The first asset whose name ends in `.bin` is installed. Attach only the signed file.
+- Drafts and pre-releases are ignored (GitHub's "latest release" skips them), so a pre-release is a safe place to
+  stage a file.
+- Unsigned files or files signed with another key are rejected after the download (`Abgelehnt: Signature
+  verification failed`); the cloud keeps running the old version.
+
+## Signing key
+
+Every image must be signed with ECDSA P-256. The public key is compiled in (`firmware/wolkenpost/ota_key.h`); the
+private key is **not** in the repository. It lives at `~/.config/wolkenpost/ota_private_key.pem` on the computer that
+was used to set this up.
+
+- **Back it up** (password manager or an encrypted USB stick). Without it no cloud accepts an update over the air any
+  more; only USB helps then.
+- Anyone who has it can make firmware the clouds accept, so do not share it and never commit it.
+- A new key pair means: new `ota_key.h`, and every cloud needs one update signed with the old key (or USB) to learn it.
 
   ```sh
-  #!/bin/sh
-  # usage: publish.sh <version> <path to wolkenpost.ino.bin>
-  set -e
-  v="$1"; bin="$2"; dir=/var/www/wolkenpost
-  cp "$bin" "$dir/wolkenpost-$v.bin"
-  size=$(stat -c %s "$dir/wolkenpost-$v.bin")
-  sha=$(sha256sum "$dir/wolkenpost-$v.bin" | cut -d' ' -f1)
-  printf '{ "version": "%s", "url": "https://<vps>/wolkenpost/wolkenpost-%s.bin", "size": %s, "sha256": "%s" }\n' \
-    "$v" "$v" "$size" "$sha" > "$dir/manifest.json.tmp"
-  mv "$dir/manifest.json.tmp" "$dir/manifest.json"   # atomic: the ESP never sees a half-written manifest
+  T=~/.arduino15/packages/esp32/hardware/esp32/4.0.0/tools/bin_signing.py
+  python3 $T --generate-key ecdsa-p256 --out ~/.config/wolkenpost/ota_private_key.pem
+  python3 $T --extract-pubkey ~/.config/wolkenpost/ota_private_key.pem --out ~/.config/wolkenpost/ota_public_key.pem
   ```
+
+  then copy the PEM lines into `ota_key.h`.
+
+The check is done by the core's `Update` library (`Update.installSignature()` with `UpdaterECDSAVerifier`). It is
+compiled in only when `UPDATE_SIGN` is defined; `firmware/wolkenpost/build_opt.h` does that for the sketch and the
+libraries. The core appends the signature as a 512-byte block at the end of the file (`bin_signing.py`), so a signed
+file is 512 bytes larger than the compiled one. This needs arduino-esp32 4.0.0 (the build stops with an error if the
+signing support is missing).
 
 ## Safeguards
 
 | Risk | Safeguard |
 | --- | --- |
-| Someone serves a foreign image | Server certificate checked against the bundled ISRG Root X1 (Let's Encrypt root, valid to 2035); image checked against the manifest's SHA-256. Signing images with an own key is possible later; for a single gift HTTPS plus hash is enough |
+| Someone offers a foreign image (on GitHub, in the browser, through a fake server) | Signature check with the compiled-in public key; the image is rejected before it can boot |
 | Download breaks off, power cut during the write | The image goes into the inactive slot; the boot slot changes only after a complete, verified write |
-| New firmware boots but cannot fetch the next update (Wi-Fi code broken, crash loop) | Health check with rollback, see below. Without it only USB helps |
-| Too large image | `Update.begin(size)` fails before anything is written; the app slot is 1.9 MB |
-| Settings lost | NVS is not touched: colour calibration and module layout (`wolke`), Wi-Fi credentials, cached configuration all survive |
+| New firmware boots but cannot get online, or crashes | Rollback, see below |
+| Image too large | `Update.begin(size)` fails before anything is written; the app slot is 1.9 MB |
+| Settings lost | NVS is not touched: calibration and layout (`wolke`), location (`place`), Wi-Fi all survive |
+| Someone in the recipient's Wi-Fi opens the web page | They can change the location, restart, or install a *signed* update. There is no password; the page is not reachable from the internet |
 
-### Health check and rollback
+### Rollback
 
-A new image counts as good only after it has reached Wi-Fi **and** the VPS (manifest or configuration fetched).
+The bootloader of core 4.0.0 has app rollback enabled. The firmware tells the core it confirms a new image itself
+(`verifyRollbackLater()` returns true) and does so only when it is online **and** has the time from NTP, i.e. the
+internet answers:
 
-- If that does not happen within 10 minutes, or the image restarts three times in a row before it is confirmed,
-  the ESP boots the previous slot again.
-- ESP-IDF has this built in (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`, `esp_ota_mark_app_valid_cancel_rollback()`,
-  `esp_ota_mark_app_invalid_rollback_and_reboot()`). **To check:** whether the prebuilt Arduino bootloader of core 3.x
-  has rollback enabled (`esp_ota_get_state_partition()` returns `ESP_OTA_IMG_PENDING_VERIFY` after an update if so).
-- If not, the same with a small record in NVS: before switching, store `pending=1, tries=0`; at every boot of a pending
-  image increase `tries`; at 3, or after 10 minutes without the health check passing, set the boot partition back to
-  the other slot (`esp_ota_set_boot_partition(esp_ota_get_next_update_partition(NULL))`) and restart; after a passed
-  check set `pending=0`.
+- online within 10 minutes (`OTA_CONFIRM_MS`) → confirmed, `[ota] new firmware confirmed`;
+- not online within 10 minutes → it marks itself invalid and the previous version boots;
+- restart before it is confirmed (crash, power cut) → the bootloader boots the previous version.
+
+A side effect: if the recipient's router is off right after an update, the cloud goes back to the old version. It then
+shows the update as available again and can simply be installed once more.
+
+## Serial commands
+
+| Command | Effect |
+| --- | --- |
+| `update` | show the state and ask GitHub again now |
+| `update install` | install the newer version from GitHub |
 
 ## Partition scheme
 
@@ -89,16 +125,14 @@ Arduino IDE: Tools → Partition Scheme → **Minimal SPIFFS (1.9MB APP with OTA
 (`arduino-cli`: `esp32:esp32:esp32:PartitionScheme=min_spiffs`). Two app slots of 1.9 MB; NVS stays at 0x9000,
 so calibration and Wi-Fi survive the change. The partition table can only be changed over USB.
 
-## During development
-
-`ArduinoOTA` allows uploads from the IDE over the home network. It is compiled in only with `-D DEV_OTA`
-(or a `#define` in `config.h`) and is off in the version for the recipient.
-
 ## Test plan before Christmas
 
-1. Publish 0.2.0, device on 0.1.x updates and confirms.
-2. Pull the power during the download: device still runs the old version and retries later.
-3. Publish an image with a wrong SHA-256 in the manifest: rejected, old version stays.
-4. Publish a test image that never connects (a test build that skips `WiFi.begin()`): after 10 minutes the
-   device is back on the previous version.
-5. Publish an image that crashes at boot: after three restarts back on the previous version.
+1. Flash 0.2.0 over USB, open http://wolkenpost.local, set location and regional key there.
+2. Publish 0.2.1 as described above: within a minute after *Jetzt prüfen* the page shows it, and the blue pixel appears.
+3. *Update installieren*: progress on the page and the display, restart, page shows 0.2.1, serial shows
+   `[ota] new firmware confirmed`.
+4. Upload the plain `build/wolkenpost.ino.bin` (unsigned) in the browser: rejected, old version stays.
+5. Upload `dist/wolkenpost-0.2.1.bin` in the browser: accepted (same version is fine over upload).
+6. Pull the power during a download: the old version still runs.
+7. Optional: a test build that never calls `WiFi.begin()`, signed and uploaded: after 10 minutes it is back on the
+   previous version.

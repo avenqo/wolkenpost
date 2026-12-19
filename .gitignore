@@ -2,3 +2,5 @@
 3d/slicer/
 3d/tests/
 .DS_Store
+dist/
+firmware/*/build/

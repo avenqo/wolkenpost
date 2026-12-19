@@ -8,6 +8,8 @@
 #include "fetch.h"
 #include "weather.h"
 #include "warnings.h"
+#include "ota.h"
+#include "web.h"
 
 static uint32_t lastActivity = 0;     // last motion or touch
 static uint32_t lastMotion = 0;       // last PIR motion (for "Willkommen zurück")
@@ -39,6 +41,8 @@ static void printHelp() {
     "  wx test <code> <temp> | wx test off   pretend a weather (WMO code) for 30 min\n"
     "  warn              show the warnings and fetch them again now\n"
     "  warn test <1..4> [text] | warn test off   pretend a warning for 30 min\n"
+    "  update            show the update state and ask GitHub again now\n"
+    "  update install    install the newer version from GitHub (same as the button in the web interface)\n"
     "  wifi              open the setup hotspot now\n"
     "  wifireset         forget the saved Wi-Fi and restart\n"
     "  restart"));
@@ -60,7 +64,8 @@ static void printStatus(uint32_t now) {
   Weather wx;
   if (weatherGet(wx)) Serial.printf("  weather %.1f °C code %u%s", wx.temp, wx.code, wx.test ? " (test)" : "");
   else Serial.print(place().hasCoords ? "  weather -" : "  weather - (no location, see loc)");
-  Serial.printf(" | warnings: max level %u%s\n", warningsMaxLevel(), place().ars[0] ? "" : " (no regional key, see ars)");
+  Serial.printf(" | warnings: max level %u%s", warningsMaxLevel(), place().ars[0] ? "" : " (no regional key, see ars)");
+  Serial.printf(" | FW " FW_VERSION "%s\n", otaAvailable() ? ", update available" : "");
 }
 
 static void handleSerial(uint32_t now) {
@@ -126,6 +131,8 @@ static void handleSerial(uint32_t now) {
       if (lvl >= 1 && lvl <= 4) { warningsTest(lvl, sp ? sp + 1 : nullptr); warningsPrint(); }
       else Serial.println("format: warn test 3 Amtliche WARNUNG vor ORKANBÖEN");
     }
+    else if (cmd == "update") { otaPrint(); otaCheckNow(); }
+    else if (cmd == "update install") Serial.println(otaInstallNow() ? "installing, see [ota] messages" : "nothing to install (run 'update' first) or busy");
     else if (cmd == "wifi") netOpenSetup();
     else if (cmd == "wifireset") netForget();
     else if (cmd == "restart") ESP.restart();
@@ -137,6 +144,7 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println("\n\nWolkenpost " FW_VERSION);
+  otaBegin();
   displayBegin();
   sensorsBegin();
   netBegin();
@@ -151,6 +159,8 @@ void loop() {
   uint32_t now = millis();
   sensorsUpdate(now);
   netUpdate(now);
+  webUpdate(now);
+  otaUpdate(now);
   handleSerial(now);
 
   // ---------- presence ----------
@@ -198,7 +208,12 @@ void loop() {
   fade = on ? min(1.0f, fade + step) : max(0.0f, fade - step);
 
   clearAll();
-  if (pauseNote) {
+  int8_t prog = otaProgress();
+  if (prog >= 0) {                                     // update running: always visible, also while paused or away
+    fade = 1;
+    drawCentered("Update", C_UPDATE_TEXT, SMALL);
+    for (int16_t x = 0; x < W * prog / 100; x++) setPx(x, H - 1, C_UPDATE);
+  } else if (pauseNote) {
     drawCentered("Pause", C_HINT, BIG);
   } else if (fade > 0 && !pauseUntil) {
     shown = layersDraw(now);

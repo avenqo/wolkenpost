@@ -1,4 +1,5 @@
 #include "net.h"
+#include "web.h"
 #include <WiFi.h>
 #include <WiFiManager.h>
 #include <sys/time.h>
@@ -8,6 +9,7 @@ static NetState    state = NET_CONNECTING;
 static uint32_t    since = 0;
 
 static void startSetup(uint16_t timeoutS) {
+  webStop();                        // the hotspot's own web server needs port 80
   Serial.printf("[net] opening hotspot \"%s\" (closes after %u s without use)\n", AP_NAME, timeoutS);
   wm.setConfigPortalTimeout(timeoutS);
   wm.startConfigPortal(AP_NAME);
