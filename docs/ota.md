@@ -125,6 +125,165 @@ Arduino IDE: Tools → Partition Scheme → **Minimal SPIFFS (1.9MB APP with OTA
 (`arduino-cli`: `esp32:esp32:esp32:PartitionScheme=min_spiffs`). Two app slots of 1.9 MB; NVS stays at 0x9000,
 so calibration and Wi-Fi survive the change. The partition table can only be changed over USB.
 
+## First test, step by step
+
+This walks through the whole thing once on your own cloud: back up the key, flash 0.2.0 over USB, publish 0.2.1 and
+install it over the air. Allow about an hour. Commands are for Linux in a terminal opened in the repository folder
+(`cd ~/git/wolkenpost`).
+
+### 0. Preparations
+
+1. Start the Arduino IDE once and leave it open. The script and the commands below use the `arduino-cli` inside it.
+   For the commands in this guide, make it available under a short name:
+
+   ```sh
+   export CLI=$(ls /tmp/.mount_arduin*/resources/app/lib/backend/resources/arduino-cli | head -1)
+   $CLI version
+   ```
+
+   The last line must print a version (1.5.1 or later). If it says "No such file", the IDE is not running.
+2. Check that the GitHub CLI is logged in:
+
+   ```sh
+   gh auth status
+   ```
+
+   It must say `Logged in to github.com account avenqo`. If not: `gh auth login`.
+
+### 1. Back up the signing key
+
+The key is a small text file. Without it no cloud accepts an update over the air any more.
+
+1. Show it:
+
+   ```sh
+   cat ~/.config/wolkenpost/ota_private_key.pem
+   ```
+
+   It starts with `-----BEGIN PRIVATE KEY-----` and ends with `-----END PRIVATE KEY-----`.
+2. Store it in at least one safe place, for example:
+   - **Password manager:** new secure note "Wolkenpost OTA-Schlüssel", paste all lines including the BEGIN and END lines.
+   - **USB stick** (kept in a drawer, not on the desk): `cp ~/.config/wolkenpost/ota_private_key.pem /media/$USER/<stick>/`
+3. Never put it into the repository, an e-mail or a chat.
+
+To restore it on a new computer:
+
+```sh
+mkdir -p ~/.config/wolkenpost
+nano ~/.config/wolkenpost/ota_private_key.pem      # paste the lines, save with Ctrl+O, Enter, Ctrl+X
+chmod 600 ~/.config/wolkenpost/ota_private_key.pem
+```
+
+### 2. Flash 0.2.0 over USB
+
+1. Connect the cloud by USB. Find its port:
+
+   ```sh
+   $CLI board list
+   ```
+
+   Usually `/dev/ttyUSB0` (or `/dev/ttyACM0`). Close the serial monitor in the IDE, it blocks the port.
+2. Compile and upload (replace the port if needed):
+
+   ```sh
+   $CLI compile --upload -p /dev/ttyUSB0 -b esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/wolkenpost
+   ```
+
+   In the IDE instead: Tools → Board "ESP32 Dev Module", Tools → Partition Scheme **"Minimal SPIFFS (1.9MB APP with
+   OTA/128KB SPIFFS)"**, then Upload. Do not tick "Erase All Flash Before Sketch Upload": that deletes calibration,
+   location and Wi-Fi.
+3. Open the serial monitor (IDE: Tools → Serial Monitor, 115200 baud). After the restart it shows, among others:
+
+   ```
+   Wolkenpost 0.2.0
+   [ota] running from app0          (or app1)
+   [net] online: 192.168.x.y, ... dBm
+   [web] http://wolkenpost.local or http://192.168.x.y
+   ```
+
+   If `[net]` never says online, the cloud opens the hotspot "Wolke-Setup" after 3 minutes; connect with the phone
+   and pick your Wi-Fi.
+
+### 3. Open the web interface
+
+1. In the browser of a computer or phone **in the same Wi-Fi**: http://wolkenpost.local
+   If that does not load (some Android phones and Windows PCs do not know `.local` names), use the IP from the serial
+   monitor or from the info page (hold the touch spot for 10 s), e.g. http://192.168.178.57
+2. Under **Standort** enter latitude, longitude and the regional key, press *Speichern*. *Gespeichert* appears; after a
+   minute the status line shows "Wetter: ok".
+3. Under **Firmware** it says *Installiert: 0.2.0* and *Noch keine Version auf GitHub gefunden* (as long as there is no
+   release yet).
+
+### 4. Publish 0.2.1
+
+1. Raise the version: in `firmware/wolkenpost/config.h` change
+
+   ```c
+   #define FW_VERSION "0.2.0"
+   ```
+
+   to `"0.2.1"`. Do **not** flash this over USB; the cloud must stay on 0.2.0 for the test.
+2. Commit it:
+
+   ```sh
+   git commit -am "Version 0.2.1 (OTA test)"
+   ```
+
+3. Build, sign and publish. This pushes your branch to GitHub and creates the release `v0.2.1`:
+
+   ```sh
+   NOTES="Test des Updates über das Internet" firmware/tools/release.sh --publish
+   ```
+
+   Expected at the end:
+
+   ```
+   ✓ Signature verification SUCCESSFUL!
+   == .../dist/wolkenpost-0.2.1.bin (... bytes)
+   https://github.com/avenqo/wolkenpost/releases/tag/v0.2.1
+   == published v0.2.1 ...
+   ```
+
+   Check in the browser that the release page lists the file `wolkenpost-0.2.1.bin`.
+
+### 5. Install the update over the air
+
+1. In the web interface press **Jetzt prüfen**. Within a few seconds: *Neue Version v0.2.1 verfügbar* with the notes.
+   On the cloud's clock page the pixel in the bottom right corner turns blue.
+2. Press **Update installieren** and confirm. The progress bar runs (about 30 to 60 seconds); the cloud shows `Update`
+   with a bar on the bottom row.
+3. The page says *Version v0.2.1 installiert, Neustart …*, the cloud restarts. Reload the page after about 20 seconds:
+   *Installiert: 0.2.1*, *aktuell*, no blue pixel.
+4. In the serial monitor:
+
+   ```
+   Wolkenpost 0.2.1
+   [ota] new firmware 0.2.1 on app1, not confirmed yet ...
+   [net] online: ...
+   [ota] new firmware confirmed
+   ```
+
+   Only after "confirmed" the new version stays for good.
+
+If something fails, the page shows the reason in red (e.g. *Download fehlgeschlagen (-1)* or *Abgelehnt: …*) and the
+cloud keeps running 0.2.0. Press *Update installieren* again, or note the message and the serial output.
+
+### 6. Check the safeguards (10 minutes)
+
+1. **Unsigned file is refused:** under *Firmware-Datei hochladen* pick the unsigned
+   `firmware/wolkenpost/build/esp32.esp32.esp32/wolkenpost.ino.bin` (made by the IDE with Sketch → Export Compiled
+   Binary) and press *Hochladen und installieren*. Expected: *Abgelehnt: Signature verification failed*, no restart.
+2. **Signed file in the browser:** pick `dist/wolkenpost-0.2.1.bin`. Expected: *Datei installiert, Neustart …*, the
+   cloud restarts and still shows 0.2.1.
+3. **Power cut during a download** (optional): publish 0.2.2 the same way, press *Update installieren* and pull the
+   USB/power plug in the middle of the progress bar. After plugging in, the cloud runs 0.2.1 and offers 0.2.2 again.
+
+### 7. Afterwards
+
+- Keep the releases; the next real release simply gets a higher number (0.2.2, 0.3.0, ...).
+- Before giving the cloud away: install the newest release, set the recipient's location in the web interface, and
+  tell the recipient the address http://wolkenpost.local and what the blue pixel means.
+
 ## Test plan before Christmas
 
 1. Flash 0.2.0 over USB, open http://wolkenpost.local, set location and regional key there.
