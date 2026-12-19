@@ -37,4 +37,8 @@ bool otaUploadWrite(const uint8_t* data, size_t len);
 bool otaUploadEnd();                // true: verified, restart follows
 void otaUploadAbort();
 
+// The main loop sends a frame only while this succeeds (no flash write of a download running at that moment).
+bool otaTryLockLeds();
+void otaUnlockLeds();
+
 int  otaCompareVersions(const char* a, const char* b);   // <0, 0, >0 like strcmp; accepts a leading "v"

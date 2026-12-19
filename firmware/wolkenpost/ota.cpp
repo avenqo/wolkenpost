@@ -25,6 +25,19 @@ static bool      pendingVerify = false;
 static volatile uint32_t restartAt = 0;
 static UpdaterECDSAVerifier* verifier = nullptr;
 
+// Flash writes stop the caches of both CPU cores, so the RMT interrupt that feeds the LED data stalls and the
+// LEDs read garbage (random pixels flash). The download in the fetch task therefore writes only while no frame is
+// being sent; the main loop skips a frame while a sector is written. Uploads run in the main loop itself.
+static SemaphoreHandle_t flashLock;
+
+bool otaTryLockLeds() { return xSemaphoreTake(flashLock, 0) == pdTRUE; }
+void otaUnlockLeds()  { xSemaphoreGive(flashLock); }
+
+struct FlashGuard {
+  FlashGuard()  { xSemaphoreTake(flashLock, portMAX_DELAY); }
+  ~FlashGuard() { xSemaphoreGive(flashLock); }
+};
+
 struct Locked {
   Locked()  { xSemaphoreTake(lock, portMAX_DELAY); }
   ~Locked() { xSemaphoreGive(lock); }
@@ -56,6 +69,7 @@ int otaCompareVersions(const char* a, const char* b) {
 
 void otaBegin() {
   lock = xSemaphoreCreateMutex();
+  flashLock = xSemaphoreCreateMutex();
   verifier = new UpdaterECDSAVerifier((const uint8_t*)OTA_PUBLIC_KEY, OTA_PUBLIC_KEY_LEN, HASH_SHA256);
   const esp_partition_t* running = esp_ota_get_running_partition();
   esp_ota_img_states_t s;
@@ -186,14 +200,18 @@ static bool install() {
     }
     size_t n = s->readBytes(buf, min(avail, sizeof buf));
     if (!n) continue;
-    if (Update.write(buf, n) != n) break;
+    size_t w;
+    { FlashGuard g; w = Update.write(buf, n); }
+    if (w != n) break;
     done += n;
     lastData = millis();
     setPhase(OTA_DOWNLOADING, nullptr, done * 100 / size);
   }
   http.end();
-  if (done != size || !Update.end()) {
-    if (Update.isRunning()) Update.abort();
+  bool ended;
+  { FlashGuard g; ended = done == size && Update.end(); }
+  if (!ended) {
+    { FlashGuard g; if (Update.isRunning()) Update.abort(); }
     if (done != size) snprintf(msg, sizeof msg, "Download abgebrochen (%lu von %lu Bytes)", (unsigned long)done, (unsigned long)size);
     else snprintf(msg, sizeof msg, "Abgelehnt: %s", Update.errorString());
     Serial.printf("[ota] %s\n", msg);

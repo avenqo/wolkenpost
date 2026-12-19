@@ -226,7 +226,10 @@ void loop() {
   }
   uint8_t hl = haloLevel() * fade;
   if (!pauseUntil && fade == 0 && layersAwayHalo(now)) hl = WARN_HALO_AWAY;   // nobody here: dim, steady warning colour
-  lastMa = show(displayLevel() * fade, hl);
+  if (otaTryLockLeds()) {                              // skip the frame while a download writes to flash
+    lastMa = show(displayLevel() * fade, hl);
+    otaUnlockLeds();
+  }
 
   if (logOn && now - lastLog > 2000) { lastLog = now; printStatus(now); }
 }
