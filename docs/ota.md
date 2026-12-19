@@ -216,23 +216,26 @@ chmod 600 ~/.config/wolkenpost/ota_private_key.pem
 
 ### 4. Publish 0.2.1
 
-1. Raise the version: in `firmware/wolkenpost/config.h` change
+1. Check the version: `firmware/wolkenpost/config.h` must say
 
    ```c
-   #define FW_VERSION "0.2.0"
+   #define FW_VERSION "0.2.1"
    ```
 
-   to `"0.2.1"`. Do **not** flash this over USB; the cloud must stay on 0.2.0 for the test.
-2. Commit it:
+   The 0.2.1 bug fix commit raised it already. Do **not** flash this over USB; the cloud must stay on 0.2.0 for
+   the test.
+2. Make sure everything is committed (`release.sh --publish` refuses uncommitted firmware changes):
 
    ```sh
-   git commit -am "Version 0.2.1 (OTA test)"
+   git status --short firmware/wolkenpost
    ```
+
+   No output means clean.
 
 3. Build, sign and publish. This pushes your branch to GitHub and creates the release `v0.2.1`:
 
    ```sh
-   NOTES="Test des Updates über das Internet" firmware/tools/release.sh --publish
+   NOTES="Fehlerbehebungen: Doppeltippen, Ausblenden nach Pause, Silvester-Feuerwerk" firmware/tools/release.sh --publish
    ```
 
    Expected at the end:

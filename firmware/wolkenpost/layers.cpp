@@ -38,6 +38,7 @@ public:
     if (sc.passes >= 1) on = false;
   }
   void ack() override { on = false; }
+  void replay() override { show(); }
 };
 
 // =====================================================================================
@@ -115,7 +116,7 @@ class NewYearLayer : public Layer {
   Burst bursts[4] = {};
   uint8_t haloEnergy[HALO_LEDS] = {};
   RGB haloColour[HALO_LEDS] = {};
-  uint32_t lastSpawn = 0, phaseStart = 0;
+  uint32_t lastSpawn = 0, phaseStart = 0, lastDraw = 0;
   bool textPhase = false;
   int ackedYear = 0;
   Scroller sc;
@@ -163,6 +164,8 @@ public:
     return false;
   }
   void draw(uint32_t now) override {
+    bool resumed = now - lastDraw > 1000;                    // first frame, or back after dark, pause or another layer
+    lastDraw = now;
     if (t.tm_mon == 11) {                                    // 23:59:xx
       char buf[12];
       int left = 60 - t.tm_sec;
@@ -171,6 +174,7 @@ public:
       phaseStart = now; textPhase = false;
       return;
     }
+    if (resumed) { phaseStart = now; textPhase = false; }    // e.g. online or awake only after 00:00: fireworks first
     if (!textPhase && now - phaseStart > 12000) {            // 12 s fireworks, then the greeting
       char buf[40];
       snprintf(buf, sizeof buf, "Frohes neues Jahr %d!", t.tm_year + 1900);
@@ -200,6 +204,7 @@ public:
   void ack() override {
     ackedYear = (t.tm_mon == 11) ? t.tm_year + 1901 : t.tm_year + 1900;
   }
+  void replay() override { ackedYear = 0; lastDraw = 0; }   // back until 00:10, starting with fireworks
 };
 
 // =====================================================================================

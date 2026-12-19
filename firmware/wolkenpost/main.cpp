@@ -213,8 +213,8 @@ void loop() {
     fade = 1;
     drawCentered("Update", C_UPDATE_TEXT, SMALL);
     for (int16_t x = 0; x < W * prog / 100; x++) setPx(x, H - 1, C_UPDATE);
-  } else if (pauseNote) {
-    drawCentered("Pause", C_HINT, BIG);
+  } else if (pauseUntil) {                             // "Pause" for 1.5 s, then it fades out with the display
+    if (fade > 0) drawCentered("Pause", C_HINT, BIG);
   } else if (fade > 0 && !pauseUntil) {
     shown = layersDraw(now);
     uint32_t held = touchHeldMs(now);
