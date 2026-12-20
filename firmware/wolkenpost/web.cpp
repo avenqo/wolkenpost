@@ -65,7 +65,7 @@ input[type=color]{width:3.5rem;height:2rem;border:0;background:none;padding:0}
 .now{font-size:1.05rem}.now b{font-variant-numeric:tabular-nums}
 #pxgrid{display:flex;gap:6px;margin:.4rem 0;user-select:none}#pxgrid>div{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
 #pxgrid>div>div{aspect-ratio:1;background:#2a3242;border-radius:2px;cursor:pointer;border:1px solid transparent;box-sizing:border-box}
-#pxgrid div.mk{border-color:#fff;outline:2px solid #3a6ff0}
+#pxgrid div.sel{border-color:#fff}#pxgrid div.mk{border-color:#fff;outline:2px solid #3a6ff0}
 .pages{display:grid;grid-template-columns:1fr 5rem auto;gap:.35rem .6rem;align-items:center}.pages input{width:100%}
 .pages b,.cols b{grid-column:1/4;font-weight:600;margin-top:.6rem}
 .fixed{display:grid;grid-template-columns:1fr auto;gap:.3rem .8rem}.fixed b{text-align:right;font-variant-numeric:tabular-nums}
@@ -145,14 +145,15 @@ Werte unter 255 dunkeln einen Kanal ab; das dunkelste Modul ist der Maßstab.</p
 <input type="range" id="lvl" min="2" max="160" style="width:100%">
 <div class="gains" id="gains"></div>
 <label>Einzelne Pixel</label>
-<p class="muted">Ein Feld antippen: das Pixel blinkt auf der Wolke (die Vorschau geht dafür an), und seine Zeile steht im
-Textfeld. Die Zeile lautet x Spalte Zeile R G B, gezählt ab 0 von links oben; 255 heißt unverändert. Werte ändern, dann
-„Pixel übernehmen“; danach blinkt es nicht mehr. Farbige Felder sind schon angepasst, in ihrer Farbe. Eine Zeile zu
-löschen setzt das Pixel nicht zurück, dafür 255 255 255 eintragen. Erst „Speichern“ unten macht es dauerhaft.</p>
+<p class="muted">Ein Feld antippen: das Pixel blinkt auf der Wolke (die Vorschau geht dafür an), damit man es findet. Mit
+den drei Reglern darunter seine Farbe einstellen; 255 heißt unverändert. Sobald man schiebt, hört es auf zu blinken und
+zeigt die eingestellte Farbe, so lässt es sich direkt mit den Nachbarn vergleichen. Farbige Felder sind schon angepasst,
+in ihrer Farbe. Erst „Speichern“ unten macht es dauerhaft.</p>
 <div id="pxgrid"></div>
-<textarea id="pxcmds" spellcheck="false" placeholder="x 5 3 200 255 255"></textarea>
-<button id="pxgo" class="sec">Pixel übernehmen</button><button id="pxunmark" class="sec">Nicht mehr blinken</button>
-<pre id="pxerr" class="bad"></pre>
+<div id="pxedit" hidden><div class="gains" id="pxsl"></div>
+<button id="pxreset" class="sec">Pixel zurücksetzen</button><button id="pxunmark" class="sec">Nicht mehr blinken</button></div>
+<label for="pxcmds">Alle angepassten Pixel (nur lesen, zum Kopieren als Sicherung)</label>
+<textarea id="pxcmds" readonly spellcheck="false"></textarea>
 <label>Farben der Anzeige</label>
 <div class="cols">
 <span>Uhrzeit</span><input type="color" id="col0"><span class="muted" id="col0v"></span>
@@ -192,8 +193,9 @@ const EN={
  'The preview shows a test colour on the selected modules instead of the normal display. It ends by itself 5 minutes after the last change. Modules count from left to right, seen from the front. Values below 255 dim a channel; the darkest module is the reference.',
 'Vorschau':'Preview','Module in der Vorschau':'Modules in the preview','Helligkeit der Vorschau:':'Preview brightness:','(im Betrieb gerade':'(in operation now',
 'Einzelne Pixel':'Single pixels',
-'Ein Feld antippen: das Pixel blinkt auf der Wolke (die Vorschau geht dafür an), und seine Zeile steht im Textfeld. Die Zeile lautet x Spalte Zeile R G B, gezählt ab 0 von links oben; 255 heißt unverändert. Werte ändern, dann „Pixel übernehmen“; danach blinkt es nicht mehr. Farbige Felder sind schon angepasst, in ihrer Farbe. Eine Zeile zu löschen setzt das Pixel nicht zurück, dafür 255 255 255 eintragen. Erst „Speichern“ unten macht es dauerhaft.':
- 'Tap a cell: the pixel blinks on the cloud (the preview turns on for it), and its line appears in the text field. The line reads x column row R G B, counted from 0 at the top left; 255 means unchanged. Change the values, then “Apply pixels”; the pixel stops blinking. Coloured cells are already adjusted and shown in their colour. Deleting a line does not reset the pixel: enter 255 255 255 instead. Only “Save” below keeps it.',
+'Ein Feld antippen: das Pixel blinkt auf der Wolke (die Vorschau geht dafür an), damit man es findet. Mit den drei Reglern darunter seine Farbe einstellen; 255 heißt unverändert. Sobald man schiebt, hört es auf zu blinken und zeigt die eingestellte Farbe, so lässt es sich direkt mit den Nachbarn vergleichen. Farbige Felder sind schon angepasst, in ihrer Farbe. Erst „Speichern“ unten macht es dauerhaft.':
+ 'Tap a cell: the pixel blinks on the cloud (the preview turns on for it), so you can find it. Set its colour with the three sliders below; 255 means unchanged. As soon as you move a slider it stops blinking and shows the set colour, so you can compare it with its neighbours right away. Coloured cells are already adjusted and shown in their colour. Only “Save” below keeps it.',
+'Pixel zurücksetzen':'Reset pixel','Alle angepassten Pixel (nur lesen, zum Kopieren als Sicherung)':'All adjusted pixels (read-only, copy it as a backup)','Pixel: Spalte {0}, Zeile {1}':'Pixel: column {0}, row {1}',
 'Pixel übernehmen':'Apply pixels','Nicht mehr blinken':'Stop blinking','Farben der Anzeige':'Display colours','Uhrzeit':'Clock','Datum':'Date',
 'Mond (Modul 2 und 3)':'Moon (modules 2 and 3)','Standardfarben':'Default colours',
 'Alle Werte als Befehle wie im Testprogramm (Sichern und Einfügen)':'All values as commands like in the test program (back up and paste)',
@@ -314,32 +316,40 @@ function drawCal(){
    r.oninput=()=>{v[i]=+r.value;n.textContent=r.value;later('p'+p,()=>post('/api/cal/panel',form({place:p+1,r:v[0],g:v[1],b:v[2]})).then(x=>{calState(x.dirty);$('cmds').value=x.text||$('cmds').value}))};
    g.append(l,r,n)})});
  for(let i=0;i<3;i++){$('col'+i).value=cal.colours[i];$('col'+i+'v').textContent=hexRgb(cal.colours[i])}
- $('cmds').value=cal.text;drawPixels(true);calState(cal.dirty)}
+ $('cmds').value=cal.text;drawPixels();calState(cal.dirty)}
+let pxSel=null;   // [x,y] of the pixel on the sliders
 function pxGains(){const m={};cal.text.split('\n').forEach(l=>{const v=l.trim().split(/\s+/);if(v[0]=='x'&&v.length==6)m[v[1]+' '+v[2]]=v.slice(3).map(Number)});return m}
-function drawPixels(fill){
+function pxSetText(x,y,v){const l='x '+x+' '+y+' '+v.join(' '),re=new RegExp('^x '+x+' '+y+' .*$','m');   // keep cal.text in step with the sliders
+ cal.text=re.test(cal.text)?cal.text.replace(re,l):cal.text.replace(/\n*$/,'\n')+l+'\n';$('cmds').value=cal.text}
+function drawPixels(){
  const m=pxGains(),g=$('pxgrid');g.innerHTML='';const mods=[0,1,2,3].map(()=>{const d=document.createElement('div');g.append(d);return d});
- if(fill)$('pxcmds').value=Object.entries(m).map(([k,v])=>'x '+k+' '+v.join(' ')).join('\n');
+ const list=Object.entries(m).filter(([k,v])=>v.join()!='255,255,255').sort((a,b)=>{const p=a[0].split(' ').map(Number),q=b[0].split(' ').map(Number);return p[1]-q[1]||p[0]-q[0]});
+ $('pxcmds').value=list.map(([k,v])=>'x '+k+' '+v.join(' ')).join('\n');
  for(let y=0;y<8;y++)for(let x=0;x<32;x++){const c=document.createElement('div');const v=m[x+' '+y];
-  if(v)c.style.background=`rgb(${v[0]},${v[1]},${v[2]})`;
-  if(cal.mark&&cal.mark[0]==x&&cal.mark[1]==y)c.className='mk';c.title='x '+x+' '+y;
-  c.onclick=()=>pxPick(x,y,v||[255,255,255]);mods[x>>3].append(c)}}
-async function pxPick(x,y,v){
- const t=$('pxcmds'),re=new RegExp('^\\s*x\\s+'+x+'\\s+'+y+'(\\s|$)','m');
- if(!re.test(t.value))t.value=(t.value.trim()?t.value.trim()+'\n':'')+'x '+x+' '+y+' '+v.join(' ');
+  if(v&&v.join()!='255,255,255')c.style.background=`rgb(${v[0]},${v[1]},${v[2]})`;
+  c.className=cal.mark&&cal.mark[0]==x&&cal.mark[1]==y?'mk':pxSel&&pxSel[0]==x&&pxSel[1]==y?'sel':'';c.title='x '+x+' '+y;
+  c.onclick=()=>pxPick(x,y);mods[x>>3].append(c)}
+ drawPxSliders()}
+function drawPxSliders(){const e=$('pxsl');e.innerHTML='';$('pxedit').hidden=!pxSel;if(!pxSel)return;
+ const[x,y]=pxSel,v=(pxGains()[x+' '+y]||[255,255,255]).slice(),h=document.createElement('b');h.textContent=T('Pixel: Spalte {0}, Zeile {1}',x,y);e.append(h);
+ ['r','g','b'].forEach((ch,i)=>{const l=document.createElement('span');l.className=ch;l.textContent=ch.toUpperCase();l.style.textAlign='left';
+  const r=document.createElement('input');r.type='range';r.min=0;r.max=255;r.value=v[i];const n=document.createElement('span');n.textContent=v[i];
+  r.oninput=()=>{v[i]=+r.value;n.textContent=r.value;pxSet(x,y,v)};e.append(l,r,n)})}
+function pxSet(x,y,v){pxSetText(x,y,v);if(cal.mark&&cal.mark[0]==x&&cal.mark[1]==y)cal.mark=null;   // setting a gain ends the blinking
+ const c=$('pxgrid').children[x>>3].children[y*8+(x&7)];c.style.background=v.join()=='255,255,255'?'':`rgb(${v[0]},${v[1]},${v[2]})`;c.className='sel';
+ const m=pxGains();$('pxcmds').value=Object.entries(m).filter(([k,w])=>w.join()!='255,255,255').sort((a,b)=>{const p=a[0].split(' ').map(Number),q=b[0].split(' ').map(Number);return p[1]-q[1]||p[0]-q[0]}).map(([k,w])=>'x '+k+' '+w.join(' ')).join('\n');
+ later('px',()=>post('/api/cal/cmd',form({text:'x '+x+' '+y+' '+v.join(' ')})).then(r=>{calState(r.dirty);if(r.errors)$('cmderr').textContent=TE(r.errors)}))}
+async function pxPick(x,y){pxSel=[x,y];
  const r=await post('/api/cal/cmd',form({text:'x '+x+' '+y}));cal.mark=r.mark;if(r.view){cal.view=r.view;cal.mask=r.mask;drawViews();
-  document.querySelectorAll('#mods input').forEach((c,p)=>c.checked=cal.mask>>p&1)}drawPixels(false)}
+  document.querySelectorAll('#mods input').forEach((c,p)=>c.checked=cal.mask>>p&1)}drawPixels()}
+$('pxreset').onclick=()=>{if(pxSel){pxSet(pxSel[0],pxSel[1],[255,255,255]);drawPxSliders()}};
 function hexRgb(h){return [1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(' ')}
 async function loadCal(){try{cal=await (await fetch('/api/cal')).json();drawCal()}catch(e){}}
 $('lvl').oninput=()=>{cal.level=+$('lvl').value;$('lvlv').textContent=cal.level;if(cal.view=='off'){cal.view='white';drawViews()}later('lvl',sendPreview)};
 for(let i=0;i<3;i++)$('col'+i).oninput=()=>{const v=$('col'+i).value;cal.colours[i]=v;$('col'+i+'v').textContent=hexRgb(v);
  later('c'+i,()=>post('/api/cal/colour',form({which:i,hex:v})).then(r=>calState(r.dirty)))};
 $('coldef').onclick=async()=>{for(let i=0;i<3;i++)await post('/api/cal/colour',form({which:i,hex:cal.defaults[i]}));loadCal()};
-$('pxgo').onclick=async()=>{const lines=$('pxcmds').value.split('\n').filter(l=>/^\s*x\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s*$/.test(l)||!l.trim());
- const bad=$('pxcmds').value.split('\n').filter(l=>l.trim()&&!lines.includes(l));
- if(bad.length){$('pxerr').textContent=bad.map(l=>l+': '+T('x Spalte Zeile R G B')).join('\n');return}
- const r=await post('/api/cal/cmd',form({text:$('pxcmds').value}));if(r.errors){$('pxerr').textContent=TE(r.errors);return}
- $('pxerr').textContent='';await loadCal()};
-$('pxunmark').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:'x'}));cal.mark=r.mark;drawPixels(false)};
+$('pxunmark').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:'x'}));cal.mark=r.mark;drawPixels()};
 $('cmdgo').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:$('cmds').value}));$('cmderr').textContent=TE(r.errors)||'';await loadCal();if(r.errors)$('cmderr').textContent=TE(r.errors)};
 $('calsave').onclick=async()=>{const r=await post('/api/cal/save');if(!r.ok)$('calstate').innerHTML='<span class=bad>'+T('Speichern fehlgeschlagen')+'</span>';else calState(false)};
 $('calrevert').onclick=async()=>{if(confirm(T('Alle ungespeicherten Änderungen verwerfen?'))){await post('/api/cal/revert');loadCal()}};

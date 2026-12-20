@@ -22,9 +22,11 @@ Open http://wolkenpost.local (or the IP from the info page), section "Farben und
    cloud actually uses, which is where differences between modules are easiest to see (the moon sits on modules 2 and 3).
 5. **Farben der Anzeige**: the clock, date and moon colours themselves can be changed here.
 6. **Einzelne Pixel**: a 32 × 8 grid as seen from the front. Tapping a cell marks that pixel (it blinks on the cloud;
-   the preview turns on for it) and puts its line `x <column> <row> <r> <g> <b>` into the text field below, with the
-   current gains. Change the numbers and press "Pixel übernehmen"; the pixel stops blinking. Cells that already have
-   their own gains are drawn in that colour. Deleting a line does not reset the pixel: enter `255 255 255`.
+   the preview turns on for it) and shows three sliders (R, G, B, 255 = unchanged) for it. Moving a slider applies the
+   gain at once; the pixel stops blinking and shows the set colour, so it can be compared with its neighbours while
+   sliding. "Pixel zurücksetzen" sets it back to 255 255 255. Cells that already have their own gains are drawn in
+   that colour. Below, a read-only field lists every adjusted pixel as `x <column> <row> <r> <g> <b>` lines, to copy
+   as a backup (pasting them back goes through step 7).
 7. **Alle Werte als Befehle** (folded): the same `p` and `x` lines as in the hardware test for all gains. The field
    shows the current values, so it doubles as an export; paste old notes and press "Übernehmen".
 8. **Speichern** writes gains and colours to flash. Until then every change is lost at the next restart;
