@@ -8,6 +8,7 @@
 #include "fetch.h"
 #include "ota.h"
 #include "web.h"
+#include "settings.h"
 #include <math.h>
 #include <Preferences.h>
 
@@ -85,7 +86,7 @@ public:
   }
   bool active(uint32_t) override { return on; }
   void draw(uint32_t now) override {
-    sc.draw(now, C_TEXT);
+    sc.draw(now, setCol(SC_TEXT));
     if (sc.passes >= passes) on = false;
   }
   void ack() override { on = false; }
@@ -233,7 +234,7 @@ public:
       textPhase = true;
     }
     if (textPhase) {
-      sc.draw(now, C_TEXT);
+      sc.draw(now, setCol(SC_TEXT));
       if (sc.passes >= 1) { textPhase = false; phaseStart = now; }
     } else {
       drawFireworks(now);
@@ -271,13 +272,13 @@ public:
   bool active(uint32_t) override { return on; }
   void draw(uint32_t now) override {
     if (!start) start = now;
-    sc.draw(now, C_TEXT);
+    sc.draw(now, setCol(SC_TEXT));
     if (sc.passes >= 1) on = false;
   }
   bool drawHalo(uint32_t now) override {
     if (!start) return false;
     uint32_t a = now - start;
-    fillHalo(scale(C_WARM, a >= 1500 ? 255 : a * 255 / 1500));   // short warm fade-in
+    fillHalo(scale(setCol(SC_NIGHT), a >= 1500 ? 255 : a * 255 / 1500));   // short warm fade-in
     return true;
   }
   void ack() override { on = false; }
@@ -356,7 +357,9 @@ static void drawWeatherIcon(int16_t x0, const Weather& wx, uint32_t now) {
   }
 }
 
-static RGB tempColour(float v) { return v < 0 ? C_COLD : v > 25 ? C_HOT : C_TEXT; }
+static RGB tempColour(float v, int16_t cold, int16_t hot) {
+  return v < cold ? setCol(SC_COLD) : v > hot ? setCol(SC_HOT) : setCol(SC_TEXT);
+}
 
 static void formatTemp(char* buf, size_t size, float v) {   // whole degrees: "-3°", "12°"
   int d = (int)lroundf(v);
@@ -368,20 +371,20 @@ static bool weatherHalo(uint32_t now) {
   Weather wx;
   if (!weatherGet(wx)) return false;
   switch (weatherKind(wx.code)) {
-    case WK_CLEAR:  fillHalo(wx.isDay ? RGB{255, 150, 40} : RGB{40, 50, 140}); break;
-    case WK_PARTLY: fillHalo(wx.isDay ? RGB{230, 170, 100} : RGB{70, 70, 130}); break;
-    case WK_CLOUDY: fillHalo({120, 120, 135}); break;
-    case WK_FOG:    fillHalo(scale({120, 120, 130}, 150 + 60 * sinf(now / 2500.0f))); break;
+    case WK_CLEAR:  fillHalo(setCol(wx.isDay ? SC_W_SUN : SC_W_CLEAR_NIGHT)); break;
+    case WK_PARTLY: fillHalo(setCol(wx.isDay ? SC_W_PARTLY : SC_W_PARTLY_NIGHT)); break;
+    case WK_CLOUDY: fillHalo(setCol(SC_W_CLOUDY)); break;
+    case WK_FOG:    fillHalo(scale(setCol(SC_W_FOG), 150 + 60 * sinf(now / 2500.0f))); break;
     case WK_RAIN:                                     // blue, breathing slowly (all LEDs together)
-      fillHalo(scale({30, 80, 255}, 185 + 50 * sinf(now / 2000.0f)));
+      fillHalo(scale(setCol(SC_W_RAIN), 185 + 50 * sinf(now / 2000.0f)));
       break;
     case WK_SNOW:                                     // cold blue-white, slowly drifting towards white
-      fillHalo(blend({100, 120, 190}, {210, 220, 245}, 60 + 60 * sinf(now / 2500.0f)));
+      fillHalo(blend(setCol(SC_W_SNOW), {210, 220, 245}, 60 + 60 * sinf(now / 2500.0f)));
       break;
     case WK_THUNDER: {                                // violet, with a flash now and then
       uint32_t t = now % 7300;
       bool flash = t < 90 || (t > 220 && t < 300);
-      fillHalo(flash ? RGB{255, 255, 255} : RGB{80, 30, 150});
+      fillHalo(flash ? RGB{255, 255, 255} : setCol(SC_W_THUNDER));
       break;
     }
   }
@@ -465,15 +468,15 @@ class BaseLayer : public Layer {
     if (!weatherDayPart(now) || isnan(wx.tMin) || isnan(wx.tMax)) {   // current temperature
       formatTemp(buf, sizeof buf, wx.temp);
       int16_t w = textWidth(buf, BIG);
-      drawText(9 + (W - 9 - w) / 2, 0, buf, tempColour(wx.temp), BIG);
+      drawText(9 + (W - 9 - w) / 2, 0, buf, tempColour(wx.temp, setNum(SN_OUT_COLD), setNum(SN_OUT_HOT)), BIG);
     } else {                                                          // today: min and max
       char lo[8], hi[8];
       formatTemp(lo, sizeof lo, wx.tMin);
       formatTemp(hi, sizeof hi, wx.tMax);
       int16_t wl = textWidth(lo, SMALL), wh = textWidth(hi, SMALL);
       int16_t x = 9 + (W - 9 - (wl + 4 + wh)) / 2;
-      drawText(x, 1, lo, C_COLD, SMALL);
-      drawText(x + wl + 4, 1, hi, C_HOT, SMALL);
+      drawText(x, 1, lo, setCol(SC_COLD), SMALL);
+      drawText(x + wl + 4, 1, hi, setCol(SC_HOT), SMALL);
     }
   }
   void drawDate() {
@@ -488,7 +491,7 @@ class BaseLayer : public Layer {
     float v = tempC();
     int tenths = (int)lroundf(v * 10);
     snprintf(buf, sizeof buf, "%s%d%c%d\xC2\xB0", tenths < 0 ? "-" : "", abs(tenths) / 10, uiEnglish() ? '.' : ',', abs(tenths) % 10);
-    RGB c = v < 18 ? RGB{120, 170, 255} : v > 24 ? RGB{255, 140, 60} : C_TEXT;
+    RGB c = tempColour(v, setNum(SN_IN_COLD), setNum(SN_IN_HOT));
     int16_t tw = textWidth(buf, BIG);
     bool icon = 5 + 2 + tw <= W;                     // house icon only if it fits
     int16_t x0 = (W - (icon ? 7 + tw : tw)) / 2;
@@ -531,7 +534,7 @@ public:
       case WEATHER: drawWeather(now); break;
       case INDOOR: drawIndoor(); break;
       case MOON:   drawMoon(); break;
-      case SETUP:  setupText.draw(now, C_TEXT); break;
+      case SETUP:  setupText.draw(now, setCol(SC_TEXT)); break;
     }
   }
   bool drawHalo(uint32_t now) override {
@@ -578,8 +581,8 @@ static void applyPageFade(uint32_t now, uint16_t key) {
     lastScene = key;
   }
   if (pageFading) {
-    uint32_t a = now - pageFadeStart, half = PAGE_FADE_MS / 2;
-    if (a >= PAGE_FADE_MS) pageFading = false;
+    uint32_t a = now - pageFadeStart, total = pageFadeMs(), half = total / 2;
+    if (a >= total) pageFading = false;
     else if (a < half) for (uint16_t i = 0; i < W * H; i++) fb[i] = scale(fadeFromFb[i], 255 - a * 255 / half);
     else               for (uint16_t i = 0; i < W * H; i++) fb[i] = scale(fb[i], (a - half) * 255 / half);
   }
@@ -595,8 +598,9 @@ static void applyHaloFade(uint32_t now, const void* owner) {
   }
   if (haloFading) {
     uint32_t a = now - haloFadeStart;
-    if (a >= HALO_FADE_MS) haloFading = false;
-    else for (uint16_t i = 0; i < HALO_LEDS; i++) halo[i] = blend(fadeFromHalo[i], halo[i], a * 255 / HALO_FADE_MS);
+    uint32_t total = haloFadeMs();
+    if (a >= total) haloFading = false;
+    else for (uint16_t i = 0; i < HALO_LEDS; i++) halo[i] = blend(fadeFromHalo[i], halo[i], a * 255 / total);
   }
   memcpy(shownHalo, halo, sizeof halo);
 }
@@ -617,7 +621,7 @@ Layer* layersDraw(uint32_t now) {
   const void* owner = nullptr;
   for (Layer* l : LAYERS)
     if ((l->haloAlways() || l->active(now)) && l->drawHalo(now)) { owner = l; break; }
-  if (!owner && night()) { fillHalo(C_WARM); owner = &NIGHT_LIGHT; }   // night light (halo level is ~5 % at night)
+  if (!owner && night()) { fillHalo(setCol(SC_NIGHT)); owner = &NIGHT_LIGHT; }   // night light (halo level is ~5 % at night)
   applyHaloFade(now, owner);
   return top;
 }

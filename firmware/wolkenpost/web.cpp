@@ -9,6 +9,7 @@
 #include "calib.h"
 #include "light.h"
 #include "layers.h"
+#include "settings.h"
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <ArduinoJson.h>
@@ -66,6 +67,8 @@ input[type=color]{width:3.5rem;height:2rem;border:0;background:none;padding:0}
 #pxgrid>div>div{aspect-ratio:1;background:#2a3242;border-radius:2px;cursor:pointer;border:1px solid transparent;box-sizing:border-box}
 #pxgrid div.mk{border-color:#fff;outline:2px solid #3a6ff0}
 .pages{display:grid;grid-template-columns:1fr 5rem auto;gap:.35rem .6rem;align-items:center}.pages input{width:100%}
+.pages b,.cols b{grid-column:1/4;font-weight:600;margin-top:.6rem}
+.fixed{display:grid;grid-template-columns:1fr auto;gap:.3rem .8rem}.fixed b{text-align:right;font-variant-numeric:tabular-nums}
 textarea{width:100%;box-sizing:border-box;min-height:8rem;background:#0f131b;color:inherit;border:1px solid #3a4458;border-radius:.4rem;font-family:monospace;font-size:.9rem;padding:.5rem}
 body.wait{visibility:hidden}
 </style></head><body class="wait">
@@ -118,6 +121,17 @@ Sie wird zum Messwert addiert; die Anzeige rundet auf halbe Grad.</p>
 <div class="now">Sensor misst <b id="traw">…</b> · angezeigt wird <b id="tcor">…</b></div>
 <label for="toff">Korrektur in °C (−10 bis 10)</label><input type="number" id="toff" step="0.1" min="-10" max="10" style="max-width:8rem">
 <button id="tsave">Speichern</button> <span id="tsaved" class="muted"></span>
+</section>
+<section><h2>Weitere Einstellungen</h2>
+<p class="muted">Zeiten, Temperaturfarben und Überblenden. „Speichern“ übernimmt alles auf einmal und behält es auch nach
+einem Neustart. Die Kalt- und Warm-Schwellen legen fest, ab wann eine Temperatur in der Kalt- oder Warm-Farbe erscheint.</p>
+<div class="pages" id="sets"></div>
+<div class="cols" id="setcols"></div>
+<button id="ssave">Speichern</button><button id="sdef" class="sec">Standardwerte</button> <span id="ssaved" class="muted"></span>
+</section>
+<section><h2>Feste Werte</h2>
+<p class="muted">Diese Werte stehen fest in der Firmware und lassen sich hier nur ansehen.</p>
+<div class="fixed" id="fixed"></div>
 </section>
 <section><h2>Farben und Kalibrierung</h2>
 <p class="muted">Die Vorschau zeigt eine Testfarbe auf den gewählten Modulen statt der normalen Anzeige.
@@ -202,7 +216,25 @@ const EN={
 'Wetter jetzt':'Weather now','Wetter heute (tiefste und höchste)':'Weather today (low and high)','Mond (nur abends und nachts)':'Moon (evening and night only)',
 'Koordinaten ungültig (z. B. 52.520 und 13.405)':'Invalid coordinates (e.g. 52.520 and 13.405)','Regionalschlüssel: 5 bis 12 Ziffern':'Regional key: 5 to 12 digits',
 'Sekunden 0 bis 60, ganze Zahlen':'Seconds 0 to 60, whole numbers','Flash-Fehler':'Flash error','Lichtwerte 0 bis 4095':'Light values 0 to 4095',
-'Helligkeit 0 bis 255':'Brightness 0 to 255','Modul 1 bis 4':'Module 1 to 4','Farbe ungültig':'Invalid colour',
+'Helligkeit 0 bis 255':'Brightness 0 to 255','Modul 1 bis 4':'Module 1 to 4','Farbe ungültig':'Invalid colour','Wert ungültig':'Invalid value',
+'Weitere Einstellungen':'More settings',
+'Zeiten, Temperaturfarben und Überblenden. „Speichern“ übernimmt alles auf einmal und behält es auch nach einem Neustart. Die Kalt- und Warm-Schwellen legen fest, ab wann eine Temperatur in der Kalt- oder Warm-Farbe erscheint.':
+ 'Times, temperature colours and fades. “Save” applies everything at once and keeps it after a restart too. The cold and warm thresholds set from when on a temperature shows in the cold or warm colour.',
+'Feste Werte':'Fixed values','Diese Werte stehen fest in der Firmware und lassen sich hier nur ansehen.':'These values are fixed in the firmware and can only be viewed here.',
+'Zeiten':'Times','Temperaturfarben':'Temperature colours','Überblenden':'Fades','Farben':'Colours','Halo nach Wetter':'Halo by weather',
+'Anzeige an nach der letzten Bewegung':'Display stays on after the last motion','„Willkommen zurück“ nach (0 = aus)':'“Welcome back” after (0 = off)',
+'Pause beim 3-Sekunden-Halten':'Pause when held for 3 seconds','Raum: Kalt-Farbe unter':'Indoor: cold colour below','Raum: Warm-Farbe über':'Indoor: warm colour above',
+'Draußen: Kalt-Farbe unter':'Outdoor: cold colour below','Draußen: Warm-Farbe über':'Outdoor: warm colour above','Anzeige an und aus':'Display on and off',
+'Halo':'Halo','Nachtlicht und „Willkommen zurück“':'Night light and “Welcome back”','Laufschrift und Temperaturen':'Scrolling text and temperatures',
+'Kalt und Tiefstwert':'Cold and daily low','Warm und Höchstwert':'Warm and daily high','Sonnig':'Sunny','Klar (nachts)':'Clear (night)',
+'Leicht bewölkt':'Partly cloudy','Leicht bewölkt (nachts)':'Partly cloudy (night)','Bewölkt':'Cloudy','Nebel':'Fog','Regen':'Rain','Schnee':'Snow','Gewitter':'Thunderstorm',
+'{0} bis {1}':'{0} to {1}','Die Kalt-Schwelle muss unter der Warm-Schwelle liegen':'The cold threshold must be below the warm threshold',
+'Warnungen unterbrechen die Anzeige ab Stufe':'Warnings interrupt the display from level','Durchläufe einer Warnung':'Passes of a warning',
+'Halo bei Warnung, wenn niemand da ist':'Halo for a warning while nobody is present','Warnquellen':'Warning sources','Warnungen abrufen alle':'Warnings fetched every',
+'Wetter abrufen alle':'Weather fetched every','Silvester-Countdown':'New Year countdown','an':'on','Update-Prüfung':'Update check','täglich':'daily',
+'Stromgrenze':'Current limit','Zeitzone':'Time zone','WLAN-Hotspot':'Wi-Fi hotspot','Hotspot öffnet ohne WLAN nach':'Hotspot opens without Wi-Fi after',
+'Name im Netz':'Network name','Tippen: kürzer als':'Tap: shorter than','Doppeltippen: zweites Tippen innerhalb':'Double tap: second tap within',
+'Halten für Pause':'Hold for pause','Halten für Info':'Hold for info',
 'Kein Update verfügbar oder es läuft schon eines':'No update available, or one is already running','Korrektur -10 bis 10 °C':'Correction -10 to 10 °C',
 'Modul 1 bis 4 oder a':'Module 1 to 4 or a','Werte 0 bis 255':'Values 0 to 255','Schritte wie r-10, g+5, b-20':'Steps like r-10, g+5, b-20',
 'p <Modul> <r> <g> <b> oder p <Modul> b-10':'p <module> <r> <g> <b> or p <module> b-10','x <x> <y> <r> <g> <b> oder x <x> <y> zum Markieren':'x <x> <y> <r> <g> <b> or x <x> <y> to mark',
@@ -228,7 +260,7 @@ const STATIC=[];   // text nodes and attributes of the page as written (German)
 function applyLang(l){LANG=l=='de'?'de':'en';document.documentElement.lang=LANG;$('lang').value=LANG;
  for(const[n,a,v]of STATIC){if(a)n.setAttribute(a,T(v));else n.nodeValue=v.trim()?v.replace(v.trim(),T(v)):v}
  document.body.classList.remove('wait')}
-$('lang').onchange=async()=>{applyLang($('lang').value);await post('/api/lang',form({lang:LANG}));load();if(cal)drawCal();if(lt)drawLight();if(pg)drawPages(pg.secs)};
+$('lang').onchange=async()=>{applyLang($('lang').value);await post('/api/lang',form({lang:LANG}));load();if(cal)drawCal();if(lt)drawLight();if(pg)drawPages(pg.secs);if(st)drawSet(false)};
 setTimeout(()=>document.body.classList.remove('wait'),2500);
 function ago(t){if(!t)return T('noch nie');const d=new Date(t*1000);return d.toLocaleString(LANG=='de'?'de-DE':'en-GB',{dateStyle:'short',timeStyle:'short'})}
 async function post(url,body){const r=await fetch(url,{method:'POST',body});return r.json().catch(()=>({}))}
@@ -350,6 +382,25 @@ $('psave').onclick=async()=>{const o={};pg.names.forEach((n,i)=>o['s'+i]=$('ps'+
  $('psaved').textContent=r.ok?T('Gespeichert'):T(r.error||'Fehler');$('psaved').className=r.ok?'ok':'bad';if(r.ok)loadPages()};
 $('pdef').onclick=()=>{drawPages(pg.defaults);$('psaved').textContent=T('Standardwerte eingetragen – zum Übernehmen „Speichern“');$('psaved').className='muted'};
 loadPages();
+// ---------- further settings and fixed values ----------
+let st=null;
+const SN_GROUPS=[['Zeiten',['disp','welcome','pause']],['Temperaturfarben',['incold','inhot','outcold','outhot']],['Überblenden',['fdisp','fpage','fhalo']]];
+const SC_GROUPS=[['Farben',['night','text','cold','hot']],['Halo nach Wetter',['sun','clearn','partly','partlyn','cloudy','fog','rain','snow','thunder']]];
+function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+async function loadSet(){try{st=await (await fetch('/api/settings')).json();drawSet(false)}catch(e){}}
+function drawSet(def){const g=$('sets'),c=$('setcols'),x=$('fixed');g.innerHTML=c.innerHTML=x.innerHTML='';
+ for(const[h,keys]of SN_GROUPS){g.append(el('b',T(h)));for(const k of keys){const f=st.num.find(n=>n.key==k);if(!f)continue;
+  const l=el('label',T(f.label));l.htmlFor='sn_'+k;l.style.margin=0;const e=el('input');e.type='number';e.min=f.min;e.max=f.max;e.id='sn_'+k;e.value=def?f.def:f.value;
+  g.append(l,e,el('span',f.unit,'muted'))}}
+ for(const[h,keys]of SC_GROUPS){c.append(el('b',T(h)));for(const k of keys){const f=st.col.find(n=>n.key==k);if(!f)continue;
+  const e=el('input');e.type='color';e.id='sc_'+k;e.value=def?f.def:f.value;const v=el('span',hexRgb(e.value),'muted');e.oninput=()=>v.textContent=hexRgb(e.value);
+  const l=el('label',T(f.label));l.htmlFor='sc_'+k;l.style.margin=0;c.append(l,e,v)}}
+ for(const[l,v]of st.info)x.append(el('span',T(l)),el('b',T(v)))}
+$('ssave').onclick=async()=>{const o={};st.num.forEach(f=>o[f.key]=$('sn_'+f.key).value.trim());st.col.forEach(f=>o[f.key]=$('sc_'+f.key).value);
+ const r=await post('/api/settings',form(o)),f=r.field&&st.num.find(n=>n.key==r.field);
+ $('ssaved').textContent=r.ok?T('Gespeichert'):f?T(f.label)+': '+T('{0} bis {1}',f.min,f.max)+' '+f.unit:T(r.error||'Fehler');$('ssaved').className=r.ok?'ok':'bad';if(r.ok)loadSet()};
+$('sdef').onclick=()=>{drawSet(true);$('ssaved').textContent=T('Standardwerte eingetragen – zum Übernehmen „Speichern“');$('ssaved').className='muted'};
+loadSet();
 loadLight();
 loadCal();
 load();setInterval(load,2000);
@@ -458,6 +509,72 @@ static void handlePagesSet() {
   }
   bool ok = pageSecsSet(s);
   sendResult(ok, ok ? nullptr : "Flash-Fehler");
+}
+
+// ---------- further settings and fixed values ----------
+static void hex(char* out, RGB c);
+static bool parseHex(const String& h, RGB& c);
+
+static void handleSettingsGet() {
+  JsonDocument doc;
+  char h[8];
+  JsonArray n = doc["num"].to<JsonArray>();
+  for (uint8_t i = 0; i < SN_COUNT; i++) {
+    JsonObject o = n.add<JsonObject>();
+    o["key"] = SET_NUM[i].key; o["label"] = SET_NUM[i].label; o["unit"] = SET_NUM[i].unit;
+    o["min"] = SET_NUM[i].min; o["max"] = SET_NUM[i].max; o["def"] = SET_NUM[i].def; o["value"] = setNum((SetNum)i);
+  }
+  JsonArray c = doc["col"].to<JsonArray>();
+  for (uint8_t i = 0; i < SC_COUNT; i++) {
+    JsonObject o = c.add<JsonObject>();
+    o["key"] = SET_COL[i].key; o["label"] = SET_COL[i].label;
+    hex(h, setCol((SetCol)i)); o["value"] = h;
+    hex(h, SET_COL[i].def); o["def"] = h;
+  }
+  // Fixed values (config.h), German labels; the page translates labels and the words "an" and "täglich"
+  JsonArray f = doc["info"].to<JsonArray>();
+  char v[48];
+  auto add = [&](const char* label, const char* value) { JsonArray a = f.add<JsonArray>(); a.add(label); a.add(value); };
+  snprintf(v, sizeof v, "%d", WARN_INTERRUPT_LEVEL);                  add("Warnungen unterbrechen die Anzeige ab Stufe", v);
+  snprintf(v, sizeof v, "%d", WARN_SCROLL_PASSES);                    add("Durchläufe einer Warnung", v);
+  snprintf(v, sizeof v, "%d / 255", WARN_HALO_AWAY);                  add("Halo bei Warnung, wenn niemand da ist", v);
+  add("Warnquellen", "DWD, MoWaS");
+  snprintf(v, sizeof v, "%lu min", WARN_INTERVAL_MS / 60000UL);       add("Warnungen abrufen alle", v);
+  snprintf(v, sizeof v, "%lu min", WEATHER_INTERVAL_MS / 60000UL);    add("Wetter abrufen alle", v);
+  add("Silvester-Countdown", "an");
+  add("Update-Prüfung", "täglich");
+  snprintf(v, sizeof v, "%u mA", MAX_MA);                             add("Stromgrenze", v);
+  add("Zeitzone", TZ_INFO);
+  add("WLAN-Hotspot", AP_NAME);
+  snprintf(v, sizeof v, "%lu min", WIFI_PORTAL_AFTER_MS / 60000UL);   add("Hotspot öffnet ohne WLAN nach", v);
+  snprintf(v, sizeof v, "%s.local", HOSTNAME);                        add("Name im Netz", v);
+  snprintf(v, sizeof v, "%u ms", TAP_MAX_MS);                         add("Tippen: kürzer als", v);
+  snprintf(v, sizeof v, "%u ms", DOUBLE_TAP_GAP_MS);                  add("Doppeltippen: zweites Tippen innerhalb", v);
+  snprintf(v, sizeof v, "%u s", HOLD_PAUSE_MS / 1000);                add("Halten für Pause", v);
+  snprintf(v, sizeof v, "%u s", HOLD_INFO_MS / 1000);                 add("Halten für Info", v);
+  sendJson(doc);
+}
+
+static void handleSettingsSet() {
+  int16_t n[SN_COUNT];
+  RGB c[SC_COUNT];
+  for (uint8_t i = 0; i < SN_COUNT; i++) {
+    String a = server.arg(SET_NUM[i].key);
+    a.trim();
+    char* end;
+    long v = strtol(a.c_str(), &end, 10);
+    if (!a.length() || *end || v < SET_NUM[i].min || v > SET_NUM[i].max) {
+      JsonDocument doc;
+      doc["ok"] = false; doc["error"] = "Wert ungültig"; doc["field"] = SET_NUM[i].key;
+      return sendJson(doc, 400);
+    }
+    n[i] = v;
+  }
+  for (uint8_t i = 0; i < SC_COUNT; i++)
+    if (!parseHex(server.arg(SET_COL[i].key), c[i])) return sendResult(false, "Farbe ungültig");
+  const char* err = nullptr;
+  bool ok = settingsSet(n, c, err);
+  sendResult(ok, err);
 }
 
 // ---------- brightness ----------
@@ -643,6 +760,8 @@ static void start() {
   });
   server.on("/api/pages", HTTP_GET, handlePagesGet);
   server.on("/api/pages", HTTP_POST, handlePagesSet);
+  server.on("/api/settings", HTTP_GET, handleSettingsGet);
+  server.on("/api/settings", HTTP_POST, handleSettingsSet);
   server.on("/api/light", HTTP_GET, handleLightGet);
   server.on("/api/light", HTTP_POST, handleLightSet);
   server.on("/api/light/save", HTTP_POST, [] { bool ok = lightSave(); lightReply(ok, ok ? nullptr : "Flash-Fehler"); });

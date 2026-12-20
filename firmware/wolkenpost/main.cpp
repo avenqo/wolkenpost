@@ -9,6 +9,7 @@
 #include "weather.h"
 #include "warnings.h"
 #include "ota.h"
+#include "settings.h"
 #include "web.h"
 #include "calib.h"
 #include "light.h"
@@ -97,7 +98,7 @@ static void handleSerial(uint32_t now) {
     else if (cmd == "hold3") injectTouchEvent(T_PAUSE);
     else if (cmd == "hold10") injectTouchEvent(T_INFO);
     else if (cmd == "pir") {
-      if (now - lastMotion >= WELCOME_AFTER_MS) layersWelcome();
+      if (welcomeAfterMs() && now - lastMotion >= welcomeAfterMs()) layersWelcome();
       lastMotion = lastActivity = now;
     }
     else if (cmd.startsWith("away ")) {
@@ -184,6 +185,7 @@ void setup() {
   Serial.println("\n\nWolkenpost " FW_VERSION);
   otaBegin();
   displayBegin();
+  settingsBegin();
   sensorsBegin();
   netBegin();
   placeBegin();
@@ -208,13 +210,13 @@ void loop() {
   bool m = motion();
   bool paused = pauseUntil && (int32_t)(pauseUntil - now) > 0;
   if (!paused) pauseUntil = 0;
-  if (m && !wasMotion && !paused && now - lastMotion >= WELCOME_AFTER_MS) layersWelcome();
+  if (m && !wasMotion && !paused && welcomeAfterMs() && now - lastMotion >= welcomeAfterMs()) layersWelcome();
   if (m) lastMotion = now;
   wasMotion = m;
 
   bool wasPresent = present;
   if (!paused && (m || touchDown())) lastActivity = now;
-  present = now - lastActivity < DISPLAY_TIMEOUT_MS;
+  present = now - lastActivity < displayTimeoutMs();
   if (takeTouchStart()) ignoreGesture = !wasPresent && !paused;
 
   // ---------- touch gestures ----------
@@ -230,8 +232,8 @@ void loop() {
       case T_TAP:    layersTap(now); break;
       case T_DOUBLE: layersDoubleTap(now); break;
       case T_PAUSE:
-        pauseUntil = now + PAUSE_MS; pauseStart = now;
-        Serial.println("[pause] display and halo off for 1 h");
+        pauseUntil = now + pauseMs(); pauseStart = now;
+        Serial.printf("[pause] display and halo off for %d min\n", setNum(SN_PAUSE_MIN));
         break;
       case T_INFO:   layersShowInfo(); break;
       default: break;
@@ -245,7 +247,7 @@ void loop() {
 
   bool pauseNote = pauseUntil && now - pauseStart < 1500;   // "Pause" shows briefly before going dark
   bool on = pauseNote || (present && !pauseUntil);
-  float step = (float)dt / FADE_MS;
+  float step = (float)dt / fadeMs();
   fade = on ? min(1.0f, fade + step) : max(0.0f, fade - step);
 
   clearAll();

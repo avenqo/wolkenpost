@@ -177,6 +177,13 @@ Auf der Seite gibt es:
 - **Raumtemperatur** – zeigt, was der Sensor misst und was die Wolke anzeigt. Geht die Wolke im Vergleich zu einem
   anderen Thermometer immer etwas falsch, die Abweichung als **Korrektur** eintragen (zum Beispiel 1 oder -0,5) und
   **Speichern** tippen.
+- **Weitere Einstellungen** – wie lange die Anzeige nach der letzten Bewegung an bleibt (Standard 10 Minuten), nach
+  wie vielen Stunden ohne Bewegung „Willkommen zurück!“ kommt (0 schaltet es ab), wie lange die Pause beim
+  3-Sekunden-Halten dauert, ab wie viel Grad eine Temperatur blau (kalt) oder orange (warm) erscheint, wie weich
+  überblendet wird, und die Farben von Nachtlicht, Laufschrift, Temperaturen und Halo je nach Wetter. Alles auf einmal
+  mit **Speichern** übernehmen; **Standardwerte** trägt die ursprünglichen Werte ein.
+- **Feste Werte** – zum Nachschauen, zum Beispiel ab welcher Stufe Warnungen die Anzeige unterbrechen. Ändern lässt
+  sich hier nichts.
 - **Farben und Kalibrierung** – unter „Farben der Anzeige“ kann man die Farbe von Uhrzeit, Datum und Mond selbst
   aussuchen. Auf das Farbfeld tippen, Farbe wählen, dann **Speichern**. **Standardfarben** stellt alles wieder zurück.
   Die übrigen Regler sind schon passend eingestellt; bitte nicht daran drehen.

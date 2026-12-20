@@ -66,13 +66,13 @@ public services, so every feature that needs them waits until the cloud is onlin
 | Weather halo | In daylight (LDR day profile) the halo shows the weather: warm for sun, grey for clouds, slowly breathing blue for rain, blue-white slowly drifting towards white for snow, violet with flashes for thunderstorms. At night the night light stays |
 | Warnings | NINA dashboard every 5 min (`warnung.bund.de/api31/dashboard/<district>0000000.json`), DWD and MoWaS only. Level 2 (orange) and higher interrupts and scrolls the headlines twice in the severity colour; afterwards a small triangle in the severity colour stays at the top right of the clock. The halo shows the severity colour as long as the warning is valid, pulsing while the text runs, and dim and steady while nobody is present. Level 1 (yellow): only the triangle. Tap acknowledges, double tap shows all current warnings again. Warnings without an expiry date (some MoWaS messages) are dropped 24 h after they were sent |
 | Soft changes | Page and message changes fade the old content out and the new one in (`PAGE_FADE_MS`, 0.6 s); when another layer takes over the halo, its colours crossfade (`HALO_FADE_MS`, 1.2 s) |
-| Presence | Display and halo fade in on motion or touch and fade out 10 min after the last one |
-| Welcome back | First motion after 16 h without motion: „Willkommen zurück!“ with a warm halo |
+| Presence | Display and halo fade in on motion or touch and fade out 10 min after the last one (web interface, „Weitere Einstellungen“) |
+| Welcome back | First motion after 16 h without motion: „Willkommen zurück!“ with a warm halo; the hours (0 = off) are set in the web interface |
 | New Year's Eve | 31 Dec 23:59: seconds countdown, halo fills up; at 00:00 fireworks and „Frohes neues Jahr“ until 00:10 |
 | Full moon | Slow silver halo while the moon page shows, about ±1 day around full moon |
 | Indoor temperature | DS18B20 every 60 s, rounded to 0.5 °C. A correction (web interface section „Raumtemperatur“ or `toff`) is added to the reading and kept in flash (Preferences namespace `sens`); the page shows the raw and the corrected value |
 | Light | Four brightness points map the smoothed LDR value (0–4095) to a level for the matrix and one for the halo, linear in between; below the night threshold (with hysteresis) the halo is a warm night light instead of the weather colours. Set in the web interface (section „Helligkeit“, with the live sensor value and a „jetzt“ button per point) and kept in flash (Preferences namespace `light`); `config.h` only holds the defaults |
-| Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version, whether location and regional key are set). A bar on the bottom row shows how long the touch has been held. After power-on the IP address scrolls by twice as soon as the Wi-Fi is connected |
+| Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h, settable in the web interface (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version, whether location and regional key are set). A bar on the bottom row shows how long the touch has been held. After power-on the IP address scrolls by twice as soon as the Wi-Fi is connected |
 | Wi-Fi | First start opens the hotspot „Wolke-Setup“ for choosing the network. Without a connection for 3 min the hotspot opens again for 5 min, then the saved network is tried again |
 | Calibration | Module layout and colour calibration come from flash, as saved by `hardware_test`; how-to in [`../docs/calibration.md`](../docs/calibration.md) |
 | Current limit | 3 A for matrix and halo together, after calibration |
@@ -116,6 +116,7 @@ current estimate; `light` prints the brightness points.
 | `display.cpp` | Frame buffers, text with umlauts, calibration, current limit |
 | `sensors.cpp` | PIR, LDR, DS18B20 (non-blocking), touch gestures |
 | `light.cpp` | Brightness points and night threshold: levels from the LDR value, kept in flash |
+| `settings.cpp` | Further settings from the web interface, kept in flash (Preferences namespace `set`): display-on time after motion, welcome-back threshold (0 = off), pause length, temperature colour thresholds indoor/outdoor, fade times, colours of night light, text, cold/warm and the weather halo. Defaults (`DEF_*`) in `config.h`; stored as arrays to which new entries are only appended. The web section „Feste Werte“ shows the fixed `config.h` values (warnings, intervals, current limit, time zone, hotspot, touch timings) read-only |
 | `net.cpp` | Wi-Fi with setup hotspot, time zone and NTP |
 | `place.cpp` | Location and regional key in flash |
 | `fetch.cpp` | Background task for web requests, HTTPS and JSON |

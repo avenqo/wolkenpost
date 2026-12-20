@@ -27,9 +27,10 @@ const uint16_t MAX_MA    = 3000;  // 5 V supply budget for matrix + halo
 const uint8_t  MA_PER_CH = 9;     // measured on the built cloud with "max" in the hardware test (Dec 2026: 8.7); datasheet worst case 20
 
 // ---------- presence and touch ----------
-const uint32_t DISPLAY_TIMEOUT_MS = 10UL * 60 * 1000;   // dark 10 min after the last motion or touch
-const uint32_t WELCOME_AFTER_MS   = 16UL * 3600 * 1000; // "Willkommen zurück" after 16 h without motion
-const uint32_t PAUSE_MS           = 60UL * 60 * 1000;   // hold 3 s: everything off for 1 h
+// Defaults; these three can be changed in the web interface (settings.cpp, flash namespace "set").
+const int16_t  DEF_DISPLAY_MIN    = 10;                 // dark 10 min after the last motion or touch
+const int16_t  DEF_WELCOME_H      = 16;                 // "Willkommen zurück" after 16 h without motion (0 = off)
+const int16_t  DEF_PAUSE_MIN      = 60;                 // hold 3 s: everything off for 1 h
 const uint16_t TAP_MAX_MS         = 600;                // longer touches are not taps
 const uint16_t DOUBLE_TAP_GAP_MS  = 350;                // second tap must start within this time
 const uint16_t HOLD_PAUSE_MS      = 3000;
@@ -49,9 +50,13 @@ const uint16_t LIGHT_P4_LDR = 3000;  const uint8_t LIGHT_P4_DISP = 160;  const u
 // Order: clock, date, weather now, weather today (min/max), indoor temperature, moon (only after sunset).
 const uint8_t  PAGE_SECS_DEFAULT[6] = { 8, 4, 4, 3, 4, 4 };
 const uint8_t  PAGE_SECS_MAX        = 60;
-const uint16_t FADE_MS         = 800;   // display fades in and out over this time
-const uint16_t PAGE_FADE_MS    = 600;   // page or message change: old content fades out, new fades in
-const uint16_t HALO_FADE_MS    = 1200;  // halo crossfades when another layer takes it over
+// Fade defaults (ms), changeable in the web interface
+const int16_t  DEF_FADE_MS      = 800;   // display fades in and out over this time
+const int16_t  DEF_PAGE_FADE_MS = 600;   // page or message change: old content fades out, new fades in
+const int16_t  DEF_HALO_FADE_MS = 1200;  // halo crossfades when another layer takes it over
+// Temperature colour defaults (°C): cold colour below, warm colour above
+const int16_t  DEF_IN_COLD = 18, DEF_IN_HOT = 24;    // indoor
+const int16_t  DEF_OUT_COLD = 0, DEF_OUT_HOT = 25;   // outdoor, current value
 
 // ---------- network and time ----------
 const char* const AP_NAME   = "Wolke-Setup";   // hotspot for the Wi-Fi setup
@@ -101,12 +106,17 @@ const RGB DEF_CLOCK = {255, 190, 120};   // warm white
 const RGB DEF_DATE  = {150, 190, 255};   // soft blue
 const RGB DEF_MOON  = {200, 200, 215};
 extern RGB C_CLOCK, C_DATE, C_MOON;      // defined in display.cpp
-const RGB C_TEXT    = {255, 220, 170};
-const RGB C_WARM    = {255, 150, 50};    // halo night light, welcome
+// Text, night light, temperature and weather halo colours: defaults, changeable in the web interface (settings.cpp)
+const RGB DEF_TEXT  = {255, 220, 170};
+const RGB DEF_WARM  = {255, 150, 50};    // halo night light, welcome
+const RGB DEF_COLD  = {120, 170, 255};   // temperatures below the cold threshold, daily minimum
+const RGB DEF_HOT   = {255, 140, 60};    // temperatures above the warm threshold, daily maximum
+const RGB DEF_H_SUN = {255, 150, 40}, DEF_H_CLEAR_NIGHT = {40, 50, 140};
+const RGB DEF_H_PARTLY = {230, 170, 100}, DEF_H_PARTLY_NIGHT = {70, 70, 130};
+const RGB DEF_H_CLOUDY = {120, 120, 135}, DEF_H_FOG = {120, 120, 130}, DEF_H_RAIN = {30, 80, 255};
+const RGB DEF_H_SNOW = {100, 120, 190}, DEF_H_THUNDER = {80, 30, 150};
 const RGB C_MOON_DK = {10, 10, 16};
 const RGB C_HINT    = {120, 120, 120};   // grey for status hints
-const RGB C_COLD    = {120, 170, 255};   // temperatures below 0 °C, daily minimum
-const RGB C_HOT     = {255, 140, 60};    // temperatures above 25 °C, daily maximum
 const RGB C_UPDATE  = {0, 90, 160};      // marker pixel bottom right on the clock page: an update is available
 const RGB C_UPDATE_TEXT = {120, 180, 255};   // "Update" while one installs
 // warning levels 1..4 (DWD yellow, orange, red, violet; MoWaS uses the same scale)
