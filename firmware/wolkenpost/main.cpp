@@ -24,6 +24,9 @@ static uint32_t lastFrame = 0, lastLog = 0;
 static uint16_t lastMa = 0;
 static bool     logOn = false;
 static Layer*   shown = nullptr;
+static bool     matrixOff = false;    // diagnostics: matrix stays dark ("matrix off")
+static bool     haloFixed = false;    // diagnostics: halo shows one steady colour ("halo <r> <g> <b>")
+static RGB      haloFix = {0, 0, 0};
 
 static void printHelp() {
   Serial.println(F(
@@ -46,6 +49,9 @@ static void printHelp() {
     "  cal               print the calibration | cal save | cal revert (load from flash) | cal reset (all 255)\n"
     "  update            show the update state and ask GitHub again now\n"
     "  update install    install the newer version from GitHub (same as the button in the web interface)\n"
+    "  matrix off|on     diagnostics: keep the matrix dark (halo keeps running)\n"
+    "  halo <r> <g> <b>  diagnostics: steady halo colour at full level, e.g. halo 0 0 255\n"
+    "  halo off          halo back to normal\n"
     "  wifi              open the setup hotspot now\n"
     "  wifireset         forget the saved Wi-Fi and restart\n"
     "  restart"));
@@ -145,6 +151,19 @@ static void handleSerial(uint32_t now) {
     else if (cmd == "cal reset") { calReset(); Serial.println("all gains 255, default colours (cal save to keep)"); }
     else if (cmd == "update") { otaPrint(); otaCheckNow(); }
     else if (cmd == "update install") Serial.println(otaInstallNow() ? "installing, see [ota] messages" : "nothing to install (run 'update' first) or busy");
+    else if (cmd == "matrix off" || cmd == "matrix on") {
+      matrixOff = cmd.endsWith("off");
+      Serial.printf("matrix %s\n", matrixOff ? "dark (diagnostics)" : "normal");
+    }
+    else if (cmd == "halo off") { haloFixed = false; Serial.println("halo normal"); }
+    else if (cmd.startsWith("halo ")) {
+      int r, g, b;
+      if (sscanf(cmd.c_str() + 5, "%d %d %d", &r, &g, &b) == 3) {
+        haloFix = { uint8_t(constrain(r, 0, 255)), uint8_t(constrain(g, 0, 255)), uint8_t(constrain(b, 0, 255)) };
+        haloFixed = true;
+        Serial.printf("halo steady %u %u %u (diagnostics, 'halo off' to end)\n", haloFix.r, haloFix.g, haloFix.b);
+      } else Serial.println("format: halo 0 0 255 | halo off");
+    }
     else if (cmd == "wifi") netOpenSetup();
     else if (cmd == "wifireset") netForget();
     else if (cmd == "restart") ESP.restart();
@@ -247,8 +266,11 @@ void loop() {
   }
   uint8_t hl = haloLevel() * fade;
   if (!pauseUntil && fade == 0 && layersAwayHalo(now)) hl = WARN_HALO_AWAY;   // nobody here: dim, steady warning colour
+  uint8_t dl = displayLevel() * fade;
+  if (matrixOff) dl = 0;
+  if (haloFixed) { fillHalo(haloFix); hl = 255; }
   if (otaTryLockLeds()) {                              // skip the frame while a download writes to flash
-    lastMa = show(displayLevel() * fade, hl);
+    lastMa = show(dl, hl);
     otaUnlockLeds();
   }
 
