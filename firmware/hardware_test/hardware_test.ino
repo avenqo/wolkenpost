@@ -174,7 +174,9 @@ void showAll() {
   uint16_t budget = maxLoad ? maxLoadMa : MAX_MA;
   while (b > 1 && estimateMa(b) > budget) b--;   // never exceed the supply budget
   matrix.setBrightness(b); halo.setBrightness(b);
-  matrix.show(); halo.show();
+  // one RMT channel for both strips: hold each data pin low after its frame, a floating pin sends noise
+  matrix.show(); pinMode(PIN_MATRIX, OUTPUT); digitalWrite(PIN_MATRIX, LOW);
+  halo.show();   pinMode(PIN_HALO, OUTPUT);   digitalWrite(PIN_HALO, LOW);
   shownBrightness = b;
 }
 

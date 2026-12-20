@@ -53,6 +53,16 @@ static void loadFromFlash() {
   }
 }
 
+// Adafruit NeoPixel on ESP32 core 3.x/4.x has only one RMT channel for all strips: each show() on the other
+// strip releases the previous pin, which then floats. Noise on a floating data line reaches the first
+// LED as random bits (the halo "flickered" from its first LED on). So drive the pin low right after
+// each frame; the next show() sets the RMT up again.
+static void sendStrip(Adafruit_NeoPixel& s, uint8_t pin) {
+  s.show();
+  pinMode(pin, OUTPUT);
+  digitalWrite(pin, LOW);
+}
+
 void displayBegin() {
   loadFromFlash();
   stripMatrix.begin();
@@ -260,7 +270,7 @@ uint16_t show(uint8_t dispLevel, uint8_t haloLevel) {
     }
     ledMa = ledMa * k / 255;
   }
-  stripMatrix.show();
-  stripHalo.show();
+  sendStrip(stripMatrix, PIN_MATRIX);
+  sendStrip(stripHalo, PIN_HALO);
   return ledMa + idle;
 }
