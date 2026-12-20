@@ -23,8 +23,8 @@ Open http://wolkenpost.local (or the IP from the info page), section "Farben und
 5. **Farben der Anzeige**: the clock, date and moon colours themselves can be changed here.
 6. **Einzelne Pixel**: a 32 × 8 grid as seen from the front. Tapping a cell marks that pixel (it blinks on the cloud;
    the preview turns on for it) and shows three sliders (R, G, B, 255 = unchanged) for it. Moving a slider applies the
-   gain at once; the pixel stops blinking and shows the set colour, so it can be compared with its neighbours while
-   sliding. "Pixel zurücksetzen" sets it back to 255 255 255. Cells that already have their own gains are drawn in
+   gain at once; the pixel stays marked but glows steadily in the set colour while sliding (it blinks again 3 s after the
+   last change), so it can be compared with its neighbours. Slider changes go out one request at a time. "Pixel zurücksetzen" sets it back to 255 255 255. Cells that already have their own gains are drawn in
    that colour. Below, a read-only field lists every adjusted pixel as `x <column> <row> <r> <g> <b>` lines, to copy
    as a backup (pasting them back goes through step 7).
 7. **Alle Werte als Befehle** (folded): the same `p` and `x` lines as in the hardware test for all gains. The field

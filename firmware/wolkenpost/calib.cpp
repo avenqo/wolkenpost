@@ -6,6 +6,7 @@ static uint8_t  mask = 0x0F;
 static uint8_t  level = 80;
 static uint32_t lastRequest = 0;
 static int8_t   markX = -1, markY = -1;
+static uint32_t markQuietUntil = 0;   // the marked pixel shows its colour (no blinking) until then
 
 static const char* const NAMES[] = { "off", "clock", "date", "moon", "white", "red", "green", "blue" };
 
@@ -54,7 +55,7 @@ bool calPreviewDraw(uint32_t now, uint8_t& lvl) {
   for (uint8_t x = 0; x < W; x++)
     if (mask & (1 << (x / 8)))
       for (uint8_t y = 0; y < H; y++) setPx(x, y, c);
-  if (markX >= 0 && (now / 400) % 2) setPx(markX, markY, C_BLACK);   // marked pixel blinks
+  if (markX >= 0 && (int32_t)(now - markQuietUntil) >= 0 && (now / 400) % 2) setPx(markX, markY, C_BLACK);   // marked pixel blinks
   lvl = level;
   return true;
 }
@@ -128,7 +129,7 @@ static bool applyLine(const char* line, String& err) {
     if (n == 2) { markX = v[0]; markY = v[1]; return true; }         // mark: blinks in the preview
     if (!gainsOk(v + 2)) { err = "Werte 0 bis 255"; return false; }
     calSetPixel(v[0], v[1], { uint8_t(v[2]), uint8_t(v[3]), uint8_t(v[4]) });
-    if (markX == v[0] && markY == v[1]) markX = markY = -1;           // set: stop blinking, as in the hardware test
+    if (markX == v[0] && markY == v[1]) markQuietUntil = millis() + CAL_MARK_QUIET_MS;   // set: steady while it is being adjusted, then it blinks again
     return true;
   }
   err = "unbekannter Befehl (p oder x)";

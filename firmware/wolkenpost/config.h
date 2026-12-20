@@ -91,6 +91,7 @@ const uint32_t OTA_RETRY_MS        = 30UL * 60 * 1000;      // after a failed ch
 const uint32_t OTA_CONFIRM_MS      = 10UL * 60 * 1000;      // a new image must get online within this time, else rollback
 
 const uint32_t CAL_PREVIEW_MS      = 5UL * 60 * 1000;       // calibration preview ends this long after the last request
+const uint32_t CAL_MARK_QUIET_MS   = 3000;                  // a marked pixel stops blinking this long after its gain was set
 
 // ---------- temperature ----------
 const uint32_t TEMP_INTERVAL_MS = 60000;

@@ -14,6 +14,7 @@
 #include <ESPmDNS.h>
 #include <ArduinoJson.h>
 #include <Preferences.h>
+#include <esp_system.h>
 
 static WebServer server(80);
 static bool running = false;
@@ -146,8 +147,8 @@ Werte unter 255 dunkeln einen Kanal ab; das dunkelste Modul ist der Maßstab.</p
 <div class="gains" id="gains"></div>
 <label>Einzelne Pixel</label>
 <p class="muted">Ein Feld antippen: das Pixel blinkt auf der Wolke (die Vorschau geht dafür an), damit man es findet. Mit
-den drei Reglern darunter seine Farbe einstellen; 255 heißt unverändert. Sobald man schiebt, hört es auf zu blinken und
-zeigt die eingestellte Farbe, so lässt es sich direkt mit den Nachbarn vergleichen. Farbige Felder sind schon angepasst,
+den drei Reglern darunter seine Farbe einstellen; 255 heißt unverändert. Beim Schieben leuchtet es ruhig in der
+eingestellten Farbe, so lässt es sich direkt mit den Nachbarn vergleichen; 3 Sekunden danach blinkt es wieder. Farbige Felder sind schon angepasst,
 in ihrer Farbe. Erst „Speichern“ unten macht es dauerhaft.</p>
 <div id="pxgrid"></div>
 <div id="pxedit" hidden><div class="gains" id="pxsl"></div>
@@ -193,15 +194,15 @@ const EN={
  'The preview shows a test colour on the selected modules instead of the normal display. It ends by itself 5 minutes after the last change. Modules count from left to right, seen from the front. Values below 255 dim a channel; the darkest module is the reference.',
 'Vorschau':'Preview','Module in der Vorschau':'Modules in the preview','Helligkeit der Vorschau:':'Preview brightness:','(im Betrieb gerade':'(in operation now',
 'Einzelne Pixel':'Single pixels',
-'Ein Feld antippen: das Pixel blinkt auf der Wolke (die Vorschau geht dafür an), damit man es findet. Mit den drei Reglern darunter seine Farbe einstellen; 255 heißt unverändert. Sobald man schiebt, hört es auf zu blinken und zeigt die eingestellte Farbe, so lässt es sich direkt mit den Nachbarn vergleichen. Farbige Felder sind schon angepasst, in ihrer Farbe. Erst „Speichern“ unten macht es dauerhaft.':
- 'Tap a cell: the pixel blinks on the cloud (the preview turns on for it), so you can find it. Set its colour with the three sliders below; 255 means unchanged. As soon as you move a slider it stops blinking and shows the set colour, so you can compare it with its neighbours right away. Coloured cells are already adjusted and shown in their colour. Only “Save” below keeps it.',
+'Ein Feld antippen: das Pixel blinkt auf der Wolke (die Vorschau geht dafür an), damit man es findet. Mit den drei Reglern darunter seine Farbe einstellen; 255 heißt unverändert. Beim Schieben leuchtet es ruhig in der eingestellten Farbe, so lässt es sich direkt mit den Nachbarn vergleichen; 3 Sekunden danach blinkt es wieder. Farbige Felder sind schon angepasst, in ihrer Farbe. Erst „Speichern“ unten macht es dauerhaft.':
+ 'Tap a cell: the pixel blinks on the cloud (the preview turns on for it), so you can find it. Set its colour with the three sliders below; 255 means unchanged. While you slide it glows steadily in the set colour, so you can compare it with its neighbours right away; 3 seconds later it blinks again. Coloured cells are already adjusted and shown in their colour. Only “Save” below keeps it.',
 'Pixel zurücksetzen':'Reset pixel','Alle angepassten Pixel (nur lesen, zum Kopieren als Sicherung)':'All adjusted pixels (read-only, copy it as a backup)','Pixel: Spalte {0}, Zeile {1}':'Pixel: column {0}, row {1}',
 'Pixel übernehmen':'Apply pixels','Nicht mehr blinken':'Stop blinking','Farben der Anzeige':'Display colours','Uhrzeit':'Clock','Datum':'Date',
 'Mond (Modul 2 und 3)':'Moon (modules 2 and 3)','Standardfarben':'Default colours',
 'Alle Werte als Befehle wie im Testprogramm (Sichern und Einfügen)':'All values as commands like in the test program (back up and paste)',
 'p 2 165 210 210 · p a b-10 · x 5 3 200 255 255 – eine Zeile pro Befehl. Das Feld zeigt die aktuellen Werte.':'p 2 165 210 210 · p a b-10 · x 5 3 200 255 255 – one command per line. The field shows the current values.',
 'Übernehmen':'Apply','Alles zurücksetzen':'Reset everything','Gerät':'Device','Neu starten':'Restart',
-'noch nie':'never','Keine Verbindung zur Wolke …':'No connection to the cloud …','WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min':'Wi-Fi {0} dBm · IP {1} · running for {2} h {3} min',
+'noch nie':'never','gestartet durch: {0}':'started by: {0}','Einschalten':'power on','Neustart':'restart','Absturz':'crash','Watchdog (hing fest)':'watchdog (it hung)','Spannungseinbruch':'power dip (brownout)','anderer Grund':'other reason','Keine Verbindung zur Wolke …':'No connection to the cloud …','WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min':'Wi-Fi {0} dBm · IP {1} · running for {2} h {3} min',
 'Innen {0} °C':'Indoor {0} °C','Wetter:':'Weather:','Warnungen:':'Warnings:','fehlt':'missing','kein Regionalschlüssel':'no regional key',
 'Neue Version {0} verfügbar':'New version {0} available','Neueste Version auf GitHub: {0} – aktuell':'Latest version on GitHub: {0} – up to date',
 'Noch keine Version auf GitHub gefunden':'No version found on GitHub yet','Geprüft: {0}':'Checked: {0}','kein Sensor':'no sensor',
@@ -269,7 +270,7 @@ async function post(url,body){const r=await fetch(url,{method:'POST',body});retu
 async function load(){
  let s;try{s=await (await fetch('/api/status')).json()}catch(e){$('info').textContent=T('Keine Verbindung zur Wolke …');document.body.classList.remove('wait');return}
  if(s.lang&&!langSet){langSet=true;applyLang(s.lang)}
- $('info').innerHTML=T('WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min',s.rssi,s.ip,Math.floor(s.uptime/3600),Math.floor(s.uptime%3600/60))+
+ $('info').innerHTML=T('WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min',s.rssi,s.ip,Math.floor(s.uptime/3600),Math.floor(s.uptime%3600/60))+(s.reset?' ('+T('gestartet durch: {0}',T(s.reset))+')':'')+
   (s.temp!==null?' · '+T('Innen {0} °C',s.temp.toFixed(1)):'')+`<br>${T('Wetter:')} ${s.weather?'<span class=ok>ok</span>':'<span class=bad>'+T('fehlt')+'</span>'} · ${T('Warnungen:')} ${s.ars?'<span class=ok>ok</span>':'<span class=bad>'+T('kein Regionalschlüssel')+'</span>'}`;
  $('fw').textContent=s.fw;const o=s.ota;
  $('latest').innerHTML=o.available?`<span class=new>${T('Neue Version {0} verfügbar',o.latest)}</span>`:
@@ -335,10 +336,13 @@ function drawPxSliders(){const e=$('pxsl');e.innerHTML='';$('pxedit').hidden=!px
  ['r','g','b'].forEach((ch,i)=>{const l=document.createElement('span');l.className=ch;l.textContent=ch.toUpperCase();l.style.textAlign='left';
   const r=document.createElement('input');r.type='range';r.min=0;r.max=255;r.value=v[i];const n=document.createElement('span');n.textContent=v[i];
   r.oninput=()=>{v[i]=+r.value;n.textContent=r.value;pxSet(x,y,v)};e.append(l,r,n)})}
-function pxSet(x,y,v){pxSetText(x,y,v);if(cal.mark&&cal.mark[0]==x&&cal.mark[1]==y)cal.mark=null;   // setting a gain ends the blinking
- const c=$('pxgrid').children[x>>3].children[y*8+(x&7)];c.style.background=v.join()=='255,255,255'?'':`rgb(${v[0]},${v[1]},${v[2]})`;c.className='sel';
+let pxBusy=false,pxNext=null;   // one slider request at a time, then the latest value: the cloud is never flooded
+function pxSend(){if(pxBusy||!pxNext)return;const t=pxNext;pxNext=null;pxBusy=true;
+ post('/api/cal/cmd',form({text:t})).then(r=>{calState(r.dirty);if(r.errors)$('cmderr').textContent=TE(r.errors)}).catch(()=>{}).finally(()=>{pxBusy=false;setTimeout(pxSend,60)})}
+function pxSet(x,y,v){pxSetText(x,y,v);   // the pixel stays marked; it shows its colour steadily while it is adjusted
+ const c=$('pxgrid').children[x>>3].children[y*8+(x&7)];c.style.background=v.join()=='255,255,255'?'':`rgb(${v[0]},${v[1]},${v[2]})`;
  const m=pxGains();$('pxcmds').value=Object.entries(m).filter(([k,w])=>w.join()!='255,255,255').sort((a,b)=>{const p=a[0].split(' ').map(Number),q=b[0].split(' ').map(Number);return p[1]-q[1]||p[0]-q[0]}).map(([k,w])=>'x '+k+' '+w.join(' ')).join('\n');
- later('px',()=>post('/api/cal/cmd',form({text:'x '+x+' '+y+' '+v.join(' ')})).then(r=>{calState(r.dirty);if(r.errors)$('cmderr').textContent=TE(r.errors)}))}
+ pxNext='x '+x+' '+y+' '+v.join(' ');pxSend()}
 async function pxPick(x,y){pxSel=[x,y];
  const r=await post('/api/cal/cmd',form({text:'x '+x+' '+y}));cal.mark=r.mark;if(r.view){cal.view=r.view;cal.mask=r.mask;drawViews();
   document.querySelectorAll('#mods input').forEach((c,p)=>c.checked=cal.mask>>p&1)}drawPixels()}
@@ -448,6 +452,14 @@ static void handleStatus() {
   doc["ip"] = netIp();
   doc["rssi"] = netRssi();
   doc["uptime"] = millis() / 1000;
+  switch (esp_reset_reason()) {                       // why the cloud last started: shows crashes and power dips
+    case ESP_RST_POWERON:  doc["reset"] = "Einschalten"; break;
+    case ESP_RST_SW:       doc["reset"] = "Neustart"; break;
+    case ESP_RST_PANIC:    doc["reset"] = "Absturz"; break;
+    case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: doc["reset"] = "Watchdog (hing fest)"; break;
+    case ESP_RST_BROWNOUT: doc["reset"] = "Spannungseinbruch"; break;
+    default:               doc["reset"] = "anderer Grund"; break;
+  }
   if (tempValid()) { doc["temp"] = tempC(); doc["tempRaw"] = serialized(String(tempRawC(), 2)); }
   else { doc["temp"] = nullptr; doc["tempRaw"] = nullptr; }
   doc["tempOffset"] = serialized(String(tempOffset(), 1));

@@ -6,6 +6,8 @@
 //   p 2 b-20 g+10       steps (without a number: 10)
 //   x 5 3 200 255 255   gain of the pixel at x 0..31, y 0..7
 //   x 5 3               mark that pixel: it blinks in the preview (as in the hardware test); "x" alone unmarks
+//                       setting the gain of the marked pixel keeps the mark; it shows its colour steadily for
+//                       CAL_MARK_QUIET_MS, then blinks again
 #pragma once
 #include "config.h"
 
