@@ -3,7 +3,7 @@
 #pragma once
 #include <Arduino.h>
 
-#define FW_VERSION "0.2.1"
+#define FW_VERSION "0.2.2"
 
 // ---------- pins (ESP32 DevKit, see hardware/wolke.kicad_sch) ----------
 const uint8_t PIN_MATRIX = 5;    // through 74AHCT125 gate A and R1
