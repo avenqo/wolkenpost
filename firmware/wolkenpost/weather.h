@@ -22,3 +22,5 @@ WeatherKind weatherKind(uint8_t code);
 void        weatherTest(uint8_t code, float temp);   // pretend this weather for 30 min (serial "wx test")
 void        weatherTestOff();
 void        weatherPrint();
+struct WeatherDiag { int code = 0; time_t lastTry = 0, lastOk = 0; };   // code: HTTP status, <0 client error, 0 none yet
+WeatherDiag weatherDiag();                   // last request, for the web status

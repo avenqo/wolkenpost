@@ -203,7 +203,8 @@ const EN={
 'p 2 165 210 210 · p a b-10 · x 5 3 200 255 255 – eine Zeile pro Befehl. Das Feld zeigt die aktuellen Werte.':'p 2 165 210 210 · p a b-10 · x 5 3 200 255 255 – one command per line. The field shows the current values.',
 'Übernehmen':'Apply','Alles zurücksetzen':'Reset everything','Gerät':'Device','Neu starten':'Restart',
 'noch nie':'never','gestartet durch: {0}':'started by: {0}','Einschalten':'power on','Neustart':'restart','Absturz':'crash','Watchdog (hing fest)':'watchdog (it hung)','Spannungseinbruch':'power dip (brownout)','anderer Grund':'other reason','Keine Verbindung zur Wolke …':'No connection to the cloud …','WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min':'Wi-Fi {0} dBm · IP {1} · running for {2} h {3} min',
-'Innen {0} °C':'Indoor {0} °C','Wetter:':'Weather:','Warnungen:':'Warnings:','fehlt':'missing','kein Regionalschlüssel':'no regional key',
+'Innen {0} °C':'Indoor {0} °C','Wetter:':'Weather:','kein Standort':'no location','kein Internet':'no internet','Uhrzeit fehlt':'no time yet','noch kein Abruf':'not fetched yet',
+'letzter Abruf {0}, Antwort {1}, zuletzt ok {2}':'last request {0}, answer {1}, last ok {2}','Warnungen:':'Warnings:','fehlt':'missing','kein Regionalschlüssel':'no regional key',
 'Neue Version {0} verfügbar':'New version {0} available','Neueste Version auf GitHub: {0} – aktuell':'Latest version on GitHub: {0} – up to date',
 'Noch keine Version auf GitHub gefunden':'No version found on GitHub yet','Geprüft: {0}':'Checked: {0}','kein Sensor':'no sensor',
 'Update jetzt installieren? Die Wolke startet danach neu.':'Install the update now? The cloud restarts afterwards.','Wolke neu starten?':'Restart the cloud?',
@@ -265,13 +266,15 @@ function applyLang(l){LANG=l=='de'?'de':'en';document.documentElement.lang=LANG;
  document.body.classList.remove('wait')}
 $('lang').onchange=async()=>{applyLang($('lang').value);await post('/api/lang',form({lang:LANG}));load();if(cal)drawCal();if(lt)drawLight();if(pg)drawPages(pg.secs);if(st)drawSet(false)};
 setTimeout(()=>document.body.classList.remove('wait'),2500);
+function wxWhy(s){if(!s.hasCoords)return T('kein Standort');if(!s.online)return T('kein Internet');if(!s.timeOk)return T('Uhrzeit fehlt');
+ if(!s.wxTry)return T('noch kein Abruf');return T('letzter Abruf {0}, Antwort {1}, zuletzt ok {2}',ago(s.wxTry),s.wxCode,ago(s.wxOk))}
 function ago(t){if(!t)return T('noch nie');const d=new Date(t*1000);return d.toLocaleString(LANG=='de'?'de-DE':'en-GB',{dateStyle:'short',timeStyle:'short'})}
 async function post(url,body){const r=await fetch(url,{method:'POST',body});return r.json().catch(()=>({}))}
 async function load(){
  let s;try{s=await (await fetch('/api/status')).json()}catch(e){$('info').textContent=T('Keine Verbindung zur Wolke …');document.body.classList.remove('wait');return}
  if(s.lang&&!langSet){langSet=true;applyLang(s.lang)}
  $('info').innerHTML=T('WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min',s.rssi,s.ip,Math.floor(s.uptime/3600),Math.floor(s.uptime%3600/60))+(s.reset?' ('+T('gestartet durch: {0}',T(s.reset))+')':'')+
-  (s.temp!==null?' · '+T('Innen {0} °C',s.temp.toFixed(1)):'')+`<br>${T('Wetter:')} ${s.weather?'<span class=ok>ok</span>':'<span class=bad>'+T('fehlt')+'</span>'} · ${T('Warnungen:')} ${s.ars?'<span class=ok>ok</span>':'<span class=bad>'+T('kein Regionalschlüssel')+'</span>'}`;
+  (s.temp!==null?' · '+T('Innen {0} °C',s.temp.toFixed(1)):'')+`<br>${T('Wetter:')} ${s.weather?'<span class=ok>ok</span>':'<span class=bad>'+T('fehlt')+'</span> ('+wxWhy(s)+')'} · ${T('Warnungen:')} ${s.ars?'<span class=ok>ok</span>':'<span class=bad>'+T('kein Regionalschlüssel')+'</span>'}`;
  $('fw').textContent=s.fw;const o=s.ota;
  $('latest').innerHTML=o.available?`<span class=new>${T('Neue Version {0} verfügbar',o.latest)}</span>`:
   (o.latest?T('Neueste Version auf GitHub: {0} – aktuell',o.latest):T('Noch keine Version auf GitHub gefunden'))+
@@ -469,6 +472,12 @@ static void handleStatus() {
   doc["ars"] = p.ars;
   Weather wx;
   doc["weather"] = weatherGet(wx);
+  WeatherDiag wd = weatherDiag();                      // why the weather is missing
+  doc["wxCode"] = wd.code;
+  doc["wxTry"] = (uint32_t)wd.lastTry;
+  doc["wxOk"] = (uint32_t)wd.lastOk;
+  doc["timeOk"] = timeValid();
+  doc["online"] = netOnline();
   OtaStatus o = otaStatus();
   JsonObject j = doc["ota"].to<JsonObject>();
   j["latest"] = o.latest;

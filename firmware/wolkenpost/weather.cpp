@@ -6,6 +6,7 @@
 static Weather     data;
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static uint32_t    testUntil = 0;
+static WeatherDiag diag;
 
 static int16_t minutesOf(const char* iso) {   // "2026-12-18T08:13" → 493
   if (!iso || strlen(iso) < 16) return -1;
@@ -23,6 +24,11 @@ bool weatherFetch() {
            p.lat, p.lon);
   JsonDocument doc;
   int code = httpGetJson(url, doc);
+  portENTER_CRITICAL(&mux);
+  diag.code = code;
+  diag.lastTry = time(nullptr);
+  if (code == 200) diag.lastOk = diag.lastTry;
+  portEXIT_CRITICAL(&mux);
   if (code != 200) {
     Serial.printf("[weather] request failed: %d\n", code);
     return false;
@@ -59,6 +65,13 @@ bool weatherFetch() {
                 w.temp, w.code, w.isDay ? "day" : "night", w.tMin, w.tMax,
                 w.sunrise / 60, w.sunrise % 60, w.sunset / 60, w.sunset % 60);
   return true;
+}
+
+WeatherDiag weatherDiag() {
+  portENTER_CRITICAL(&mux);
+  WeatherDiag d = diag;
+  portEXIT_CRITICAL(&mux);
+  return d;
 }
 
 bool weatherGet(Weather& w) {
