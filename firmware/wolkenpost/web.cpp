@@ -12,9 +12,11 @@
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <ArduinoJson.h>
+#include <Preferences.h>
 
 static WebServer server(80);
 static bool running = false;
+static char lang[3] = "en";            // web interface language, flash namespace "web" key "lang"; English by default
 
 // The page is plain HTML with a little script; it reads /api/status every 2 s.
 static const char PAGE[] PROGMEM = R"HTML(<!DOCTYPE html>
@@ -47,8 +49,11 @@ input[type=color]{width:3.5rem;height:2rem;border:0;background:none;padding:0}
 #pxgrid div.mk{border-color:#fff;outline:2px solid #3a6ff0}
 .pages{display:grid;grid-template-columns:1fr 5rem auto;gap:.35rem .6rem;align-items:center}.pages input{width:100%}
 textarea{width:100%;box-sizing:border-box;min-height:8rem;background:#0f131b;color:inherit;border:1px solid #3a4458;border-radius:.4rem;font-family:monospace;font-size:.9rem;padding:.5rem}
-</style></head><body>
-<h1>☁️ Wolkenpost</h1>
+body.wait{visibility:hidden}
+</style></head><body class="wait">
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>☁️ Wolkenpost</h1>
+<select id="lang" aria-label="Language / Sprache" style="font-size:1rem;padding:.3rem;border-radius:.4rem;background:#1b2230;color:inherit;border:1px solid #3a4458">
+<option value="en">English</option><option value="de">Deutsch</option></select></div>
 <section><h2>Status</h2><div id="info" class="muted">…</div></section>
 <section><h2>Firmware</h2>
 <div>Installiert: <b id="fw"></b></div>
@@ -132,33 +137,108 @@ löschen setzt das Pixel nicht zurück, dafür 255 255 255 eintragen. Erst „Sp
 </section>
 <section><h2>Gerät</h2><button id="restart" class="sec">Neu starten</button></section>
 <script>
-const $=id=>document.getElementById(id);let filled=false,tfilled=false;
-function ago(t){if(!t)return'noch nie';const d=new Date(t*1000);return d.toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}
+const $=id=>document.getElementById(id);let filled=false,tfilled=false,langSet=false;
+// ---------- language: the page is written in German; EN translates it (English is the default) ----------
+const EN={
+'Installiert:':'Installed:','Jetzt prüfen':'Check now','Update installieren':'Install update','Firmware-Datei hochladen':'Upload a firmware file',
+'Nur signierte Dateien der Wolkenpost werden angenommen.':'Only signed Wolkenpost files are accepted.','Hochladen und installieren':'Upload and install',
+'Standort':'Location','Koordinaten für das Wetter, Regionalschlüssel (ARS) für die Warnungen.':'Coordinates for the weather, regional key (ARS) for the warnings.',
+'Breite':'Latitude','Länge':'Longitude','Regionalschlüssel (12 Ziffern)':'Regional key (12 digits)','Speichern':'Save',
+'Seitenwechsel':'Page rotation',
+'Wie viele Sekunden jede Seite der normalen Anzeige stehen bleibt, bevor die nächste kommt. 0 schaltet eine Seite ab. Seiten ohne Daten (kein Wetter, kein Sensor, Mond tagsüber) werden übersprungen. Ein Tippen auf den Ring blättert sofort weiter.':
+ 'How many seconds each page of the normal display stays before the next one comes. 0 switches a page off. Pages without data (no weather, no sensor, moon in the daytime) are skipped. A tap on the ring turns the page at once.',
+'Standardwerte':'Defaults','Helligkeit':'Brightness',
+'Der Lichtsensor misst von 0 (dunkel) bis 4095 (sehr hell). Vier Stufen legen fest, wie hell Anzeige und Halo bei welchem Lichtwert leuchten (0 bis 255); zwischen zwei Stufen geht es gleitend über, unter der ersten und über der letzten bleibt es bei deren Werten. Änderungen wirken sofort, „Speichern“ macht sie dauerhaft.':
+ 'The light sensor reads from 0 (dark) to 4095 (very bright). Four steps set how bright the display and the halo are at which light value (0 to 255); between two steps the level changes smoothly, below the first and above the last it stays at their values. Changes apply at once, “Save” keeps them.',
+'Lichtsensor jetzt:':'Light sensor now:','Anzeige':'Display','Nachtlicht: der Halo leuchtet warm statt in den Wetterfarben':'Night light: the halo glows warm instead of in the weather colours',
+'unter Lichtwert':'below light value','Wetterfarben wieder über':'weather colours again above','Verwerfen':'Discard','Raumtemperatur':'Room temperature',
+'Zeigt der Sensor zu viel oder zu wenig, hier die Korrektur in Grad eintragen (zum Beispiel 1 oder -0,5). Sie wird zum Messwert addiert; die Anzeige rundet auf halbe Grad.':
+ 'If the sensor reads too high or too low, enter the correction in degrees here (for example 1 or -0.5). It is added to the reading; the display rounds to half degrees.',
+'Sensor misst':'Sensor reads','· angezeigt wird':'· shown','Korrektur in °C (−10 bis 10)':'Correction in °C (−10 to 10)',
+'Farben und Kalibrierung':'Colours and calibration',
+'Die Vorschau zeigt eine Testfarbe auf den gewählten Modulen statt der normalen Anzeige. Sie endet 5 Minuten nach der letzten Änderung von selbst. Module zählen von links nach rechts, von vorn gesehen. Werte unter 255 dunkeln einen Kanal ab; das dunkelste Modul ist der Maßstab.':
+ 'The preview shows a test colour on the selected modules instead of the normal display. It ends by itself 5 minutes after the last change. Modules count from left to right, seen from the front. Values below 255 dim a channel; the darkest module is the reference.',
+'Vorschau':'Preview','Module in der Vorschau':'Modules in the preview','Helligkeit der Vorschau:':'Preview brightness:','(im Betrieb gerade':'(in operation now',
+'Einzelne Pixel':'Single pixels',
+'Ein Feld antippen: das Pixel blinkt auf der Wolke (die Vorschau geht dafür an), und seine Zeile steht im Textfeld. Die Zeile lautet x Spalte Zeile R G B, gezählt ab 0 von links oben; 255 heißt unverändert. Werte ändern, dann „Pixel übernehmen“; danach blinkt es nicht mehr. Farbige Felder sind schon angepasst, in ihrer Farbe. Eine Zeile zu löschen setzt das Pixel nicht zurück, dafür 255 255 255 eintragen. Erst „Speichern“ unten macht es dauerhaft.':
+ 'Tap a cell: the pixel blinks on the cloud (the preview turns on for it), and its line appears in the text field. The line reads x column row R G B, counted from 0 at the top left; 255 means unchanged. Change the values, then “Apply pixels”; the pixel stops blinking. Coloured cells are already adjusted and shown in their colour. Deleting a line does not reset the pixel: enter 255 255 255 instead. Only “Save” below keeps it.',
+'Pixel übernehmen':'Apply pixels','Nicht mehr blinken':'Stop blinking','Farben der Anzeige':'Display colours','Uhrzeit':'Clock','Datum':'Date',
+'Mond (Modul 2 und 3)':'Moon (modules 2 and 3)','Standardfarben':'Default colours',
+'Alle Werte als Befehle wie im Testprogramm (Sichern und Einfügen)':'All values as commands like in the test program (back up and paste)',
+'p 2 165 210 210 · p a b-10 · x 5 3 200 255 255 – eine Zeile pro Befehl. Das Feld zeigt die aktuellen Werte.':'p 2 165 210 210 · p a b-10 · x 5 3 200 255 255 – one command per line. The field shows the current values.',
+'Übernehmen':'Apply','Alles zurücksetzen':'Reset everything','Gerät':'Device','Neu starten':'Restart',
+'noch nie':'never','Keine Verbindung zur Wolke …':'No connection to the cloud …','WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min':'Wi-Fi {0} dBm · IP {1} · running for {2} h {3} min',
+'Innen {0} °C':'Indoor {0} °C','Wetter:':'Weather:','Warnungen:':'Warnings:','fehlt':'missing','kein Regionalschlüssel':'no regional key',
+'Neue Version {0} verfügbar':'New version {0} available','Neueste Version auf GitHub: {0} – aktuell':'Latest version on GitHub: {0} – up to date',
+'Noch keine Version auf GitHub gefunden':'No version found on GitHub yet','Geprüft: {0}':'Checked: {0}','kein Sensor':'no sensor',
+'Update jetzt installieren? Die Wolke startet danach neu.':'Install the update now? The cloud restarts afterwards.','Wolke neu starten?':'Restart the cloud?',
+'Gespeichert':'Saved','Fehler':'Error','Aus':'Off','Mond':'Moon','Weiß':'White','Rot':'Red','Grün':'Green','Blau':'Blue',
+'Ungespeicherte Änderungen':'Unsaved changes','ohne Speichern gehen sie beim Neustart verloren.':'without saving they are lost at the next restart.','Gespeichert.':'Saved.',
+'Modul {0}':'Module {0}','x Spalte Zeile R G B':'x column row R G B','Speichern fehlgeschlagen':'Saving failed',
+'Alle ungespeicherten Änderungen verwerfen?':'Discard all unsaved changes?',
+'Alle Module und Pixel auf 255 und Standardfarben setzen? Erst „Speichern“ macht das dauerhaft.':'Set all modules and pixels to 255 and the default colours? Only “Save” makes it permanent.',
+'Stufe 1 – dunkel':'Step 1 – dark','Stufe 2':'Step 2','Stufe 3':'Step 3','Stufe 4 – hell':'Step 4 – bright','(Nachtlicht)':'(night light)','(Tag)':'(day)',
+'Lichtwert':'Light value','jetzt':'now','aktuellen Wert des Lichtsensors übernehmen':'take the current value of the light sensor',
+'Alle Helligkeitswerte auf die Standardwerte setzen? Erst „Speichern“ macht das dauerhaft.':'Set all brightness values to the defaults? Only “Save” makes it permanent.',
+'Standardwerte eingetragen – zum Übernehmen „Speichern“':'Defaults filled in – press “Save” to apply them',
+'Wetter jetzt':'Weather now','Wetter heute (tiefste und höchste)':'Weather today (low and high)','Mond (nur abends und nachts)':'Moon (evening and night only)',
+'Koordinaten ungültig (z. B. 52.520 und 13.405)':'Invalid coordinates (e.g. 52.520 and 13.405)','Regionalschlüssel: 5 bis 12 Ziffern':'Regional key: 5 to 12 digits',
+'Sekunden 0 bis 60, ganze Zahlen':'Seconds 0 to 60, whole numbers','Flash-Fehler':'Flash error','Lichtwerte 0 bis 4095':'Light values 0 to 4095',
+'Helligkeit 0 bis 255':'Brightness 0 to 255','Modul 1 bis 4':'Module 1 to 4','Farbe ungültig':'Invalid colour',
+'Kein Update verfügbar oder es läuft schon eines':'No update available, or one is already running','Korrektur -10 bis 10 °C':'Correction -10 to 10 °C',
+'Modul 1 bis 4 oder a':'Module 1 to 4 or a','Werte 0 bis 255':'Values 0 to 255','Schritte wie r-10, g+5, b-20':'Steps like r-10, g+5, b-20',
+'p <Modul> <r> <g> <b> oder p <Modul> b-10':'p <module> <r> <g> <b> or p <module> b-10','x <x> <y> <r> <g> <b> oder x <x> <y> zum Markieren':'x <x> <y> <r> <g> <b> or x <x> <y> to mark',
+'x 0 bis 31, y 0 bis 7':'x 0 to 31, y 0 to 7','unbekannter Befehl (p oder x)':'unknown command (p or x)',
+'Nacht-Schwelle muss unter der Tag-Schwelle liegen (0 bis 4095)':'The night threshold must be below the day threshold (0 to 4095)',
+'Die Lichtwerte müssen von Stufe zu Stufe steigen':'The light values must rise from step to step',
+'Keine Firmware-Datei im Release':'No firmware file in the release','Lade herunter …':'Downloading …','Download-Adresse ungültig':'Invalid download address',
+'Wartet auf den Download …':'Waiting for the download …','Es läuft schon ein Update':'An update is already running','Wird hochgeladen …':'Uploading …',
+'Hochladen abgebrochen':'Upload aborted','Dateigröße fehlt':'File size missing','Datei installiert, Neustart …':'File installed, restarting …'};
+const EN_RE=[[/^GitHub nicht erreichbar \((.*)\)$/,'GitHub not reachable ($1)'],[/^Download fehlgeschlagen \((.*)\)$/,'Download failed ($1)'],
+ [/^Update nicht möglich: (.*)$/,'Update not possible: $1'],[/^Download abgebrochen \((\d+) von (\d+) Bytes\)$/,'Download aborted ($1 of $2 bytes)'],
+ [/^Abgelehnt: (.*)$/,'Rejected: $1'],[/^Version (.*) installiert, Neustart …$/,'Version $1 installed, restarting …'],
+ [/^Schreiben fehlgeschlagen: (.*)$/,'Write failed: $1'],[/^Datei unvollständig \((\d+) von (\d+) Bytes\)$/,'File incomplete ($1 of $2 bytes)']];
+let LANG='en';
+function T(s,...a){if(s==null)return s;let k=String(s).replace(/\s+/g,' ').trim(),r=k;
+ if(LANG!='de'){if(EN[k]!==undefined)r=EN[k];else for(const[re,t]of EN_RE)if(re.test(k)){r=k.replace(re,t);break}}
+ return r.replace(/\{(\d)\}/g,(m,i)=>a[i])}
+function TE(e){return e?String(e).split('\n').map(l=>{const i=l.lastIndexOf(': ');return i<0?T(l):l.slice(0,i+2)+T(l.slice(i+2))}).join('\n'):e}   // server error lines "command: reason"
+const STATIC=[];   // text nodes and attributes of the page as written (German)
+(function(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(n.parentNode.nodeName)||!n.nodeValue.trim()?2:1});
+ for(let n;n=w.nextNode();)STATIC.push([n,null,n.nodeValue]);
+ document.querySelectorAll('[title],[placeholder]').forEach(e=>['title','placeholder'].forEach(a=>{if(e.hasAttribute(a))STATIC.push([e,a,e.getAttribute(a)])}))})();
+function applyLang(l){LANG=l=='de'?'de':'en';document.documentElement.lang=LANG;$('lang').value=LANG;
+ for(const[n,a,v]of STATIC){if(a)n.setAttribute(a,T(v));else n.nodeValue=v.trim()?v.replace(v.trim(),T(v)):v}
+ document.body.classList.remove('wait')}
+$('lang').onchange=async()=>{applyLang($('lang').value);await post('/api/lang',form({lang:LANG}));load();if(cal)drawCal();if(lt)drawLight();if(pg)drawPages(pg.secs)};
+setTimeout(()=>document.body.classList.remove('wait'),2500);
+function ago(t){if(!t)return T('noch nie');const d=new Date(t*1000);return d.toLocaleString(LANG=='de'?'de-DE':'en-GB',{dateStyle:'short',timeStyle:'short'})}
 async function post(url,body){const r=await fetch(url,{method:'POST',body});return r.json().catch(()=>({}))}
 async function load(){
- let s;try{s=await (await fetch('/api/status')).json()}catch(e){$('info').textContent='Keine Verbindung zur Wolke …';return}
- $('info').innerHTML=`WLAN ${s.rssi} dBm · IP ${s.ip} · läuft seit ${Math.floor(s.uptime/3600)} h ${Math.floor(s.uptime%3600/60)} min`+
-  (s.temp!==null?` · Innen ${s.temp.toFixed(1)} °C`:'')+`<br>Wetter: ${s.weather?'<span class=ok>ok</span>':'<span class=bad>fehlt</span>'} · Warnungen: ${s.ars?'<span class=ok>ok</span>':'<span class=bad>kein Regionalschlüssel</span>'}`;
+ let s;try{s=await (await fetch('/api/status')).json()}catch(e){$('info').textContent=T('Keine Verbindung zur Wolke …');document.body.classList.remove('wait');return}
+ if(s.lang&&!langSet){langSet=true;applyLang(s.lang)}
+ $('info').innerHTML=T('WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min',s.rssi,s.ip,Math.floor(s.uptime/3600),Math.floor(s.uptime%3600/60))+
+  (s.temp!==null?' · '+T('Innen {0} °C',s.temp.toFixed(1)):'')+`<br>${T('Wetter:')} ${s.weather?'<span class=ok>ok</span>':'<span class=bad>'+T('fehlt')+'</span>'} · ${T('Warnungen:')} ${s.ars?'<span class=ok>ok</span>':'<span class=bad>'+T('kein Regionalschlüssel')+'</span>'}`;
  $('fw').textContent=s.fw;const o=s.ota;
- $('latest').innerHTML=o.available?`<span class=new>Neue Version ${o.latest} verfügbar</span>`:
-  (o.latest?`Neueste Version auf GitHub: ${o.latest} – aktuell`:'Noch keine Version auf GitHub gefunden')+
-  `<br>Geprüft: ${ago(o.checked)}`+(o.error?` · <span class=bad>${o.error}</span>`:'');
+ $('latest').innerHTML=o.available?`<span class=new>${T('Neue Version {0} verfügbar',o.latest)}</span>`:
+  (o.latest?T('Neueste Version auf GitHub: {0} – aktuell',o.latest):T('Noch keine Version auf GitHub gefunden'))+
+  '<br>'+T('Geprüft: {0}',ago(o.checked))+(o.error?` · <span class=bad>${T(o.error)}</span>`:'');
  $('notes').textContent=o.available?o.notes:'';
  const busy=['checking','downloading','uploading','restarting'].includes(o.phase);
- $('msg').innerHTML=o.message?`<span class=${o.phase=='failed'?'bad':'ok'}>${o.message}</span>`:'';
+ $('msg').innerHTML=o.message?`<span class=${o.phase=='failed'?'bad':'ok'}>${T(o.message)}</span>`:'';
  $('prog').hidden=!['downloading','uploading','restarting'].includes(o.phase);$('prog').value=o.percent;
  $('install').hidden=!o.available;$('install').disabled=busy;$('check').disabled=busy;$('upload').disabled=busy;
  if(cal&&s.cal&&s.cal.view!=cal.view&&s.cal.view=='off'){cal.view='off';drawViews()}
  if(s.light)showLight(s.light);
- const fmt=v=>v===null?'kein Sensor':v.toFixed(1).replace('.',',')+' °C';$('traw').textContent=fmt(s.tempRaw);$('tcor').textContent=fmt(s.temp);
+ const fmt=v=>v===null?T('kein Sensor'):(LANG=='de'?v.toFixed(1).replace('.',','):v.toFixed(1))+' °C';$('traw').textContent=fmt(s.tempRaw);$('tcor').textContent=fmt(s.temp);
  if(!tfilled){tfilled=true;$('toff').value=s.tempOffset}
  if(!filled){filled=true;if(s.hasCoords){$('lat').value=s.lat;$('lon').value=s.lon}$('ars').value=s.ars}
 }
 $('check').onclick=()=>post('/api/check').then(load);
-$('install').onclick=()=>{if(confirm('Update jetzt installieren? Die Wolke startet danach neu.'))post('/api/install').then(load)};
-$('restart').onclick=()=>{if(confirm('Wolke neu starten?'))post('/api/restart')};
+$('install').onclick=()=>{if(confirm(T('Update jetzt installieren? Die Wolke startet danach neu.')))post('/api/install').then(load)};
+$('restart').onclick=()=>{if(confirm(T('Wolke neu starten?')))post('/api/restart')};
 $('save').onclick=async()=>{const f=new FormData();['lat','lon','ars'].forEach(k=>f.append(k,$(k).value.trim().replace(',','.')));
- const r=await post('/api/place',f);$('saved').textContent=r.ok?'Gespeichert':(r.error||'Fehler');$('saved').className=r.ok?'ok':'bad';filled=false;load()};
+ const r=await post('/api/place',f);$('saved').textContent=r.ok?T('Gespeichert'):T(r.error||'Fehler');$('saved').className=r.ok?'ok':'bad';filled=false;load()};
 $('upload').onclick=()=>{const file=$('file').files[0];if(!file)return;
  const f=new FormData();f.append('firmware',file);const x=new XMLHttpRequest();x.open('POST','/api/upload?size='+file.size);
  $('prog').hidden=false;x.upload.onprogress=e=>{$('prog').value=e.loaded*100/e.total};x.onloadend=load;x.send(f)};
@@ -167,9 +247,10 @@ const VIEWS=[['off','Aus'],['clock','Uhrzeit'],['date','Datum'],['moon','Mond'],
 let cal=null;const timers={};
 function later(key,fn,ms=120){timers[key+'f']=fn;if(timers[key])return;timers[key]=setTimeout(()=>{timers[key]=null;timers[key+'f']()},ms)}   // at most one request per 120 ms, always the latest value
 function form(o){const f=new FormData();for(const k in o)f.append(k,o[k]);return f}
-function calState(dirty){$('calstate').innerHTML=dirty?'<span class=new>Ungespeicherte Änderungen</span> – ohne Speichern gehen sie beim Neustart verloren.':'Gespeichert.'}
+function unsaved(d){return d?'<span class=new>'+T('Ungespeicherte Änderungen')+'</span> – '+T('ohne Speichern gehen sie beim Neustart verloren.'):T('Gespeichert.')}
+function calState(dirty){$('calstate').innerHTML=unsaved(dirty)}
 function sendPreview(){post('/api/cal/preview',form({view:cal.view,mask:cal.mask,level:cal.level})).then(r=>calState(r.dirty))}
-function drawViews(){$('views').innerHTML='';VIEWS.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=cal.view==k?'on':'';
+function drawViews(){$('views').innerHTML='';VIEWS.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=T(t);b.className=cal.view==k?'on':'';
  b.onclick=()=>{cal.view=k;drawViews();sendPreview()};$('views').append(b)})}
 function drawCal(){
  drawViews();
@@ -177,7 +258,7 @@ function drawCal(){
   c.onchange=()=>{cal.mask=c.checked?cal.mask|1<<p:cal.mask&~(1<<p);if(cal.view=='off')cal.view='white',drawViews();sendPreview()};l.append(c,' '+(p+1));$('mods').append(l)}
  $('lvl').value=cal.level;$('lvlv').textContent=cal.level;
  const g=$('gains');g.innerHTML='';
- cal.panels.forEach((v,p)=>{const h=document.createElement('b');h.textContent='Modul '+(p+1);g.append(h);
+ cal.panels.forEach((v,p)=>{const h=document.createElement('b');h.textContent=T('Modul {0}',p+1);g.append(h);
   ['r','g','b'].forEach((ch,i)=>{const l=document.createElement('span');l.className=ch;l.textContent=ch.toUpperCase();l.style.textAlign='left';
    const r=document.createElement('input');r.type='range';r.min=0;r.max=255;r.value=v[i];const n=document.createElement('span');n.textContent=v[i];
    r.oninput=()=>{v[i]=+r.value;n.textContent=r.value;later('p'+p,()=>post('/api/cal/panel',form({place:p+1,r:v[0],g:v[1],b:v[2]})).then(x=>{calState(x.dirty);$('cmds').value=x.text||$('cmds').value}))};
@@ -205,51 +286,51 @@ for(let i=0;i<3;i++)$('col'+i).oninput=()=>{const v=$('col'+i).value;cal.colours
 $('coldef').onclick=async()=>{for(let i=0;i<3;i++)await post('/api/cal/colour',form({which:i,hex:cal.defaults[i]}));loadCal()};
 $('pxgo').onclick=async()=>{const lines=$('pxcmds').value.split('\n').filter(l=>/^\s*x\s+\d+\s+\d+\s+\d+\s+\d+\s+\d+\s*$/.test(l)||!l.trim());
  const bad=$('pxcmds').value.split('\n').filter(l=>l.trim()&&!lines.includes(l));
- if(bad.length){$('pxerr').textContent=bad.map(l=>l+': x Spalte Zeile R G B').join('\n');return}
- const r=await post('/api/cal/cmd',form({text:$('pxcmds').value}));if(r.errors){$('pxerr').textContent=r.errors;return}
+ if(bad.length){$('pxerr').textContent=bad.map(l=>l+': '+T('x Spalte Zeile R G B')).join('\n');return}
+ const r=await post('/api/cal/cmd',form({text:$('pxcmds').value}));if(r.errors){$('pxerr').textContent=TE(r.errors);return}
  $('pxerr').textContent='';await loadCal()};
 $('pxunmark').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:'x'}));cal.mark=r.mark;drawPixels(false)};
-$('cmdgo').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:$('cmds').value}));$('cmderr').textContent=r.errors||'';await loadCal();if(r.errors)$('cmderr').textContent=r.errors};
-$('calsave').onclick=async()=>{const r=await post('/api/cal/save');if(!r.ok)$('calstate').innerHTML='<span class=bad>Speichern fehlgeschlagen</span>';else calState(false)};
-$('calrevert').onclick=async()=>{if(confirm('Alle ungespeicherten Änderungen verwerfen?')){await post('/api/cal/revert');loadCal()}};
-$('calreset').onclick=async()=>{if(confirm('Alle Module und Pixel auf 255 und Standardfarben setzen? Erst „Speichern“ macht das dauerhaft.')){await post('/api/cal/reset');loadCal()}};
+$('cmdgo').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:$('cmds').value}));$('cmderr').textContent=TE(r.errors)||'';await loadCal();if(r.errors)$('cmderr').textContent=TE(r.errors)};
+$('calsave').onclick=async()=>{const r=await post('/api/cal/save');if(!r.ok)$('calstate').innerHTML='<span class=bad>'+T('Speichern fehlgeschlagen')+'</span>';else calState(false)};
+$('calrevert').onclick=async()=>{if(confirm(T('Alle ungespeicherten Änderungen verwerfen?'))){await post('/api/cal/revert');loadCal()}};
+$('calreset').onclick=async()=>{if(confirm(T('Alle Module und Pixel auf 255 und Standardfarben setzen? Erst „Speichern“ macht das dauerhaft.'))){await post('/api/cal/reset');loadCal()}};
 // ---------- brightness ----------
 const STAGES=['Stufe 1 – dunkel','Stufe 2','Stufe 3','Stufe 4 – hell'];
 let lt=null,ldrNow=0;
-function ltState(dirty){$('lstate').innerHTML=dirty?'<span class=new>Ungespeicherte Änderungen</span> – ohne Speichern gehen sie beim Neustart verloren.':'Gespeichert.'}
-function showLight(l){ldrNow=l.ldr;$('ldrv').textContent=l.ldr;$('ldrbar').value=l.ldr;$('ldrmode').textContent=l.night?'(Nachtlicht)':'(Tag)';
+function ltState(dirty){$('lstate').innerHTML=unsaved(dirty)}
+function showLight(l){ldrNow=l.ldr;$('ldrv').textContent=l.ldr;$('ldrbar').value=l.ldr;$('ldrmode').textContent=T(l.night?'(Nachtlicht)':'(Tag)');
  $('dlv').textContent=l.disp;$('hlv').textContent=l.halo;$('lvlnow').textContent=l.disp;markStage();if(lt&&l.dirty!=lt.dirty){lt.dirty=l.dirty;ltState(l.dirty)}}
 function markStage(){if(!lt)return;const p=lt.pts,n=p.length;let a=0,b=0;   // highlight the stage(s) the sensor value is in now
  if(ldrNow>p[n-1][0])a=b=n-1;else for(let i=1;i<n;i++)if(ldrNow>p[i-1][0]&&ldrNow<=p[i][0]){a=i-1;b=i;break}
  document.querySelectorAll('#pts b').forEach((h,i)=>h.className=i==a||i==b?'new':'')}
 function ltSend(){later('lt',async()=>{const o={nb:lt.nb,da:lt.da};lt.pts.forEach((p,i)=>{o['l'+i]=p[0];o['d'+i]=p[1];o['h'+i]=p[2]});
- const r=await post('/api/light',form(o));$('lerr').textContent=r.ok?'':(r.error||'Fehler');if(r.ok){lt.dirty=r.dirty;ltState(r.dirty)}})}
+ const r=await post('/api/light',form(o));$('lerr').textContent=r.ok?'':T(r.error||'Fehler');if(r.ok){lt.dirty=r.dirty;ltState(r.dirty)}})}
 function num(el,get,set){el.value=get();el.onchange=()=>{set(Math.max(0,Math.min(4095,Math.round(+el.value||0))));el.value=get();ltSend()}}
 function drawLight(){
  const g=$('pts');g.innerHTML='';
- lt.pts.forEach((p,i)=>{const h=document.createElement('b');h.textContent=STAGES[i];g.append(h);
-  const l=document.createElement('span');l.textContent='Lichtwert';const d=document.createElement('div');d.className='ldr';d.style.gridColumn='2/4';
+ lt.pts.forEach((p,i)=>{const h=document.createElement('b');h.textContent=T(STAGES[i]);g.append(h);
+  const l=document.createElement('span');l.textContent=T('Lichtwert');const d=document.createElement('div');d.className='ldr';d.style.gridColumn='2/4';
   const n=document.createElement('input');n.type='number';n.min=0;n.max=4095;num(n,()=>p[0],v=>{p[0]=v;markStage()});
-  const b=document.createElement('button');b.className='sec';b.textContent='jetzt';b.title='aktuellen Wert des Lichtsensors übernehmen';
+  const b=document.createElement('button');b.className='sec';b.textContent=T('jetzt');b.title=T('aktuellen Wert des Lichtsensors übernehmen');
   b.onclick=()=>{p[0]=ldrNow;n.value=ldrNow;markStage();ltSend()};d.append(n,b);g.append(l,d);
-  [['Anzeige',1],['Halo',2]].forEach(([t,k])=>{const s=document.createElement('span');s.textContent=t;
+  [['Anzeige',1],['Halo',2]].forEach(([t,k])=>{const s=document.createElement('span');s.textContent=T(t);
    const r=document.createElement('input');r.type='range';r.min=0;r.max=255;r.value=p[k];const v=document.createElement('span');v.className='v';v.textContent=p[k];
    r.oninput=()=>{p[k]=+r.value;v.textContent=r.value;ltSend()};g.append(s,r,v)})});
  num($('nb'),()=>lt.nb,v=>lt.nb=v);num($('da'),()=>lt.da,v=>lt.da=v);ltState(lt.dirty);$('lerr').textContent='';markStage()}
 async function loadLight(){try{lt=await (await fetch('/api/light')).json();drawLight()}catch(e){}}
-$('lsave').onclick=async()=>{const r=await post('/api/light/save');if(!r.ok)$('lstate').innerHTML='<span class=bad>Speichern fehlgeschlagen</span>';else{lt.dirty=false;ltState(false)}};
+$('lsave').onclick=async()=>{const r=await post('/api/light/save');if(!r.ok)$('lstate').innerHTML='<span class=bad>'+T('Speichern fehlgeschlagen')+'</span>';else{lt.dirty=false;ltState(false)}};
 $('lrevert').onclick=async()=>{await post('/api/light/revert');loadLight()};
-$('ldef').onclick=async()=>{if(confirm('Alle Helligkeitswerte auf die Standardwerte setzen? Erst „Speichern“ macht das dauerhaft.')){await post('/api/light/defaults');loadLight()}};
+$('ldef').onclick=async()=>{if(confirm(T('Alle Helligkeitswerte auf die Standardwerte setzen? Erst „Speichern“ macht das dauerhaft.'))){await post('/api/light/defaults');loadLight()}};
 $('tsave').onclick=async()=>{const r=await post('/api/temp',form({offset:$('toff').value.trim().replace(',','.')}));
- $('tsaved').textContent=r.ok?'Gespeichert':(r.error||'Fehler');$('tsaved').className=r.ok?'ok':'bad';tfilled=false;load()};
+ $('tsaved').textContent=r.ok?T('Gespeichert'):T(r.error||'Fehler');$('tsaved').className=r.ok?'ok':'bad';tfilled=false;load()};
 // ---------- seconds per page ----------
 let pg=null;
 async function loadPages(){try{pg=await (await fetch('/api/pages')).json();drawPages(pg.secs)}catch(e){}}
-function drawPages(v){const g=$('pages');g.innerHTML='';pg.names.forEach((n,i)=>{const l=document.createElement('label');l.textContent=n;l.htmlFor='ps'+i;l.style.margin=0;
+function drawPages(v){const g=$('pages');g.innerHTML='';pg.names.forEach((n,i)=>{const l=document.createElement('label');l.textContent=T(n);l.htmlFor='ps'+i;l.style.margin=0;
  const e=document.createElement('input');e.type='number';e.min=0;e.max=pg.max;e.id='ps'+i;e.value=v[i];const u=document.createElement('span');u.className='muted';u.textContent='s';g.append(l,e,u)})}
 $('psave').onclick=async()=>{const o={};pg.names.forEach((n,i)=>o['s'+i]=$('ps'+i).value.trim());const r=await post('/api/pages',form(o));
- $('psaved').textContent=r.ok?'Gespeichert':(r.error||'Fehler');$('psaved').className=r.ok?'ok':'bad';if(r.ok)loadPages()};
-$('pdef').onclick=()=>{drawPages(pg.defaults);$('psaved').textContent='Standardwerte eingetragen – zum Übernehmen „Speichern“';$('psaved').className='muted'};
+ $('psaved').textContent=r.ok?T('Gespeichert'):T(r.error||'Fehler');$('psaved').className=r.ok?'ok':'bad';if(r.ok)loadPages()};
+$('pdef').onclick=()=>{drawPages(pg.defaults);$('psaved').textContent=T('Standardwerte eingetragen – zum Übernehmen „Speichern“');$('psaved').className='muted'};
 loadPages();
 loadLight();
 loadCal();
@@ -284,6 +365,7 @@ static void sendResult(bool ok, const char* error = nullptr) {
 static void handleStatus() {
   JsonDocument doc;
   doc["fw"] = FW_VERSION;
+  doc["lang"] = lang;
   doc["ip"] = netIp();
   doc["rssi"] = netRssi();
   doc["uptime"] = millis() / 1000;
@@ -513,6 +595,12 @@ static void start() {
   static bool routes = false;
   if (!routes) {
   routes = true;
+  Preferences prefs;
+  if (prefs.begin("web", true)) {                    // fails when nothing was ever saved
+    String l = prefs.getString("lang", "en");
+    if (l == "de" || l == "en") strlcpy(lang, l.c_str(), sizeof lang);
+    prefs.end();
+  }
   server.on("/", HTTP_GET, [] { server.send_P(200, "text/html; charset=utf-8", PAGE); });
   server.on("/api/status", HTTP_GET, handleStatus);
   server.on("/api/place", HTTP_POST, handlePlace);
@@ -529,6 +617,15 @@ static void start() {
     float c = strtof(s.c_str(), &end);
     if (!s.length() || *end || fabsf(c) > TEMP_OFFSET_MAX) return sendResult(false, "Korrektur -10 bis 10 °C");
     bool ok = tempSetOffset(c);
+    sendResult(ok, ok ? nullptr : "Flash-Fehler");
+  });
+  server.on("/api/lang", HTTP_POST, [] {
+    String l = server.arg("lang");
+    if (l != "de" && l != "en") return sendResult(false, "de oder en");
+    strlcpy(lang, l.c_str(), sizeof lang);
+    Preferences prefs;
+    bool ok = prefs.begin("web", false) && prefs.putString("lang", lang) > 0;
+    prefs.end();
     sendResult(ok, ok ? nullptr : "Flash-Fehler");
   });
   server.on("/api/pages", HTTP_GET, handlePagesGet);

@@ -157,6 +157,9 @@ sind wie die Wolke.
 **Adresse vergessen?** Den blauen Ring 10 Sekunden festhalten, dann läuft sie über die Anzeige („IP …“).
 Oder die Wolke kurz ausstecken und wieder einstecken: Sobald sie im WLAN ist, läuft die Adresse zweimal durch.
 
+Oben rechts lässt sich die Sprache der Seite umstellen (Deutsch oder Englisch). Die Wahl bleibt in der Wolke
+gespeichert und gilt für jedes Gerät, mit dem man die Seite öffnet.
+
 Auf der Seite gibt es:
 
 - **Status** – ob die Wolke verbunden ist und seit wann sie läuft.
