@@ -1,5 +1,6 @@
 #include "sensors.h"
 #include "light.h"
+#include <Preferences.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
 
@@ -10,7 +11,8 @@ static float    ldrAvg = 0;
 static uint32_t ldrLast = 0;
 static bool     isNight = false;
 
-static float    temperature = NAN;
+static float    temperature = NAN;      // raw reading, without correction
+static float    tempOff = TEMP_OFFSET;
 static uint8_t  sensorCount = 0;
 static uint32_t tempRequested = 0, tempLast = 0;
 static bool     tempPending = false;
@@ -28,6 +30,12 @@ void sensorsBegin() {
   pinMode(PIN_TOUCH, INPUT);
   analogSetPinAttenuation(PIN_LDR, ADC_11db);
   lightBegin();
+  Preferences prefs;
+  if (prefs.begin("sens", true)) {                  // fails when nothing was ever saved
+    float o = prefs.getFloat("toff", TEMP_OFFSET);
+    if (fabsf(o) <= TEMP_OFFSET_MAX) tempOff = o;
+    prefs.end();
+  }
   ldrAvg = analogRead(PIN_LDR);
   isNight = ldrAvg < lightCfg().nightBelow;
 
@@ -38,7 +46,7 @@ void sensorsBegin() {
   ds.requestTemperatures();
   tempRequested = millis();
   tempPending = true;
-  Serial.printf("[sens] DS18B20 found: %u\n", sensorCount);
+  Serial.printf("[sens] DS18B20 found: %u, correction %+.1f °C\n", sensorCount, tempOff);
 }
 
 static void updateTemp(uint32_t now) {
@@ -47,7 +55,7 @@ static void updateTemp(uint32_t now) {
     tempPending = false;
     tempLast = now;
     if (t > -55 && t < 125 && t != 85.0f) {        // 85 °C = power-on value, -127 = no sensor
-      temperature = roundf((t + TEMP_OFFSET) * 2) / 2;
+      temperature = t;
     } else {
       temperature = NAN;
       sensorCount = ds.getDeviceCount();          // sensor lost or added
@@ -99,7 +107,21 @@ bool     motion()          { return digitalRead(PIN_PIR); }
 uint16_t ldr()             { return (uint16_t)ldrAvg; }
 bool     night()           { return isNight; }
 bool     tempValid()       { return !isnan(temperature); }
-float    tempC()           { return temperature; }
+float    tempC()           { return roundf((temperature + tempOff) * 2) / 2; }
+float    tempRawC()        { return temperature; }
+float    tempOffset()      { return tempOff; }
+
+bool tempSetOffset(float c) {
+  if (isnan(c) || fabsf(c) > TEMP_OFFSET_MAX) return false;
+  c = roundf(c * 10) / 10;
+  Preferences prefs;
+  if (!prefs.begin("sens", false)) return false;
+  bool ok = prefs.putFloat("toff", c) == sizeof(float);
+  prefs.end();
+  if (ok) tempOff = c;
+  Serial.printf("[sens] temperature correction %+.1f °C %s\n", c, ok ? "saved" : "NOT saved (flash error)");
+  return ok;
+}
 uint8_t  tempSensorCount() { return sensorCount; }
 
 uint8_t displayLevel() { uint8_t d, h; lightLevels(ldrAvg, d, h); return d; }

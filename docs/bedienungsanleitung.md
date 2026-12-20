@@ -168,6 +168,9 @@ Auf der Seite gibt es:
   der Raum gerade liegt, ist blau markiert. So geht es am einfachsten: das Zimmer so beleuchten, wie es oft ist (zum
   Beispiel abends nur mit einer Lampe), bei einer markierten Stufe **jetzt** antippen und die Regler schieben, bis es angenehm ist. Die Wolke ändert sich
   sofort. Am Ende **Speichern** tippen. **Standardwerte** stellt alles wieder zurück.
+- **Raumtemperatur** – zeigt, was der Sensor misst und was die Wolke anzeigt. Geht die Wolke im Vergleich zu einem
+  anderen Thermometer immer etwas falsch, die Abweichung als **Korrektur** eintragen (zum Beispiel 1 oder -0,5) und
+  **Speichern** tippen.
 - **Farben und Kalibrierung** – unter „Farben der Anzeige“ kann man die Farbe von Uhrzeit, Datum und Mond selbst
   aussuchen. Auf das Farbfeld tippen, Farbe wählen, dann **Speichern**. **Standardfarben** stellt alles wieder zurück.
   Die übrigen Regler sind schon passend eingestellt; bitte nicht daran drehen.

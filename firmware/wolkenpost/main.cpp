@@ -48,6 +48,7 @@ static void printHelp() {
     "  warn test <1..4> [text] | warn test off   pretend a warning for 30 min\n"
     "  p 2 165 210 210 | p a b-10 | x 5 3 200 255 255   calibration gains as in the hardware test (RAM)\n"
     "  cal               print the calibration | cal save | cal revert (load from flash) | cal reset (all 255)\n"
+    "  toff <c>          temperature correction in °C, e.g. toff 1.0 (kept in flash)\n"
     "  light             brightness points and night threshold (set in the web interface)\n"
     "  update            show the update state and ask GitHub again now\n"
     "  update install    install the newer version from GitHub (same as the button in the web interface)\n"
@@ -64,8 +65,8 @@ static void printStatus(uint32_t now) {
   char tbuf[24] = "unknown";
   if (localNow(t)) strftime(tbuf, sizeof tbuf, "%Y-%m-%d %H:%M:%S", &t);
   const char* ns = netOnline() ? "online" : netSetupActive() ? "setup hotspot" : "connecting";
-  char temp[12] = "--";
-  if (tempValid()) snprintf(temp, sizeof temp, "%.1f", tempC());
+  char temp[32] = "--";
+  if (tempValid()) snprintf(temp, sizeof temp, "%.1f (raw %.2f)", tempC(), tempRawC());
   Serial.printf("time %s | wifi %s", tbuf, ns);
   if (netOnline()) Serial.printf(" %s %d dBm", netIp().c_str(), netRssi());
   Serial.printf(" | LDR %u %s | level disp %u halo %u | temp %s °C (%u sensor) | %s, motion %d, idle %lus%s | layer %s | %u mA | heap %lu\n",
@@ -152,6 +153,9 @@ static void handleSerial(uint32_t now) {
     else if (cmd == "cal revert") { calRevert(); Serial.print(calExport()); }
     else if (cmd == "cal reset") { calReset(); Serial.println("all gains 255, default colours (cal save to keep)"); }
     else if (cmd == "light") lightPrint();
+    else if (cmd.startsWith("toff ")) {
+      if (!tempSetOffset(cmd.substring(5).toFloat())) Serial.println("format: toff 1.0 (-10 to 10 °C)");
+    }
     else if (cmd == "update") { otaPrint(); otaCheckNow(); }
     else if (cmd == "update install") Serial.println(otaInstallNow() ? "installing, see [ota] messages" : "nothing to install (run 'update' first) or busy");
     else if (cmd == "matrix off" || cmd == "matrix on") {

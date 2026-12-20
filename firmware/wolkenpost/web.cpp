@@ -77,6 +77,13 @@ Anzeige <b id="dlv"></b> · Halo <b id="hlv"></b></div>
 <button id="lsave">Speichern</button><button id="lrevert" class="sec">Verwerfen</button><button id="ldef" class="sec">Standardwerte</button>
 <div id="lstate" class="muted"></div><pre id="lerr" class="bad"></pre>
 </section>
+<section><h2>Raumtemperatur</h2>
+<p class="muted">Zeigt der Sensor zu viel oder zu wenig, hier die Korrektur in Grad eintragen (zum Beispiel 1 oder -0,5).
+Sie wird zum Messwert addiert; die Anzeige rundet auf halbe Grad.</p>
+<div class="now">Sensor misst <b id="traw">…</b> · angezeigt wird <b id="tcor">…</b></div>
+<label for="toff">Korrektur in °C (−10 bis 10)</label><input type="number" id="toff" step="0.1" min="-10" max="10" style="max-width:8rem">
+<button id="tsave">Speichern</button> <span id="tsaved" class="muted"></span>
+</section>
 <section><h2>Farben und Kalibrierung</h2>
 <p class="muted">Die Vorschau zeigt eine Testfarbe auf den gewählten Modulen statt der normalen Anzeige.
 Sie endet 5 Minuten nach der letzten Änderung von selbst. Module zählen von links nach rechts, von vorn gesehen.
@@ -104,7 +111,7 @@ Werte unter 255 dunkeln einen Kanal ab; das dunkelste Modul ist der Maßstab.</p
 </section>
 <section><h2>Gerät</h2><button id="restart" class="sec">Neu starten</button></section>
 <script>
-const $=id=>document.getElementById(id);let filled=false;
+const $=id=>document.getElementById(id);let filled=false,tfilled=false;
 function ago(t){if(!t)return'noch nie';const d=new Date(t*1000);return d.toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}
 async function post(url,body){const r=await fetch(url,{method:'POST',body});return r.json().catch(()=>({}))}
 async function load(){
@@ -122,6 +129,8 @@ async function load(){
  $('install').hidden=!o.available;$('install').disabled=busy;$('check').disabled=busy;$('upload').disabled=busy;
  if(cal&&s.cal&&s.cal.view!=cal.view&&s.cal.view=='off'){cal.view='off';drawViews()}
  if(s.light)showLight(s.light);
+ const fmt=v=>v===null?'kein Sensor':v.toFixed(1).replace('.',',')+' °C';$('traw').textContent=fmt(s.tempRaw);$('tcor').textContent=fmt(s.temp);
+ if(!tfilled){tfilled=true;$('toff').value=s.tempOffset}
  if(!filled){filled=true;if(s.hasCoords){$('lat').value=s.lat;$('lon').value=s.lon}$('ars').value=s.ars}
 }
 $('check').onclick=()=>post('/api/check').then(load);
@@ -191,6 +200,8 @@ async function loadLight(){try{lt=await (await fetch('/api/light')).json();drawL
 $('lsave').onclick=async()=>{const r=await post('/api/light/save');if(!r.ok)$('lstate').innerHTML='<span class=bad>Speichern fehlgeschlagen</span>';else{lt.dirty=false;ltState(false)}};
 $('lrevert').onclick=async()=>{await post('/api/light/revert');loadLight()};
 $('ldef').onclick=async()=>{if(confirm('Alle Helligkeitswerte auf die Standardwerte setzen? Erst „Speichern“ macht das dauerhaft.')){await post('/api/light/defaults');loadLight()}};
+$('tsave').onclick=async()=>{const r=await post('/api/temp',form({offset:$('toff').value.trim().replace(',','.')}));
+ $('tsaved').textContent=r.ok?'Gespeichert':(r.error||'Fehler');$('tsaved').className=r.ok?'ok':'bad';tfilled=false;load()};
 loadLight();
 loadCal();
 load();setInterval(load,2000);
@@ -227,7 +238,9 @@ static void handleStatus() {
   doc["ip"] = netIp();
   doc["rssi"] = netRssi();
   doc["uptime"] = millis() / 1000;
-  if (tempValid()) doc["temp"] = tempC(); else doc["temp"] = nullptr;
+  if (tempValid()) { doc["temp"] = tempC(); doc["tempRaw"] = serialized(String(tempRawC(), 2)); }
+  else { doc["temp"] = nullptr; doc["tempRaw"] = nullptr; }
+  doc["tempOffset"] = serialized(String(tempOffset(), 1));
   const Place& p = place();
   doc["hasCoords"] = p.hasCoords;
   if (p.hasCoords) { doc["lat"] = serialized(String(p.lat, 4)); doc["lon"] = serialized(String(p.lon, 4)); }
@@ -428,6 +441,15 @@ static void start() {
     sendResult(ok, ok ? nullptr : "Kein Update verfügbar oder es läuft schon eines");
   });
   server.on("/api/upload", HTTP_POST, handleUploadDone, handleUploadData);
+  server.on("/api/temp", HTTP_POST, [] {
+    String s = server.arg("offset");
+    s.trim();
+    char* end;
+    float c = strtof(s.c_str(), &end);
+    if (!s.length() || *end || fabsf(c) > TEMP_OFFSET_MAX) return sendResult(false, "Korrektur -10 bis 10 °C");
+    bool ok = tempSetOffset(c);
+    sendResult(ok, ok ? nullptr : "Flash-Fehler");
+  });
   server.on("/api/light", HTTP_GET, handleLightGet);
   server.on("/api/light", HTTP_POST, handleLightSet);
   server.on("/api/light/save", HTTP_POST, [] { bool ok = lightSave(); lightReply(ok, ok ? nullptr : "Flash-Fehler"); });

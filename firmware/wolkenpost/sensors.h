@@ -14,7 +14,10 @@ uint8_t  displayLevel();            // matrix level from the LDR and the brightn
 uint8_t  haloLevel();
 
 bool     tempValid();
-float    tempC();                   // rounded to 0.5 °C
+float    tempC();                   // corrected, rounded to 0.5 °C
+float    tempRawC();                // as the sensor reads it, without correction
+float    tempOffset();
+bool     tempSetOffset(float c);    // checks, applies and saves to flash (namespace "sens"); false if out of range or flash error
 uint8_t  tempSensorCount();
 
 TouchEvent takeTouchEvent();        // returns each gesture once

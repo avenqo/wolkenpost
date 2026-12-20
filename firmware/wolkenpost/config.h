@@ -85,7 +85,8 @@ const uint32_t CAL_PREVIEW_MS      = 5UL * 60 * 1000;       // calibration previ
 
 // ---------- temperature ----------
 const uint32_t TEMP_INTERVAL_MS = 60000;
-const float    TEMP_OFFSET      = 0.0f;   // add to the reading if the sensor reads high or low (tune)
+const float    TEMP_OFFSET      = 0.0f;   // default correction added to the reading; set in the web interface (flash namespace "sens")
+const float    TEMP_OFFSET_MAX  = 10.0f;  // the correction is limited to ±this
 
 // ---------- colours ----------
 struct RGB { uint8_t r, g, b; };
