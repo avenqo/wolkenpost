@@ -27,7 +27,7 @@ wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient 
 
 ## Conventions
 
-- Code, code comments, READMEs and docs are in English. Text shown on the display is German.
+- Code, code comments, READMEs and docs are in English. Text shown on the display is German or English (the language setting of the web interface); NINA warnings are always German.
 - Parts that are already printed (front and base) are not changed without asking first.
 - No personal data of the recipient in the repository (name, town, location keys). Those live only in the
   configuration JSON on the VPS.

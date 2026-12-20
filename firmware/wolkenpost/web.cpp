@@ -18,6 +18,24 @@ static WebServer server(80);
 static bool running = false;
 static char lang[3] = "en";            // web interface language, flash namespace "web" key "lang"; English by default
 
+// The language is read from flash on first use, so the display texts get it right after power-on too.
+static void loadLang() {
+  static bool loaded = false;
+  if (loaded) return;
+  loaded = true;
+  Preferences prefs;
+  if (prefs.begin("web", true)) {                    // fails when nothing was ever saved
+    String l = prefs.getString("lang", "en");
+    if (l == "de" || l == "en") strlcpy(lang, l.c_str(), sizeof lang);
+    prefs.end();
+  }
+}
+
+bool uiEnglish() {
+  loadLang();
+  return lang[0] == 'e';
+}
+
 // The page is plain HTML with a little script; it reads /api/status every 2 s.
 static const char PAGE[] PROGMEM = R"HTML(<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -595,12 +613,7 @@ static void start() {
   static bool routes = false;
   if (!routes) {
   routes = true;
-  Preferences prefs;
-  if (prefs.begin("web", true)) {                    // fails when nothing was ever saved
-    String l = prefs.getString("lang", "en");
-    if (l == "de" || l == "en") strlcpy(lang, l.c_str(), sizeof lang);
-    prefs.end();
-  }
+  loadLang();
   server.on("/", HTTP_GET, [] { server.send_P(200, "text/html; charset=utf-8", PAGE); });
   server.on("/api/status", HTTP_GET, handleStatus);
   server.on("/api/place", HTTP_POST, handlePlace);

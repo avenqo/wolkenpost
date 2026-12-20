@@ -7,6 +7,7 @@
 #include "warnings.h"
 #include "fetch.h"
 #include "ota.h"
+#include "web.h"
 #include <math.h>
 #include <Preferences.h>
 
@@ -45,7 +46,11 @@ bool pageSecsSet(const uint8_t* s) {
   return ok;
 }
 
-static const char* const WEEKDAYS[] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
+static const char* const WEEKDAYS_DE[] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
+static const char* const WEEKDAYS_EN[] = { "Su", "Mo", "Tu", "We", "Th", "Fr", "Sa" };
+
+// Display text in the language chosen in the web interface (German or English)
+static const char* tr(const char* de, const char* en) { return uiEnglish() ? en : de; }
 
 // =====================================================================================
 // 0 Info page – hold the touch spot for 10 s
@@ -59,13 +64,14 @@ public:
   void show() {
     char buf[160];
     if (netOnline())
-      snprintf(buf, sizeof buf, "WLAN %d dBm | IP %s, Web: wolkenpost.local | FW " FW_VERSION "%s%s | Ort %s | Warngebiet %s",
-               netRssi(), netIp().c_str(), otaAvailable() ? ", neu: " : "", otaAvailable() ? otaStatus().latest : "",
-               place().hasCoords ? "ok" : "fehlt", place().ars[0] ? "ok" : "fehlt");
+      snprintf(buf, sizeof buf, tr("WLAN %d dBm | IP %s, Web: wolkenpost.local | FW " FW_VERSION "%s%s | Ort %s | Warngebiet %s",
+                                   "Wi-Fi %d dBm | IP %s, web: wolkenpost.local | FW " FW_VERSION "%s%s | location %s | warning area %s"),
+               netRssi(), netIp().c_str(), otaAvailable() ? tr(", neu: ", ", new: ") : "", otaAvailable() ? otaStatus().latest : "",
+               place().hasCoords ? "ok" : tr("fehlt", "missing"), place().ars[0] ? "ok" : tr("fehlt", "missing"));
     else if (netSetupActive())
-      snprintf(buf, sizeof buf, "WLAN einrichten: Hotspot %s | FW " FW_VERSION, AP_NAME);
+      snprintf(buf, sizeof buf, tr("WLAN einrichten: Hotspot %s | FW " FW_VERSION, "Wi-Fi setup: hotspot %s | FW " FW_VERSION), AP_NAME);
     else
-      snprintf(buf, sizeof buf, "WLAN getrennt | FW " FW_VERSION);
+      snprintf(buf, sizeof buf, "%s", tr("WLAN getrennt | FW " FW_VERSION, "Wi-Fi disconnected | FW " FW_VERSION));
     sc.set(buf);
     on = true;
     passes = 1;
@@ -222,7 +228,7 @@ public:
     if (resumed) { phaseStart = now; textPhase = false; }    // e.g. online or awake only after 00:00: fireworks first
     if (!textPhase && now - phaseStart > 12000) {            // 12 s fireworks, then the greeting
       char buf[40];
-      snprintf(buf, sizeof buf, "Frohes neues Jahr %d!", t.tm_year + 1900);
+      snprintf(buf, sizeof buf, tr("Frohes neues Jahr %d!", "Happy New Year %d!"), t.tm_year + 1900);
       sc.set(buf);
       textPhase = true;
     }
@@ -261,7 +267,7 @@ class WelcomeLayer : public Layer {
   uint32_t start = 0;
 public:
   const char* name() const override { return "welcome"; }
-  void trigger() { sc.set("Willkommen zur\xC3\xBC" "ck!"); on = true; start = 0; }
+  void trigger() { sc.set(tr("Willkommen zur\xC3\xBC" "ck!", "Welcome back!")); on = true; start = 0; }
   bool active(uint32_t) override { return on; }
   void draw(uint32_t now) override {
     if (!start) start = now;
@@ -428,7 +434,7 @@ class BaseLayer : public Layer {
     pageStart = now;
     if (page == SETUP) {
       char buf[80];
-      snprintf(buf, sizeof buf, "WLAN einrichten: mit dem Handy ins WLAN \"%s\"", AP_NAME);
+      snprintf(buf, sizeof buf, tr("WLAN einrichten: mit dem Handy ins WLAN \"%s\"", "Wi-Fi setup: connect your phone to the Wi-Fi \"%s\""), AP_NAME);
       setupText.set(buf);
     }
   }
@@ -473,7 +479,7 @@ class BaseLayer : public Layer {
   void drawDate() {
     if (!localNow(t)) return;
     char buf[16];
-    snprintf(buf, sizeof buf, "%s %d.%d.", WEEKDAYS[t.tm_wday], t.tm_mday, t.tm_mon + 1);
+    snprintf(buf, sizeof buf, "%s %d.%d.", (uiEnglish() ? WEEKDAYS_EN : WEEKDAYS_DE)[t.tm_wday], t.tm_mday, t.tm_mon + 1);
     drawCentered(buf, C_DATE, SMALL);
   }
   void drawIndoor() {
@@ -481,7 +487,7 @@ class BaseLayer : public Layer {
     char buf[24];
     float v = tempC();
     int tenths = (int)lroundf(v * 10);
-    snprintf(buf, sizeof buf, "%s%d,%d\xC2\xB0", tenths < 0 ? "-" : "", abs(tenths) / 10, abs(tenths) % 10);
+    snprintf(buf, sizeof buf, "%s%d%c%d\xC2\xB0", tenths < 0 ? "-" : "", abs(tenths) / 10, uiEnglish() ? '.' : ',', abs(tenths) % 10);
     RGB c = v < 18 ? RGB{120, 170, 255} : v > 24 ? RGB{255, 140, 60} : C_TEXT;
     int16_t tw = textWidth(buf, BIG);
     bool icon = 5 + 2 + tw <= W;                     // house icon only if it fits

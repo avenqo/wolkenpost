@@ -157,8 +157,9 @@ sind wie die Wolke.
 **Adresse vergessen?** Den blauen Ring 10 Sekunden festhalten, dann läuft sie über die Anzeige („IP …“).
 Oder die Wolke kurz ausstecken und wieder einstecken: Sobald sie im WLAN ist, läuft die Adresse zweimal durch.
 
-Oben rechts lässt sich die Sprache der Seite umstellen (Deutsch oder Englisch). Die Wahl bleibt in der Wolke
-gespeichert und gilt für jedes Gerät, mit dem man die Seite öffnet.
+Oben rechts lässt sich die Sprache umstellen (Deutsch oder Englisch). Sie gilt für die Seite und für die Texte
+auf der Wolke selbst (Wochentage, „Willkommen zurück!“, WLAN-Hinweise). Warnmeldungen kommen immer auf Deutsch.
+Die Wahl bleibt in der Wolke gespeichert und gilt für jedes Gerät, mit dem man die Seite öffnet.
 
 Auf der Seite gibt es:
 

@@ -7,3 +7,4 @@
 
 void webUpdate(uint32_t now);   // starts, serves and stops the server; call every loop
 void webStop();                 // before the setup hotspot opens
+bool uiEnglish();               // language of the web interface and the display texts (NINA warnings stay German)
