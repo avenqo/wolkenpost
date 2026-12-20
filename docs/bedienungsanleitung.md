@@ -1,0 +1,210 @@
+# Wolkenpost – Bedienungsanleitung
+
+Die Wolkenpost ist eine leuchtende Wolke für die Wand. Sie zeigt die Uhrzeit, das Datum, das Wetter und die
+Temperatur im Raum. Bei Unwetter oder anderen amtlichen Warnungen meldet sie sich von selbst. Ein Lichtkranz rund um
+die Wolke, der **Halo**, zeigt mit seiner Farbe das Wetter an.
+
+Die Wolke braucht keine Pflege. Sie stellt sich selbst ein und holt sich Uhrzeit, Wetter und Warnungen aus dem Internet.
+
+---
+
+## 1. Aufhängen und einschalten
+
+1. Die Wolke an den zwei Schrauben in der Wand einhängen.
+2. Das Netzteil in die Steckdose stecken. Die Wolke hat keinen Schalter, sie startet sofort.
+3. Beim ersten Start muss die Wolke einmal mit dem WLAN verbunden werden (siehe Abschnitt 2).
+
+Bitte nur das mitgelieferte Netzteil verwenden. Ein Handy-Ladegerät ist zu schwach.
+
+---
+
+## 2. Mit dem WLAN verbinden (nur einmal nötig)
+
+Wenn die Wolke noch kein WLAN kennt, läuft über die Anzeige der Text
+**„WLAN einrichten: mit dem Handy ins WLAN "Wolke-Setup"“**.
+
+So geht es:
+
+1. Am Handy die WLAN-Einstellungen öffnen.
+2. Das WLAN **Wolke-Setup** auswählen. Ein Passwort ist nicht nötig.
+3. Nach ein paar Sekunden öffnet sich von selbst eine Seite „Wolkenpost“.
+   Falls nicht: im Browser die Adresse **192.168.4.1** eingeben.
+4. Auf **Configure WiFi** tippen.
+5. Das eigene WLAN aus der Liste wählen, das WLAN-Passwort eingeben und auf **Save** tippen.
+6. Fertig. Die Wolke verbindet sich, und das Handy wechselt wieder in das gewohnte WLAN.
+
+Kurz danach läuft einmal die **Adresse der Wolke** über die Anzeige, zum Beispiel „IP 192.168.178.42“.
+Diese Zahl am besten aufschreiben. Man braucht sie für die Einstellungsseite (Abschnitt 6).
+
+**Neuer Router oder neues WLAN-Passwort?** Kein Problem. Findet die Wolke ihr WLAN drei Minuten lang nicht, öffnet sie
+von selbst wieder das WLAN „Wolke-Setup“ für fünf Minuten. Dann einfach die Schritte oben wiederholen.
+Danach versucht sie es wieder mit dem alten WLAN, und das Spiel beginnt von vorn, bis es klappt.
+
+---
+
+## 3. Was die Wolke anzeigt
+
+Die Anzeige wechselt von selbst alle paar Sekunden:
+
+| Anzeige | Beispiel | Was es bedeutet |
+| --- | --- | --- |
+| Uhrzeit | 14:35 | Stellt sich selbst, auch Sommer- und Winterzeit |
+| Datum | Mo 21.12. | Wochentag und Datum |
+| Wetter | ☀ 3° | Ein kleines Bild für das Wetter draußen und die Temperatur, danach die tiefste und höchste Temperatur des Tages |
+| Raumtemperatur | 21,5° | Die Temperatur im Zimmer |
+| Mond | 🌓 | Nur abends und nachts: wie der Mond gerade aussieht |
+
+Farben bei Temperaturen: Draußen heißt **blau** unter 0 Grad und **orange** über 25 Grad. Bei der tiefsten und
+höchsten Temperatur des Tages ist die tiefste immer blau und die höchste immer orange. Im Zimmer heißt **blau** unter
+18 Grad und **orange** über 24 Grad.
+
+Steht statt der Uhrzeit **--:--** da, hat die Wolke noch keine Internetverbindung. Das gibt sich meist nach kurzer Zeit
+von selbst. Wenn nicht, siehe Abschnitt 8.
+
+### Wann die Anzeige leuchtet
+
+- Die Wolke merkt, wenn jemand im Raum ist. Dann geht die Anzeige sanft an.
+- Ist **10 Minuten** niemand da, geht sie sanft aus. Das spart Strom und stört nicht.
+- Es ist also normal, dass die Wolke dunkel ist, wenn niemand vorbeigeht.
+- Nachts leuchtet die Anzeige nur ganz schwach, und der Halo ist ein sanftes, warmes Nachtlicht.
+  Tagsüber passt sich die Helligkeit dem Raumlicht an.
+
+### Besondere Meldungen
+
+- **„Willkommen zurück!“** – erscheint, wenn man nach langer Abwesenheit (über 16 Stunden) wieder da ist.
+- **Silvester** – in der letzten Minute des Jahres zählt die Wolke die Sekunden herunter, um Mitternacht gibt es ein
+  Feuerwerk und „Frohes neues Jahr“.
+- **Vollmond** – bei Vollmond leuchtet der Halo silbern und „atmet“ langsam, solange das Mondbild zu sehen ist.
+
+---
+
+## 4. Der Halo – was die Farben bedeuten
+
+Der Halo ist der Lichtkranz rund um die Wolke.
+
+**Tagsüber zeigt er das Wetter draußen:**
+
+| Farbe | Wetter |
+| --- | --- |
+| Warmes Orange-Gelb | Sonne |
+| Sanftes Beige | Teils bewölkt |
+| Grau | Bewölkt |
+| Grau, langsam heller und dunkler | Nebel |
+| Blau, mit einer Welle, die rundherum läuft | Regen |
+| Hellblau mit weißem Funkeln | Schnee |
+| Violett mit weißen Blitzen | Gewitter |
+
+**Nachts** leuchtet der Halo als schwaches, warmes Nachtlicht.
+
+**Bei einer Warnung** hat der Halo Vorrang und leuchtet in der Farbe der Warnung (siehe Abschnitt 5).
+
+---
+
+## 5. Warnungen (Unwetter und Katastrophenschutz)
+
+Die Wolke bekommt die amtlichen Warnungen für die eigene Gegend – vom Deutschen Wetterdienst (zum Beispiel Sturm,
+Glätte, Gewitter) und vom Katastrophenschutz. Das sind dieselben Warnungen wie in der Warn-App NINA.
+
+Die Farbe zeigt, wie ernst es ist:
+
+| Farbe | Bedeutung | Was die Wolke tut |
+| --- | --- | --- |
+| Gelb | Hinweis | Nur ein kleines Dreieck oben rechts neben der Uhrzeit |
+| Orange | Warnung | Text läuft zweimal über die Anzeige, Halo leuchtet orange |
+| Rot | Ernste Warnung | Text läuft zweimal über die Anzeige, Halo leuchtet rot |
+| Violett | Extreme Gefahr | Text läuft zweimal über die Anzeige, Halo leuchtet violett |
+
+- Während der Text läuft, pulsiert der Halo.
+- Danach bleibt ein kleines farbiges Dreieck oben rechts neben der Uhrzeit, solange die Warnung gilt.
+- Auch wenn niemand im Raum ist, leuchtet der Halo dann schwach in der Warnfarbe. So sieht man beim Hereinkommen sofort,
+  dass etwas los ist.
+- **Einmal antippen** bestätigt die Warnung, der Text verschwindet.
+- **Zweimal schnell antippen** zeigt die Warnungen noch einmal an.
+
+Die Wolke ersetzt keine Sirene und kein Radio. Bei echter Gefahr bitte auf Radio, Fernsehen oder die Warn-App achten.
+
+---
+
+## 6. Bedienung mit dem Finger
+
+Vorn auf der Wolke ist ein **blauer Ring**. Das ist die Taste. Man muss nicht drücken, leichtes Berühren reicht.
+
+| Was man tut | Was passiert |
+| --- | --- |
+| **Einmal antippen** | Nächste Anzeige. Läuft gerade eine Meldung, wird sie bestätigt und verschwindet. |
+| **Zweimal schnell antippen** | Die letzte Meldung noch einmal zeigen. |
+| **3 Sekunden festhalten** | „Pause“: Anzeige und Halo gehen für **1 Stunde** aus. Einmal antippen beendet die Pause früher. |
+| **10 Sekunden festhalten** | Info-Anzeige: WLAN, Adresse (IP) der Wolke, Version. |
+
+Beim Festhalten wächst unten in der Anzeige ein Balken. Wird er **blau**, sind die 3 Sekunden für die Pause erreicht.
+Läuft er ganz durch, kommt die Info-Anzeige.
+
+Ist die Anzeige dunkel, weckt die erste Berührung sie nur auf. Erst die nächste Berührung schaltet weiter.
+
+---
+
+## 7. Die Einstellungsseite (für Neugierige, nicht nötig)
+
+Die Wolke hat eine eigene kleine Internetseite. Man öffnet sie mit Handy, Tablet oder Computer, die im **selben WLAN**
+sind wie die Wolke.
+
+1. Den Browser öffnen.
+2. Die Adresse eingeben: **http://wolkenpost.local**
+   Klappt das nicht, die Zahlenadresse nehmen, die nach dem Einschalten über die Anzeige lief, zum Beispiel
+   **http://192.168.178.42**.
+
+**Adresse vergessen?** Den blauen Ring 10 Sekunden festhalten, dann läuft sie über die Anzeige („IP …“).
+Oder die Wolke kurz ausstecken und wieder einstecken: Sobald sie im WLAN ist, läuft die Adresse zweimal durch.
+
+Auf der Seite gibt es:
+
+- **Status** – ob die Wolke verbunden ist und seit wann sie läuft.
+- **Firmware** – hier gibt es Updates (siehe unten).
+- **Standort** – ist schon eingerichtet. Bitte nur ändern, wenn man umzieht, und dafür am besten Bescheid geben.
+- **Farben und Kalibrierung** – unter „Farben der Anzeige“ kann man die Farbe von Uhrzeit, Datum und Mond selbst
+  aussuchen. Auf das Farbfeld tippen, Farbe wählen, dann **Speichern**. **Standardfarben** stellt alles wieder zurück.
+  Die übrigen Regler sind schon passend eingestellt; bitte nicht daran drehen.
+- **Neu starten** – startet die Wolke neu, falls einmal etwas hängt.
+
+### Updates
+
+Gibt es eine neue Version, steht auf der Einstellungsseite **„Neue Version … verfügbar“**, und auf der Uhrzeit-Anzeige
+leuchtet unten rechts ein einzelner **blauer Punkt**.
+
+So wird es installiert:
+
+1. Einstellungsseite öffnen.
+2. Auf **Update installieren** tippen.
+3. Warten. Auf der Wolke steht „Update“ und ein Balken füllt sich. Danach startet sie von selbst neu.
+
+Während des Updates bitte **nicht den Stecker ziehen**. Sollte doch etwas schiefgehen, kehrt die Wolke von selbst zur
+alten Version zurück.
+
+Die Wolke installiert nie etwas von allein. Ohne Tippen auf den Knopf bleibt alles, wie es ist.
+
+---
+
+## 8. Wenn etwas nicht klappt
+
+| Was man sieht | Was man tun kann |
+| --- | --- |
+| Die Wolke ist dunkel | Normal, wenn 10 Minuten niemand da war. Vor der Wolke bewegen oder den blauen Ring antippen. Vielleicht ist auch die Pause an (3 Sekunden gehalten): einmal antippen. |
+| Immer noch dunkel | Prüfen, ob das Netzteil in der Steckdose steckt. Einmal aus- und wieder einstecken. |
+| Statt der Uhrzeit steht **--:--** | Keine Internetverbindung. Läuft das WLAN zu Hause? Ein paar Minuten warten. Hilft das nicht, öffnet die Wolke nach 3 Minuten das WLAN „Wolke-Setup“, siehe Abschnitt 2. |
+| „WLAN einrichten …“ läuft durch | Die Wolke findet ihr WLAN nicht. Schritte aus Abschnitt 2 durchführen. |
+| Es wird kein Wetter angezeigt | Das Wetter kommt erst, wenn die Wolke eine Weile online ist. Ist das Wetter älter als 2 Stunden, blendet die Wolke es lieber aus, statt Falsches zu zeigen. |
+| Die Einstellungsseite geht nicht auf | Ist das Handy im selben WLAN wie die Wolke (nicht im Mobilfunk)? Statt „wolkenpost.local“ die Zahlenadresse versuchen (Abschnitt 7). |
+| Irgendetwas hängt | Stecker ziehen, 10 Sekunden warten, wieder einstecken. Dabei geht nichts verloren: WLAN, Standort und Farben bleiben gespeichert. |
+
+Hilft alles nichts: einfach beim Absender der Wolke melden. 😊
+
+---
+
+## Kurz zusammengefasst
+
+- Die Wolke läuft von allein und geht an, wenn jemand da ist.
+- **Antippen** = weiter oder Meldung bestätigen.
+- **3 Sekunden halten** = 1 Stunde Ruhe.
+- **10 Sekunden halten** = Info mit der Adresse der Wolke.
+- **Halo-Farbe** = Wetter. **Gelb, Orange, Rot, Violett** mit Dreieck = Warnung.
+- Einstellungen und Updates unter **http://wolkenpost.local**.

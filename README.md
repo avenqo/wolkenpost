@@ -13,7 +13,8 @@ Made by [luchlabs.de](https://luchlabs.de). Target for the first release: **24 D
 ![Front](docs/images/vorschau.png)
 
 More detail: firmware in [`firmware/README.md`](firmware/README.md), updates over the air in [`docs/ota.md`](docs/ota.md),
-wiring in [`docs/wiring.html`](docs/wiring.html).
+wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient (German) in
+[`docs/bedienungsanleitung.md`](docs/bedienungsanleitung.md).
 
 ## Status
 
@@ -73,7 +74,7 @@ hardware/    KiCad project (wolke.kicad_pro/.kicad_sch), PDF export wolke_schalt
 firmware/    wolkenpost: main firmware; hardware_test: checks every LED and sensor, sets layout and calibration;
              matrix_test: early test for one 8 × 8 module; tools/gen_font.py: builds font.h
 logo/        Wolkenpost logo as PNG (all rights reserved), gen_signatur.py, Nunito font (SIL OFL)
-docs/        ota.md (updates and releases), calibration.md (colour calibration how-to), wiring page and images
+docs/        ota.md (updates and releases), calibration.md (colour calibration how-to), bedienungsanleitung.md (user manual, German), wiring page and images
 ```
 
 Not in the repository (see `.gitignore`): `3d/exports/`, `3d/slicer/`, `3d/tests/` (first-layer and display-window test prints).
