@@ -273,8 +273,15 @@ void loop() {
       for (int16_t x = 0; x < n; x++) setPx(x, H - 1, c);
     }
   }
-  uint8_t hl = haloLevel() * fade;
+  // Halo: while the display is on it belongs to the layers (weather etc.); while it is off and dark the
+  // warm night light shows. In between both are mixed with the display fade, so there is no jump.
+  uint8_t hl = haloLevel();
   if (!pauseUntil && fade == 0 && layersAwayHalo(now)) hl = WARN_HALO_AWAY;   // nobody here: dim, steady warning colour
+  else if (prog < 0) {
+    RGB off = (!pauseUntil && night()) ? setCol(SC_NIGHT) : C_BLACK;         // night light only when off and dark
+    uint8_t f = fade * 255;
+    for (uint16_t i = 0; i < HALO_LEDS; i++) halo[i] = blend(off, halo[i], f);
+  }
   uint8_t dl = displayLevel() * fade;
   if (matrixOff) dl = 0;
   if (haloFixed) { fillHalo(haloFix); hl = 255; }

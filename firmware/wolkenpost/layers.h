@@ -3,7 +3,8 @@
 // Layers are kept in priority order. Each frame the first active layer draws the display;
 // a higher layer interrupts a lower one, and the interrupted layer keeps its state, so it
 // resumes where it stopped. The halo is asked separately in the same order: the first
-// active layer that wants the halo gets it, otherwise the ambient light (night light) shows.
+// active layer that wants the halo gets it, otherwise it stays dark. The night light is added in
+// main.cpp: it shows only while the display is off and it is dark.
 //
 // Priorities as in the feature concept (implemented: Info, Warning, New Year's Eve, Welcome back
 // and the base rotation; greetings, birthdays, countdowns, special days and news follow):

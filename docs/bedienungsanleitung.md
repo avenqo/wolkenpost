@@ -67,7 +67,8 @@ von selbst. Wenn nicht, siehe Abschnitt 8.
 - Ist **10 Minuten** niemand da, geht sie sanft aus. Das spart Strom und stört nicht.
 - Es ist also normal, dass die Wolke dunkel ist, wenn niemand vorbeigeht.
 - Die Helligkeit passt sich dem Raumlicht an: Je heller der Raum, desto heller leuchten Anzeige und Halo.
-  Im Dunkeln leuchtet die Anzeige nur ganz schwach, und der Halo ist ein sanftes, warmes Nachtlicht.
+  Im Dunkeln leuchtet die Anzeige nur ganz schwach. Der Halo zeigt dann weiter die Farbe des Wetters, nur ganz schwach.
+  Geht die Anzeige im Dunkeln aus, wird der Halo zu einem sanften, warmen Nachtlicht.
   Wem es zu hell oder zu dunkel ist, kann das auf der Einstellungsseite ändern (Abschnitt 7).
 
 ### Besondere Meldungen
@@ -95,7 +96,11 @@ Der Halo ist der Lichtkranz rund um die Wolke.
 | Hellblau, langsam ins Weiße wechselnd | Schnee |
 | Violett mit weißen Blitzen | Gewitter |
 
-**Nachts** leuchtet der Halo als schwaches, warmes Nachtlicht.
+Der Halo zeigt das Wetter, solange die Anzeige an ist – auch im Dunkeln, dann nur ganz schwach und bei Gewitter ohne
+Blitze.
+
+**Ist die Anzeige aus und es ist dunkel**, leuchtet der Halo als schwaches, warmes Nachtlicht. Bei Tag bleibt er dann
+aus. Während der Pause ist alles aus.
 
 **Bei einer Warnung** hat der Halo Vorrang und leuchtet in der Farbe der Warnung (siehe Abschnitt 5).
 

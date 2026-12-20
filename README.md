@@ -97,7 +97,8 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
 - The `.ino` holds only build notes; all code is in `.cpp`/`.h` with explicit prototypes.
 - `main.cpp`: loop at 50 fps; presence (PIR/touch, 10 min timeout), 1 h pause, fade, touch gestures, serial console.
 - `layers.cpp`: display layers in priority order. The first active layer draws the display; an interrupted layer keeps
-  its state and resumes. The halo is asked separately in the same order, else the night light shows.
+  its state and resumes. The halo is asked separately in the same order; `main.cpp` crossfades it with the night light, which shows only
+  while the display is off and it is dark.
   Priorities: 0 info, 1 warning, 2 greeting, 3 birthday, 4 countdown, 5 New Year's Eve, 6 welcome back,
   7 special day, 8 news, 9 base rotation. Implemented: 0, 1, 5, 6, 9.
 - `display.cpp`: `fb[32*8]` and `halo[26]` are drawn at full intensity; `show(dispLevel, haloLevel)` applies the colour

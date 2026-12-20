@@ -366,7 +366,7 @@ static void formatTemp(char* buf, size_t size, float v) {   // whole degrees: "-
   snprintf(buf, size, "%d\xC2\xB0", d);
 }
 
-// Halo colour by weather (daytime only; at night the night light takes over)
+// Halo colour by weather, day and night (dim at night, no thunder flashes); no weather: halo off
 static bool weatherHalo(uint32_t now) {
   Weather wx;
   if (!weatherGet(wx)) return false;
@@ -383,7 +383,7 @@ static bool weatherHalo(uint32_t now) {
       break;
     case WK_THUNDER: {                                // violet, with a flash now and then
       uint32_t t = now % 7300;
-      bool flash = t < 90 || (t > 220 && t < 300);
+      bool flash = !night() && (t < 90 || (t > 220 && t < 300));   // no flashes in the dark
       fillHalo(flash ? RGB{255, 255, 255} : setCol(SC_W_THUNDER));
       break;
     }
@@ -543,7 +543,6 @@ public:
       fillHalo(scale(C_MOON, lvl));
       return true;
     }
-    if (night()) return false;                         // night light
     return weatherHalo(now);
   }
   void ack() override { nextPage(millis()); }        // tap on the base: next page
@@ -569,7 +568,6 @@ static uint32_t pageFadeStart = 0, haloFadeStart = 0;
 static bool     pageFading = false, haloFading = false;
 static uint16_t lastScene = 0xFFFF;
 static const void* lastHaloOwner = nullptr;
-static const char NIGHT_LIGHT = 0;               // its address marks the night light as halo owner
 
 static void applyPageFade(uint32_t now, uint16_t key) {
   if (key != lastScene) {
@@ -621,7 +619,6 @@ Layer* layersDraw(uint32_t now) {
   const void* owner = nullptr;
   for (Layer* l : LAYERS)
     if ((l->haloAlways() || l->active(now)) && l->drawHalo(now)) { owner = l; break; }
-  if (!owner && night()) { fillHalo(setCol(SC_NIGHT)); owner = &NIGHT_LIGHT; }   // night light (halo level is ~5 % at night)
   applyHaloFade(now, owner);
   return top;
 }
