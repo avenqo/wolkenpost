@@ -8,6 +8,7 @@
 #include "display.h"
 #include "calib.h"
 #include "light.h"
+#include "layers.h"
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <ArduinoJson.h>
@@ -44,6 +45,7 @@ input[type=color]{width:3.5rem;height:2rem;border:0;background:none;padding:0}
 #pxgrid{display:flex;gap:6px;margin:.4rem 0;user-select:none}#pxgrid>div{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
 #pxgrid>div>div{aspect-ratio:1;background:#2a3242;border-radius:2px;cursor:pointer;border:1px solid transparent;box-sizing:border-box}
 #pxgrid div.mk{border-color:#fff;outline:2px solid #3a6ff0}
+.pages{display:grid;grid-template-columns:1fr 5rem auto;gap:.35rem .6rem;align-items:center}.pages input{width:100%}
 textarea{width:100%;box-sizing:border-box;min-height:8rem;background:#0f131b;color:inherit;border:1px solid #3a4458;border-radius:.4rem;font-family:monospace;font-size:.9rem;padding:.5rem}
 </style></head><body>
 <h1>☁️ Wolkenpost</h1>
@@ -65,6 +67,13 @@ textarea{width:100%;box-sizing:border-box;min-height:8rem;background:#0f131b;col
 <div><label for="lon">Länge</label><input type="text" id="lon" inputmode="decimal" placeholder="13.405"></div></div>
 <label for="ars">Regionalschlüssel (12 Ziffern)</label><input type="text" id="ars" inputmode="numeric" placeholder="110000000000">
 <button id="save">Speichern</button> <span id="saved" class="muted"></span>
+</section>
+<section><h2>Seitenwechsel</h2>
+<p class="muted">Wie viele Sekunden jede Seite der normalen Anzeige stehen bleibt, bevor die nächste kommt. 0 schaltet eine
+Seite ab. Seiten ohne Daten (kein Wetter, kein Sensor, Mond tagsüber) werden übersprungen. Ein Tippen auf den Ring
+blättert sofort weiter.</p>
+<div class="pages" id="pages"></div>
+<button id="psave">Speichern</button><button id="pdef" class="sec">Standardwerte</button> <span id="psaved" class="muted"></span>
 </section>
 <section><h2>Helligkeit</h2>
 <p class="muted">Der Lichtsensor misst von 0 (dunkel) bis 4095 (sehr hell). Vier Stufen legen fest, wie hell Anzeige und Halo
@@ -233,6 +242,15 @@ $('lrevert').onclick=async()=>{await post('/api/light/revert');loadLight()};
 $('ldef').onclick=async()=>{if(confirm('Alle Helligkeitswerte auf die Standardwerte setzen? Erst „Speichern“ macht das dauerhaft.')){await post('/api/light/defaults');loadLight()}};
 $('tsave').onclick=async()=>{const r=await post('/api/temp',form({offset:$('toff').value.trim().replace(',','.')}));
  $('tsaved').textContent=r.ok?'Gespeichert':(r.error||'Fehler');$('tsaved').className=r.ok?'ok':'bad';tfilled=false;load()};
+// ---------- seconds per page ----------
+let pg=null;
+async function loadPages(){try{pg=await (await fetch('/api/pages')).json();drawPages(pg.secs)}catch(e){}}
+function drawPages(v){const g=$('pages');g.innerHTML='';pg.names.forEach((n,i)=>{const l=document.createElement('label');l.textContent=n;l.htmlFor='ps'+i;l.style.margin=0;
+ const e=document.createElement('input');e.type='number';e.min=0;e.max=pg.max;e.id='ps'+i;e.value=v[i];const u=document.createElement('span');u.className='muted';u.textContent='s';g.append(l,e,u)})}
+$('psave').onclick=async()=>{const o={};pg.names.forEach((n,i)=>o['s'+i]=$('ps'+i).value.trim());const r=await post('/api/pages',form(o));
+ $('psaved').textContent=r.ok?'Gespeichert':(r.error||'Fehler');$('psaved').className=r.ok?'ok':'bad';if(r.ok)loadPages()};
+$('pdef').onclick=()=>{drawPages(pg.defaults);$('psaved').textContent='Standardwerte eingetragen – zum Übernehmen „Speichern“';$('psaved').className='muted'};
+loadPages();
 loadLight();
 loadCal();
 load();setInterval(load,2000);
@@ -317,6 +335,29 @@ static void handlePlace() {
   }
   placePrint();
   sendResult(true);
+}
+
+// ---------- seconds per page ----------
+static void handlePagesGet() {
+  JsonDocument doc;
+  JsonArray n = doc["names"].to<JsonArray>(), s = doc["secs"].to<JsonArray>(), d = doc["defaults"].to<JsonArray>();
+  for (uint8_t i = 0; i < PAGE_COUNT; i++) { n.add(PAGE_NAMES[i]); s.add(pageSecs()[i]); d.add(PAGE_SECS_DEFAULT[i]); }
+  doc["max"] = PAGE_SECS_MAX;
+  sendJson(doc);
+}
+
+static void handlePagesSet() {
+  uint8_t s[PAGE_COUNT];
+  for (uint8_t i = 0; i < PAGE_COUNT; i++) {
+    String a = server.arg(String("s") + i);
+    a.trim();
+    char* end;
+    long v = strtol(a.c_str(), &end, 10);
+    if (!a.length() || *end || v < 0 || v > PAGE_SECS_MAX) return sendResult(false, "Sekunden 0 bis 60, ganze Zahlen");
+    s[i] = v;
+  }
+  bool ok = pageSecsSet(s);
+  sendResult(ok, ok ? nullptr : "Flash-Fehler");
 }
 
 // ---------- brightness ----------
@@ -490,6 +531,8 @@ static void start() {
     bool ok = tempSetOffset(c);
     sendResult(ok, ok ? nullptr : "Flash-Fehler");
   });
+  server.on("/api/pages", HTTP_GET, handlePagesGet);
+  server.on("/api/pages", HTTP_POST, handlePagesSet);
   server.on("/api/light", HTTP_GET, handleLightGet);
   server.on("/api/light", HTTP_POST, handleLightSet);
   server.on("/api/light/save", HTTP_POST, [] { bool ok = lightSave(); lightReply(ok, ok ? nullptr : "Flash-Fehler"); });

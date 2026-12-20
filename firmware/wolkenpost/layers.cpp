@@ -8,6 +8,42 @@
 #include "fetch.h"
 #include "ota.h"
 #include <math.h>
+#include <Preferences.h>
+
+// ---------- seconds per page ----------
+const char* const PAGE_NAMES[PAGE_COUNT] = { "Uhrzeit", "Datum", "Wetter jetzt", "Wetter heute (tiefste und höchste)",
+                                              "Raumtemperatur", "Mond (nur abends und nachts)" };
+static uint8_t secs[PAGE_COUNT];
+enum SecIdx : uint8_t { S_CLOCK, S_DATE, S_WX_NOW, S_WX_DAY, S_INDOOR, S_MOON };
+
+static void loadPageSecs() {
+  memcpy(secs, PAGE_SECS_DEFAULT, sizeof secs);
+  Preferences prefs;
+  if (prefs.begin("pages", true)) {                 // fails when nothing was ever saved
+    uint8_t s[PAGE_COUNT];
+    if (prefs.getBytesLength("secs") == sizeof s && prefs.getBytes("secs", s, sizeof s) == sizeof s) {
+      bool ok = true;
+      for (uint8_t v : s) ok &= v <= PAGE_SECS_MAX;
+      if (ok) memcpy(secs, s, sizeof secs);
+    }
+    prefs.end();
+  }
+  Serial.printf("[pages] seconds: clock %u, date %u, weather %u+%u, indoor %u, moon %u\n",
+                secs[0], secs[1], secs[2], secs[3], secs[4], secs[5]);
+}
+
+const uint8_t* pageSecs() { return secs; }
+
+bool pageSecsSet(const uint8_t* s) {
+  for (uint8_t i = 0; i < PAGE_COUNT; i++) if (s[i] > PAGE_SECS_MAX) return false;
+  Preferences prefs;
+  if (!prefs.begin("pages", false)) return false;
+  bool ok = prefs.putBytes("secs", s, PAGE_COUNT) == PAGE_COUNT;
+  prefs.end();
+  if (ok) memcpy(secs, s, sizeof secs);
+  Serial.printf("[pages] seconds per page %s\n", ok ? "saved" : "NOT saved (flash error)");
+  return ok;
+}
 
 static const char* const WEEKDAYS[] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
 
@@ -354,13 +390,26 @@ static float moonPhase(time_t now) {                // 0 = new moon, 0.5 = full 
 
 class BaseLayer : public Layer {
   enum Page : uint8_t { CLOCK, DATE, WEATHER, INDOOR, MOON, SETUP, PAGES };
-  const uint16_t DURATION[PAGES] = { 8000, 4000, 7000, 4000, 4000, 0 };   // SETUP: one scroll pass
   uint8_t page = CLOCK;
   uint32_t pageStart = 0;
   Scroller setupText;
   struct tm t;
 
+  uint32_t duration(uint8_t p) const {               // ms; SETUP: 0 = one scroll pass
+    switch (p) {
+      case CLOCK:   return secs[S_CLOCK] * 1000UL;
+      case DATE:    return secs[S_DATE] * 1000UL;
+      case WEATHER: return (secs[S_WX_NOW] + secs[S_WX_DAY]) * 1000UL;
+      case INDOOR:  return secs[S_INDOOR] * 1000UL;
+      case MOON:    return secs[S_MOON] * 1000UL;
+    }
+    return 0;
+  }
+  bool weatherDayPart(uint32_t now) const {          // weather page: min/max part (after the "now" part)
+    return page == WEATHER && now - pageStart >= secs[S_WX_NOW] * 1000UL;
+  }
   bool available(uint8_t p) {
+    if (p != SETUP && !duration(p)) return false;     // switched off in the web interface
     switch (p) {
       case CLOCK:  return timeValid();
       case DATE:   return timeValid();
@@ -407,7 +456,7 @@ class BaseLayer : public Layer {
     if (!weatherGet(wx)) return;
     drawWeatherIcon(0, wx, now);
     char buf[16];
-    if (now - pageStart < 4000 || isnan(wx.tMin) || isnan(wx.tMax)) {   // current temperature
+    if (!weatherDayPart(now) || isnan(wx.tMin) || isnan(wx.tMax)) {   // current temperature
       formatTemp(buf, sizeof buf, wx.temp);
       int16_t w = textWidth(buf, BIG);
       drawText(9 + (W - 9 - w) / 2, 0, buf, tempColour(wx.temp), BIG);
@@ -461,13 +510,13 @@ class BaseLayer : public Layer {
 public:
   const char* name() const override { return "base"; }
   bool isMessage() const override { return false; }
-  uint8_t scene(uint32_t now) const override {        // the weather page turns to min/max after 4 s
-    return page * 2 + (page == WEATHER && now - pageStart >= 4000);
+  uint8_t scene(uint32_t now) const override {        // the weather page turns to min/max after its "now" part
+    return page * 2 + weatherDayPart(now);
   }
   bool active(uint32_t) override { return true; }
   void draw(uint32_t now) override {
     if (!pageStart) pageStart = now;
-    bool expired = DURATION[page] ? now - pageStart > DURATION[page] : setupText.passes >= 1;
+    bool expired = page != SETUP ? now - pageStart > duration(page) : setupText.passes >= 1;
     if (expired || !available(page)) nextPage(now);
     if (!available(page)) { drawClock(); return; }    // nothing to show yet: "--:--"
     switch (page) {
@@ -501,7 +550,7 @@ static Layer* const LAYERS[] = { &infoLayer, &warningLayer, &newYearLayer, &welc
 static Layer* current = nullptr;
 static Layer* lastMessage = nullptr;
 
-void layersBegin() { randomSeed(esp_random()); }
+void layersBegin() { randomSeed(esp_random()); loadPageSecs(); }
 
 // Soft changes: a new page or message fades out the old content and fades in the new one;
 // a new halo owner crossfades from the colours shown last.

@@ -26,6 +26,11 @@ public:
 };
 
 void   layersBegin();
+// Seconds per page of the base rotation (PAGE_SECS_DEFAULT order), 0 = page off.
+const uint8_t PAGE_COUNT = 6;
+extern const char* const PAGE_NAMES[PAGE_COUNT];   // German, for the web interface
+const uint8_t* pageSecs();
+bool   pageSecsSet(const uint8_t* secs);            // checks, applies and saves to flash; false on a bad value or flash error
 Layer* layersDraw(uint32_t now);    // draws display and halo of the current frame, returns the layer shown
 void   layersTap(uint32_t now);
 void   layersDoubleTap(uint32_t now);

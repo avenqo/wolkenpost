@@ -162,6 +162,8 @@ Auf der Seite gibt es:
 - **Status** – ob die Wolke verbunden ist und seit wann sie läuft.
 - **Firmware** – hier gibt es Updates (siehe unten).
 - **Standort** – ist schon eingerichtet. Bitte nur ändern, wenn man umzieht, und dafür am besten Bescheid geben.
+- **Seitenwechsel** – wie viele Sekunden Uhrzeit, Datum, Wetter, Raumtemperatur und Mond jeweils zu sehen sind.
+  0 schaltet eine Seite ganz ab. Danach **Speichern** tippen.
 - **Helligkeit** – oben steht, wie hell es gerade im Raum ist (der Lichtwert, 0 ist dunkel, 4095 sehr hell), und wie
   hell Anzeige und Halo deshalb gerade leuchten. Darunter gibt es vier Stufen, von dunkel bis hell. Jede Stufe hat
   einen Lichtwert und je einen Regler für die Anzeige und den Halo. Die Stufe (oder die zwei Stufen), in deren Nähe
