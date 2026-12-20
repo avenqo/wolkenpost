@@ -35,15 +35,16 @@ const uint16_t DOUBLE_TAP_GAP_MS  = 350;                // second tap must start
 const uint16_t HOLD_PAUSE_MS      = 3000;
 const uint16_t HOLD_INFO_MS       = 10000;
 
-// ---------- brightness (tune with the finished front on the wall) ----------
-const uint16_t LDR_NIGHT_BELOW = 150;   // raw ADC: switch to the night profile below this ...
-const uint16_t LDR_DAY_ABOVE   = 350;   // ... and back to day above this (hysteresis)
-const uint16_t LDR_FULL        = 3000;  // raw value at which the day profile reaches maximum
-const uint8_t  DISP_NIGHT      = 4;     // display level at night (0..255)
-const uint8_t  DISP_DAY_MIN    = 24;    // display level in the day profile at LDR_DAY_ABOVE
-const uint8_t  DISP_DAY_MAX    = 160;   // ... and at LDR_FULL
-const uint8_t  HALO_NIGHT      = 13;    // halo level at night: about 5 % (night light)
-const uint8_t  HALO_DAY        = 150;   // halo level in the day profile
+// ---------- brightness ----------
+// Defaults only: the thresholds and levels are set in the web interface and kept in flash (namespace "light").
+// The LDR value is raw ADC 0..4095, brighter = higher, smoothed over about 2 s. Four points map it to the levels of
+// the matrix and the halo (0..255), linear in between; the LDR values must rise from point to point.
+const uint16_t LDR_NIGHT_BELOW = 150;   // raw ADC: halo switches to the night light below this ...
+const uint16_t LDR_DAY_ABOVE   = 350;   // ... and back to the weather colours above this (hysteresis)
+const uint16_t LIGHT_P1_LDR = 150;   const uint8_t LIGHT_P1_DISP = 4;    const uint8_t LIGHT_P1_HALO = 13;    // dark room
+const uint16_t LIGHT_P2_LDR = 350;   const uint8_t LIGHT_P2_DISP = 24;   const uint8_t LIGHT_P2_HALO = 150;
+const uint16_t LIGHT_P3_LDR = 1500;  const uint8_t LIGHT_P3_DISP = 90;   const uint8_t LIGHT_P3_HALO = 150;
+const uint16_t LIGHT_P4_LDR = 3000;  const uint8_t LIGHT_P4_DISP = 160;  const uint8_t LIGHT_P4_HALO = 150;   // bright daylight
 const uint16_t FADE_MS         = 800;   // display fades in and out over this time
 const uint16_t PAGE_FADE_MS    = 600;   // page or message change: old content fades out, new fades in
 const uint16_t HALO_FADE_MS    = 1200;  // halo crossfades when another layer takes it over

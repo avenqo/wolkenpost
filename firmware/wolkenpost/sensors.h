@@ -9,8 +9,8 @@ void sensorsUpdate(uint32_t now);   // call every loop
 
 bool     motion();                  // PIR output high
 uint16_t ldr();                     // smoothed raw value 0..4095, brighter = higher
-bool     night();                   // night profile (with hysteresis)
-uint8_t  displayLevel();            // from the light profile
+bool     night();                   // below the night threshold (with hysteresis): halo is the night light
+uint8_t  displayLevel();            // matrix level from the LDR and the brightness points (light.h)
 uint8_t  haloLevel();
 
 bool     tempValid();

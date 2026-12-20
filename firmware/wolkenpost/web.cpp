@@ -7,6 +7,7 @@
 #include "ota.h"
 #include "display.h"
 #include "calib.h"
+#include "light.h"
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <ArduinoJson.h>
@@ -24,7 +25,7 @@ h1{font-weight:500;margin:.2rem 0 1rem}h2{font-size:1.05rem;font-weight:600;marg
 section{background:#1b2230;border-radius:.6rem;padding:1rem;margin-bottom:1rem}
 .muted{color:#9aa3b5;font-size:.9rem}.ok{color:#7fd18b}.bad{color:#ff8a7a}.new{color:#6cb8ff;font-weight:600}
 label{display:block;margin:.5rem 0 .2rem;font-size:.9rem}
-input[type=text]{width:100%;box-sizing:border-box;padding:.5rem;border-radius:.4rem;border:1px solid #3a4458;background:#0f131b;color:inherit;font-size:1rem}
+input[type=text],input[type=number]{width:100%;box-sizing:border-box;padding:.5rem;border-radius:.4rem;border:1px solid #3a4458;background:#0f131b;color:inherit;font-size:1rem}
 button{padding:.55rem 1rem;border:0;border-radius:.4rem;background:#3a6ff0;color:#fff;font-size:1rem;margin:.6rem .4rem 0 0;cursor:pointer}
 button.sec{background:#3a4458}button:disabled{opacity:.45;cursor:default}
 progress{width:100%;height:.9rem;margin-top:.6rem}pre{white-space:pre-wrap;font:inherit;font-size:.9rem;color:#c9cfdb;margin:.4rem 0}
@@ -36,6 +37,10 @@ progress{width:100%;height:.9rem;margin-top:.6rem}pre{white-space:pre-wrap;font:
 .r{color:#ff8a7a}.g{color:#7fd18b}.b{color:#6cb8ff}
 .cols{display:grid;grid-template-columns:auto 3.5rem auto;gap:.4rem .6rem;align-items:center}
 input[type=color]{width:3.5rem;height:2rem;border:0;background:none;padding:0}
+.light{display:grid;grid-template-columns:auto 1fr 2.6rem;gap:.2rem .5rem;align-items:center;margin-top:.4rem}
+.light b{grid-column:1/4;font-weight:600;margin-top:.6rem}.light input[type=range]{width:100%}.light span.v{text-align:right;font-variant-numeric:tabular-nums}
+.light .ldr{display:flex;gap:.4rem;align-items:center}.light .ldr input{width:6rem}.light .ldr button{margin:0;padding:.35rem .7rem}
+.now{font-size:1.05rem}.now b{font-variant-numeric:tabular-nums}
 textarea{width:100%;box-sizing:border-box;min-height:8rem;background:#0f131b;color:inherit;border:1px solid #3a4458;border-radius:.4rem;font-family:monospace;font-size:.9rem;padding:.5rem}
 </style></head><body>
 <h1>☁️ Wolkenpost</h1>
@@ -58,6 +63,20 @@ textarea{width:100%;box-sizing:border-box;min-height:8rem;background:#0f131b;col
 <label for="ars">Regionalschlüssel (12 Ziffern)</label><input type="text" id="ars" inputmode="numeric" placeholder="110000000000">
 <button id="save">Speichern</button> <span id="saved" class="muted"></span>
 </section>
+<section><h2>Helligkeit</h2>
+<p class="muted">Der Lichtsensor misst von 0 (dunkel) bis 4095 (sehr hell). Vier Stufen legen fest, wie hell Anzeige und Halo
+bei welchem Lichtwert leuchten (0 bis 255); zwischen zwei Stufen geht es gleitend über, unter der ersten und über der
+letzten bleibt es bei deren Werten. Änderungen wirken sofort, „Speichern“ macht sie dauerhaft.</p>
+<div class="now">Lichtsensor jetzt: <b id="ldrv">…</b> <span id="ldrmode" class="muted"></span><br>
+Anzeige <b id="dlv"></b> · Halo <b id="hlv"></b></div>
+<progress id="ldrbar" max="4095" value="0"></progress>
+<div class="light" id="pts"></div>
+<label>Nachtlicht: der Halo leuchtet warm statt in den Wetterfarben</label>
+<div class="row"><div><label for="nb">unter Lichtwert</label><input type="number" id="nb" min="0" max="4095"></div>
+<div><label for="da">Wetterfarben wieder über</label><input type="number" id="da" min="0" max="4095"></div></div>
+<button id="lsave">Speichern</button><button id="lrevert" class="sec">Verwerfen</button><button id="ldef" class="sec">Standardwerte</button>
+<div id="lstate" class="muted"></div><pre id="lerr" class="bad"></pre>
+</section>
 <section><h2>Farben und Kalibrierung</h2>
 <p class="muted">Die Vorschau zeigt eine Testfarbe auf den gewählten Modulen statt der normalen Anzeige.
 Sie endet 5 Minuten nach der letzten Änderung von selbst. Module zählen von links nach rechts, von vorn gesehen.
@@ -66,7 +85,7 @@ Werte unter 255 dunkeln einen Kanal ab; das dunkelste Modul ist der Maßstab.</p
 <div class="chips" id="views"></div>
 <label>Module in der Vorschau</label>
 <div class="chips" id="mods"></div>
-<label for="lvl">Helligkeit der Vorschau: <span id="lvlv"></span> <span class="muted">(Tag 24–160, Nacht 4)</span></label>
+<label for="lvl">Helligkeit der Vorschau: <span id="lvlv"></span> <span class="muted">(im Betrieb gerade <span id="lvlnow">…</span>)</span></label>
 <input type="range" id="lvl" min="2" max="160" style="width:100%">
 <div class="gains" id="gains"></div>
 <label>Farben der Anzeige</label>
@@ -102,6 +121,7 @@ async function load(){
  $('prog').hidden=!['downloading','uploading','restarting'].includes(o.phase);$('prog').value=o.percent;
  $('install').hidden=!o.available;$('install').disabled=busy;$('check').disabled=busy;$('upload').disabled=busy;
  if(cal&&s.cal&&s.cal.view!=cal.view&&s.cal.view=='off'){cal.view='off';drawViews()}
+ if(s.light)showLight(s.light);
  if(!filled){filled=true;if(s.hasCoords){$('lat').value=s.lat;$('lon').value=s.lon}$('ars').value=s.ars}
 }
 $('check').onclick=()=>post('/api/check').then(load);
@@ -144,6 +164,34 @@ $('cmdgo').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:$('cmd
 $('calsave').onclick=async()=>{const r=await post('/api/cal/save');if(!r.ok)$('calstate').innerHTML='<span class=bad>Speichern fehlgeschlagen</span>';else calState(false)};
 $('calrevert').onclick=async()=>{if(confirm('Alle ungespeicherten Änderungen verwerfen?')){await post('/api/cal/revert');loadCal()}};
 $('calreset').onclick=async()=>{if(confirm('Alle Module und Pixel auf 255 und Standardfarben setzen? Erst „Speichern“ macht das dauerhaft.')){await post('/api/cal/reset');loadCal()}};
+// ---------- brightness ----------
+const STAGES=['Stufe 1 – dunkel','Stufe 2','Stufe 3','Stufe 4 – hell'];
+let lt=null,ldrNow=0;
+function ltState(dirty){$('lstate').innerHTML=dirty?'<span class=new>Ungespeicherte Änderungen</span> – ohne Speichern gehen sie beim Neustart verloren.':'Gespeichert.'}
+function showLight(l){ldrNow=l.ldr;$('ldrv').textContent=l.ldr;$('ldrbar').value=l.ldr;$('ldrmode').textContent=l.night?'(Nachtlicht)':'(Tag)';
+ $('dlv').textContent=l.disp;$('hlv').textContent=l.halo;$('lvlnow').textContent=l.disp;markStage();if(lt&&l.dirty!=lt.dirty){lt.dirty=l.dirty;ltState(l.dirty)}}
+function markStage(){if(!lt)return;const p=lt.pts,n=p.length;let a=0,b=0;   // highlight the stage(s) the sensor value is in now
+ if(ldrNow>p[n-1][0])a=b=n-1;else for(let i=1;i<n;i++)if(ldrNow>p[i-1][0]&&ldrNow<=p[i][0]){a=i-1;b=i;break}
+ document.querySelectorAll('#pts b').forEach((h,i)=>h.className=i==a||i==b?'new':'')}
+function ltSend(){later('lt',async()=>{const o={nb:lt.nb,da:lt.da};lt.pts.forEach((p,i)=>{o['l'+i]=p[0];o['d'+i]=p[1];o['h'+i]=p[2]});
+ const r=await post('/api/light',form(o));$('lerr').textContent=r.ok?'':(r.error||'Fehler');if(r.ok){lt.dirty=r.dirty;ltState(r.dirty)}})}
+function num(el,get,set){el.value=get();el.onchange=()=>{set(Math.max(0,Math.min(4095,Math.round(+el.value||0))));el.value=get();ltSend()}}
+function drawLight(){
+ const g=$('pts');g.innerHTML='';
+ lt.pts.forEach((p,i)=>{const h=document.createElement('b');h.textContent=STAGES[i];g.append(h);
+  const l=document.createElement('span');l.textContent='Lichtwert';const d=document.createElement('div');d.className='ldr';d.style.gridColumn='2/4';
+  const n=document.createElement('input');n.type='number';n.min=0;n.max=4095;num(n,()=>p[0],v=>{p[0]=v;markStage()});
+  const b=document.createElement('button');b.className='sec';b.textContent='jetzt';b.title='aktuellen Wert des Lichtsensors übernehmen';
+  b.onclick=()=>{p[0]=ldrNow;n.value=ldrNow;markStage();ltSend()};d.append(n,b);g.append(l,d);
+  [['Anzeige',1],['Halo',2]].forEach(([t,k])=>{const s=document.createElement('span');s.textContent=t;
+   const r=document.createElement('input');r.type='range';r.min=0;r.max=255;r.value=p[k];const v=document.createElement('span');v.className='v';v.textContent=p[k];
+   r.oninput=()=>{p[k]=+r.value;v.textContent=r.value;ltSend()};g.append(s,r,v)})});
+ num($('nb'),()=>lt.nb,v=>lt.nb=v);num($('da'),()=>lt.da,v=>lt.da=v);ltState(lt.dirty);$('lerr').textContent='';markStage()}
+async function loadLight(){try{lt=await (await fetch('/api/light')).json();drawLight()}catch(e){}}
+$('lsave').onclick=async()=>{const r=await post('/api/light/save');if(!r.ok)$('lstate').innerHTML='<span class=bad>Speichern fehlgeschlagen</span>';else{lt.dirty=false;ltState(false)}};
+$('lrevert').onclick=async()=>{await post('/api/light/revert');loadLight()};
+$('ldef').onclick=async()=>{if(confirm('Alle Helligkeitswerte auf die Standardwerte setzen? Erst „Speichern“ macht das dauerhaft.')){await post('/api/light/defaults');loadLight()}};
+loadLight();
 loadCal();
 load();setInterval(load,2000);
 </script></body></html>)HTML";
@@ -197,6 +245,12 @@ static void handleStatus() {
   j["phase"] = phaseName(o.phase);
   j["percent"] = o.percent;
   j["message"] = o.message;
+  JsonObject l = doc["light"].to<JsonObject>();
+  l["ldr"] = ldr();
+  l["night"] = night();
+  l["disp"] = displayLevel();
+  l["halo"] = haloLevel();
+  l["dirty"] = lightDirty();
   JsonObject c = doc["cal"].to<JsonObject>();
   c["view"] = calViewName(calView());
   c["dirty"] = calDirty();
@@ -219,6 +273,52 @@ static void handlePlace() {
   }
   placePrint();
   sendResult(true);
+}
+
+// ---------- brightness ----------
+static void lightReply(bool ok = true, const char* error = nullptr) {
+  JsonDocument doc;
+  doc["ok"] = ok;
+  if (error) doc["error"] = error;
+  doc["dirty"] = lightDirty();
+  sendJson(doc, ok ? 200 : 400);
+}
+
+static void handleLightGet() {
+  const LightCfg& c = lightCfg();
+  JsonDocument doc;
+  doc["nb"] = c.nightBelow;
+  doc["da"] = c.dayAbove;
+  doc["dirty"] = lightDirty();
+  JsonArray pts = doc["pts"].to<JsonArray>();
+  for (const LightPoint& p : c.pt) {
+    JsonArray a = pts.add<JsonArray>();
+    a.add(p.ldr); a.add(p.disp); a.add(p.halo);
+  }
+  sendJson(doc);
+}
+
+static void handleLightSet() {
+  LightCfg c = lightCfg();
+  auto arg = [](const String& k, long lo, long hi, long& v) {
+    if (!server.hasArg(k)) return true;                // missing: keep the current value
+    String s = server.arg(k);
+    char* end;
+    v = strtol(s.c_str(), &end, 10);
+    return s.length() && !*end && v >= lo && v <= hi;
+  };
+  long v;
+  v = c.nightBelow; if (!arg("nb", 0, 4095, v)) return lightReply(false, "Lichtwerte 0 bis 4095"); c.nightBelow = v;
+  v = c.dayAbove;   if (!arg("da", 0, 4095, v)) return lightReply(false, "Lichtwerte 0 bis 4095"); c.dayAbove = v;
+  for (uint8_t i = 0; i < LIGHT_POINTS; i++) {
+    LightPoint& p = c.pt[i];
+    v = p.ldr;  if (!arg(String("l") + i, 0, 4095, v)) return lightReply(false, "Lichtwerte 0 bis 4095"); p.ldr = v;
+    v = p.disp; if (!arg(String("d") + i, 0, 255, v))  return lightReply(false, "Helligkeit 0 bis 255");  p.disp = v;
+    v = p.halo; if (!arg(String("h") + i, 0, 255, v))  return lightReply(false, "Helligkeit 0 bis 255");  p.halo = v;
+  }
+  const char* err = nullptr;
+  if (!lightSet(c, err)) return lightReply(false, err);
+  lightReply();
 }
 
 // ---------- calibration ----------
@@ -328,6 +428,11 @@ static void start() {
     sendResult(ok, ok ? nullptr : "Kein Update verfügbar oder es läuft schon eines");
   });
   server.on("/api/upload", HTTP_POST, handleUploadDone, handleUploadData);
+  server.on("/api/light", HTTP_GET, handleLightGet);
+  server.on("/api/light", HTTP_POST, handleLightSet);
+  server.on("/api/light/save", HTTP_POST, [] { bool ok = lightSave(); lightReply(ok, ok ? nullptr : "Flash-Fehler"); });
+  server.on("/api/light/revert", HTTP_POST, [] { lightRevert(); lightReply(); });
+  server.on("/api/light/defaults", HTTP_POST, [] { const char* err = nullptr; lightSet(lightDefaults(), err); lightReply(); });
   server.on("/api/cal", HTTP_GET, handleCalGet);
   server.on("/api/cal/preview", HTTP_POST, handleCalPreview);
   server.on("/api/cal/panel", HTTP_POST, handleCalPanel);

@@ -11,6 +11,7 @@
 #include "ota.h"
 #include "web.h"
 #include "calib.h"
+#include "light.h"
 
 static uint32_t lastActivity = 0;     // last motion or touch
 static uint32_t lastMotion = 0;       // last PIR motion (for "Willkommen zurück")
@@ -47,6 +48,7 @@ static void printHelp() {
     "  warn test <1..4> [text] | warn test off   pretend a warning for 30 min\n"
     "  p 2 165 210 210 | p a b-10 | x 5 3 200 255 255   calibration gains as in the hardware test (RAM)\n"
     "  cal               print the calibration | cal save | cal revert (load from flash) | cal reset (all 255)\n"
+    "  light             brightness points and night threshold (set in the web interface)\n"
     "  update            show the update state and ask GitHub again now\n"
     "  update install    install the newer version from GitHub (same as the button in the web interface)\n"
     "  matrix off|on     diagnostics: keep the matrix dark (halo keeps running)\n"
@@ -149,6 +151,7 @@ static void handleSerial(uint32_t now) {
     else if (cmd == "cal save") calSave();
     else if (cmd == "cal revert") { calRevert(); Serial.print(calExport()); }
     else if (cmd == "cal reset") { calReset(); Serial.println("all gains 255, default colours (cal save to keep)"); }
+    else if (cmd == "light") lightPrint();
     else if (cmd == "update") { otaPrint(); otaCheckNow(); }
     else if (cmd == "update install") Serial.println(otaInstallNow() ? "installing, see [ota] messages" : "nothing to install (run 'update' first) or busy");
     else if (cmd == "matrix off" || cmd == "matrix on") {

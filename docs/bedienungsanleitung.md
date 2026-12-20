@@ -66,8 +66,9 @@ von selbst. Wenn nicht, siehe Abschnitt 8.
 - Die Wolke merkt, wenn jemand im Raum ist. Dann geht die Anzeige sanft an.
 - Ist **10 Minuten** niemand da, geht sie sanft aus. Das spart Strom und stört nicht.
 - Es ist also normal, dass die Wolke dunkel ist, wenn niemand vorbeigeht.
-- Nachts leuchtet die Anzeige nur ganz schwach, und der Halo ist ein sanftes, warmes Nachtlicht.
-  Tagsüber passt sich die Helligkeit dem Raumlicht an.
+- Die Helligkeit passt sich dem Raumlicht an: Je heller der Raum, desto heller leuchten Anzeige und Halo.
+  Im Dunkeln leuchtet die Anzeige nur ganz schwach, und der Halo ist ein sanftes, warmes Nachtlicht.
+  Wem es zu hell oder zu dunkel ist, kann das auf der Einstellungsseite ändern (Abschnitt 7).
 
 ### Besondere Meldungen
 
@@ -161,6 +162,12 @@ Auf der Seite gibt es:
 - **Status** – ob die Wolke verbunden ist und seit wann sie läuft.
 - **Firmware** – hier gibt es Updates (siehe unten).
 - **Standort** – ist schon eingerichtet. Bitte nur ändern, wenn man umzieht, und dafür am besten Bescheid geben.
+- **Helligkeit** – oben steht, wie hell es gerade im Raum ist (der Lichtwert, 0 ist dunkel, 4095 sehr hell), und wie
+  hell Anzeige und Halo deshalb gerade leuchten. Darunter gibt es vier Stufen, von dunkel bis hell. Jede Stufe hat
+  einen Lichtwert und je einen Regler für die Anzeige und den Halo. Die Stufe (oder die zwei Stufen), in deren Nähe
+  der Raum gerade liegt, ist blau markiert. So geht es am einfachsten: das Zimmer so beleuchten, wie es oft ist (zum
+  Beispiel abends nur mit einer Lampe), bei einer markierten Stufe **jetzt** antippen und die Regler schieben, bis es angenehm ist. Die Wolke ändert sich
+  sofort. Am Ende **Speichern** tippen. **Standardwerte** stellt alles wieder zurück.
 - **Farben und Kalibrierung** – unter „Farben der Anzeige“ kann man die Farbe von Uhrzeit, Datum und Mond selbst
   aussuchen. Auf das Farbfeld tippen, Farbe wählen, dann **Speichern**. **Standardfarben** stellt alles wieder zurück.
   Die übrigen Regler sind schon passend eingestellt; bitte nicht daran drehen.

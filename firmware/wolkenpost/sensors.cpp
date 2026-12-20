@@ -1,4 +1,5 @@
 #include "sensors.h"
+#include "light.h"
 #include <OneWire.h>
 #include <DallasTemperature.h>
 
@@ -26,8 +27,9 @@ void sensorsBegin() {
   pinMode(PIN_PIR, INPUT);
   pinMode(PIN_TOUCH, INPUT);
   analogSetPinAttenuation(PIN_LDR, ADC_11db);
+  lightBegin();
   ldrAvg = analogRead(PIN_LDR);
-  isNight = ldrAvg < LDR_NIGHT_BELOW;
+  isNight = ldrAvg < lightCfg().nightBelow;
 
   ds.begin();
   sensorCount = ds.getDeviceCount();
@@ -63,8 +65,9 @@ static void updateLight(uint32_t now) {
   if (now - ldrLast < 100) return;
   ldrLast = now;
   ldrAvg += (analogRead(PIN_LDR) - ldrAvg) * 0.05f;   // ~2 s time constant
-  if (isNight && ldrAvg > LDR_DAY_ABOVE) isNight = false;
-  else if (!isNight && ldrAvg < LDR_NIGHT_BELOW) isNight = true;
+  const LightCfg& c = lightCfg();
+  if (isNight && ldrAvg > c.dayAbove) isNight = false;
+  else if (!isNight && ldrAvg < c.nightBelow) isNight = true;
 }
 
 static void updateTouch(uint32_t now) {
@@ -99,12 +102,8 @@ bool     tempValid()       { return !isnan(temperature); }
 float    tempC()           { return temperature; }
 uint8_t  tempSensorCount() { return sensorCount; }
 
-uint8_t displayLevel() {
-  if (isNight) return DISP_NIGHT;
-  long v = map(constrain((long)ldrAvg, (long)LDR_DAY_ABOVE, (long)LDR_FULL), LDR_DAY_ABOVE, LDR_FULL, DISP_DAY_MIN, DISP_DAY_MAX);
-  return (uint8_t)v;
-}
-uint8_t haloLevel() { return isNight ? HALO_NIGHT : HALO_DAY; }
+uint8_t displayLevel() { uint8_t d, h; lightLevels(ldrAvg, d, h); return d; }
+uint8_t haloLevel()    { uint8_t d, h; lightLevels(ldrAvg, d, h); return h; }
 
 TouchEvent takeTouchEvent() { TouchEvent e = tEvent; tEvent = T_NONE; return e; }
 bool       touchDown()      { return tDown; }

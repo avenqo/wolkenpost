@@ -2,7 +2,7 @@
   Wolkenpost – main firmware (step 3: web interface and updates)
   ---------------------------------------------------------
   The code lives in the other tabs: main.cpp (setup and loop), layers.cpp (what the display
-  shows), display.cpp (LEDs, text, calibration), sensors.cpp, net.cpp, fetch.cpp (web requests
+  shows), display.cpp (LEDs, text, calibration), sensors.cpp, light.cpp (brightness), net.cpp, fetch.cpp (web requests
   in a background task), weather.cpp (Open-Meteo), warnings.cpp (NINA), place.cpp (location in
   flash), web.cpp (web interface), ota.cpp (updates). Pins and tuning values are in config.h.
 
