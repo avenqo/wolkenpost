@@ -5,6 +5,7 @@ static CalView  view = CV_OFF;
 static uint8_t  mask = 0x0F;
 static uint8_t  level = 80;
 static uint32_t lastRequest = 0;
+static int8_t   markX = -1, markY = -1;
 
 static const char* const NAMES[] = { "off", "clock", "date", "moon", "white", "red", "green", "blue" };
 
@@ -23,6 +24,12 @@ void calPreview(CalView v, uint8_t placeMask, uint8_t lvl) {
 }
 
 void calKeepAlive() { lastRequest = millis(); }
+
+bool calMarked(uint8_t& x, uint8_t& y) {
+  if (markX < 0) return false;
+  x = markX; y = markY;
+  return true;
+}
 CalView calView() { return view; }
 uint8_t calPlaceMask() { return mask; }
 uint8_t calLevel() { return level; }
@@ -47,6 +54,7 @@ bool calPreviewDraw(uint32_t now, uint8_t& lvl) {
   for (uint8_t x = 0; x < W; x++)
     if (mask & (1 << (x / 8)))
       for (uint8_t y = 0; y < H; y++) setPx(x, y, c);
+  if (markX >= 0 && (now / 400) % 2) setPx(markX, markY, C_BLACK);   // marked pixel blinks
   lvl = level;
   return true;
 }
@@ -111,12 +119,16 @@ static bool applyLine(const char* line, String& err) {
     }
     return true;
   }
-  if (c == 'x' && line[1] == ' ') {
+  if (c == 'x' && (!line[1] || line[1] == ' ')) {
     long v[5];
-    if (numbers(line + 1, v, 5) != 5) { err = "x <x> <y> <r> <g> <b>"; return false; }
+    uint8_t n = numbers(line + 1, v, 5);
+    if (n == 0) { markX = markY = -1; return true; }                 // "x" alone: unmark
+    if (n != 2 && n != 5) { err = "x <x> <y> <r> <g> <b> oder x <x> <y> zum Markieren"; return false; }
     if (v[0] < 0 || v[0] >= W || v[1] < 0 || v[1] >= H) { err = "x 0 bis 31, y 0 bis 7"; return false; }
+    if (n == 2) { markX = v[0]; markY = v[1]; return true; }         // mark: blinks in the preview
     if (!gainsOk(v + 2)) { err = "Werte 0 bis 255"; return false; }
     calSetPixel(v[0], v[1], { uint8_t(v[2]), uint8_t(v[3]), uint8_t(v[4]) });
+    if (markX == v[0] && markY == v[1]) markX = markY = -1;           // set: stop blinking, as in the hardware test
     return true;
   }
   err = "unbekannter Befehl (p oder x)";

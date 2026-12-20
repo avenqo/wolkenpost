@@ -21,12 +21,16 @@ Open http://wolkenpost.local (or the IP from the info page), section "Farben und
 4. **Modul 1–4, R/G/B**: the sliders change the module gains live. "Uhrzeit" and "Mond" show the colours the
    cloud actually uses, which is where differences between modules are easiest to see (the moon sits on modules 2 and 3).
 5. **Farben der Anzeige**: the clock, date and moon colours themselves can be changed here.
-6. **Befehle wie im Testprogramm**: the same `p` and `x` lines as in the hardware test (also single pixels).
-   The field shows the current values, so it doubles as an export; paste old notes and press "Übernehmen".
-7. **Speichern** writes gains and colours to flash. Until then every change is lost at the next restart;
+6. **Einzelne Pixel**: a 32 × 8 grid as seen from the front. Tapping a cell marks that pixel (it blinks on the cloud;
+   the preview turns on for it) and puts its line `x <column> <row> <r> <g> <b>` into the text field below, with the
+   current gains. Change the numbers and press "Pixel übernehmen"; the pixel stops blinking. Cells that already have
+   their own gains are drawn in that colour. Deleting a line does not reset the pixel: enter `255 255 255`.
+7. **Alle Werte als Befehle** (folded): the same `p` and `x` lines as in the hardware test for all gains. The field
+   shows the current values, so it doubles as an export; paste old notes and press "Übernehmen".
+8. **Speichern** writes gains and colours to flash. Until then every change is lost at the next restart;
    "Verwerfen" goes back to what is in flash, "Alles zurücksetzen" sets all gains to 255 and the default colours.
 
-The serial console of the main firmware understands the same lines (`p 2 165 210 210`, `x 5 3 200 255 255`) plus
+The serial console of the main firmware understands the same lines (`p 2 165 210 210`, `x 5 3 200 255 255`; `x 5 3` alone marks the pixel for the web preview) plus
 `cal` (print), `cal save`, `cal revert` and `cal reset`.
 
 ## With the hardware test

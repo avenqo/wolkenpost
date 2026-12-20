@@ -5,6 +5,7 @@
 //   p 2 165 210 210     module gains, place 1..4 from the left, or "a" for all four
 //   p 2 b-20 g+10       steps (without a number: 10)
 //   x 5 3 200 255 255   gain of the pixel at x 0..31, y 0..7
+//   x 5 3               mark that pixel: it blinks in the preview (as in the hardware test); "x" alone unmarks
 #pragma once
 #include "config.h"
 
@@ -18,6 +19,7 @@ uint8_t     calPlaceMask();
 uint8_t     calLevel();
 const char* calViewName(CalView v);
 CalView     calViewFromName(const char* name);
+bool        calMarked(uint8_t& x, uint8_t& y);   // pixel marked with "x <x> <y>"
 
 // Applies command lines (p, x; empty lines and lines starting with # are skipped).
 // Returns the number of lines applied; problems go to errors, one line each.

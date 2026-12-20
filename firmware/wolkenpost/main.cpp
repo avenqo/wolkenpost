@@ -46,7 +46,7 @@ static void printHelp() {
     "  wx test <code> <temp> | wx test off   pretend a weather (WMO code) for 30 min\n"
     "  warn              show the warnings and fetch them again now\n"
     "  warn test <1..4> [text] | warn test off   pretend a warning for 30 min\n"
-    "  p 2 165 210 210 | p a b-10 | x 5 3 200 255 255   calibration gains as in the hardware test (RAM)\n"
+    "  p 2 165 210 210 | p a b-10 | x 5 3 200 255 255   calibration gains as in the hardware test (RAM); x 5 3 marks a pixel for the web preview\n"
     "  cal               print the calibration | cal save | cal revert (load from flash) | cal reset (all 255)\n"
     "  toff <c>          temperature correction in °C, e.g. toff 1.0 (kept in flash)\n"
     "  light             brightness points and night threshold (set in the web interface)\n"
