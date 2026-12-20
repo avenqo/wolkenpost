@@ -90,8 +90,8 @@ Der Halo ist der Lichtkranz rund um die Wolke.
 | Sanftes Beige | Teils bewölkt |
 | Grau | Bewölkt |
 | Grau, langsam heller und dunkler | Nebel |
-| Blau, mit einer Welle, die rundherum läuft | Regen |
-| Hellblau mit weißem Funkeln | Schnee |
+| Blau, langsam heller und dunkler werdend | Regen |
+| Hellblau, langsam ins Weiße wechselnd | Schnee |
 | Violett mit weißen Blitzen | Gewitter |
 
 **Nachts** leuchtet der Halo als schwaches, warmes Nachtlicht.
