@@ -175,6 +175,9 @@ void loop() {
   otaUpdate(now);
   handleSerial(now);
 
+  static bool ipShown = false;                         // show the IP once after power-on
+  if (!ipShown && netOnline()) { ipShown = true; layersShowIp(); }
+
   // ---------- presence ----------
   bool m = motion();
   bool paused = pauseUntil && (int32_t)(pauseUntil - now) > 0;

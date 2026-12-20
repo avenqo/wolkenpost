@@ -29,6 +29,7 @@ Layer* layersDraw(uint32_t now);    // draws display and halo of the current fra
 void   layersTap(uint32_t now);
 void   layersDoubleTap(uint32_t now);
 void   layersShowInfo();
+void   layersShowIp();          // IP address, scrolls twice (first Wi-Fi connection after power-on)
 void   layersWelcome();             // first motion after a long absence
 const char* layersCurrentName();
 bool   layersAwayHalo(uint32_t now);   // nobody present: clears the frame, draws the warning halo if there is one

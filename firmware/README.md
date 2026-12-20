@@ -70,7 +70,7 @@ public services, so every feature that needs them waits until the cloud is onlin
 | New Year's Eve | 31 Dec 23:59: seconds countdown, halo fills up; at 00:00 fireworks and „Frohes neues Jahr“ until 00:10 |
 | Full moon | Slow silver halo while the moon page shows, about ±1 day around full moon |
 | Light | Day and night profile from the LDR with hysteresis; at night the display dims and the halo is a 5 % night light |
-| Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version, whether location and regional key are set). A bar on the bottom row shows how long the touch has been held |
+| Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version, whether location and regional key are set). A bar on the bottom row shows how long the touch has been held. After power-on the IP address scrolls by twice as soon as the Wi-Fi is connected |
 | Wi-Fi | First start opens the hotspot „Wolke-Setup“ for choosing the network. Without a connection for 3 min the hotspot opens again for 5 min, then the saved network is tried again |
 | Calibration | Module layout and colour calibration come from flash, as saved by `hardware_test`; how-to in [`../docs/calibration.md`](../docs/calibration.md) |
 | Current limit | 3 A for matrix and halo together, after calibration |

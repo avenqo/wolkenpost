@@ -17,6 +17,7 @@ static const char* const WEEKDAYS[] = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"
 class InfoLayer : public Layer {
   Scroller sc;
   bool on = false;
+  uint8_t passes = 1;
 public:
   const char* name() const override { return "info"; }
   void show() {
@@ -31,11 +32,19 @@ public:
       snprintf(buf, sizeof buf, "WLAN getrennt | FW " FW_VERSION);
     sc.set(buf);
     on = true;
+    passes = 1;
+  }
+  void showIp() {                                    // once after power-on, as soon as the Wi-Fi is connected
+    char buf[64];
+    snprintf(buf, sizeof buf, "IP %s", netIp().c_str());
+    sc.set(buf);
+    on = true;
+    passes = 2;
   }
   bool active(uint32_t) override { return on; }
   void draw(uint32_t now) override {
     sc.draw(now, C_TEXT);
-    if (sc.passes >= 1) on = false;
+    if (sc.passes >= passes) on = false;
   }
   void ack() override { on = false; }
   void replay() override { show(); }
@@ -523,6 +532,7 @@ void layersDoubleTap(uint32_t now) {
 }
 
 void layersShowInfo() { infoLayer.show(); }
+void layersShowIp()   { infoLayer.showIp(); }
 void layersWelcome()  { welcomeLayer.trigger(); }
 const char* layersCurrentName() { return current ? current->name() : "-"; }
 
