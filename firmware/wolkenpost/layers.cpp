@@ -330,16 +330,11 @@ static bool weatherHalo(uint32_t now) {
     case WK_PARTLY: fillHalo(wx.isDay ? RGB{230, 170, 100} : RGB{70, 70, 130}); break;
     case WK_CLOUDY: fillHalo({120, 120, 135}); break;
     case WK_FOG:    fillHalo(scale({120, 120, 130}, 150 + 60 * sinf(now / 2500.0f))); break;
-    case WK_RAIN:                                     // slow wave running around the halo
-      for (uint16_t i = 0; i < HALO_LEDS; i++)
-        halo[i] = scale({30, 80, 255}, 150 + 105 * sinf(i * 0.5f - now / 350.0f));
+    case WK_RAIN:                                     // blue, breathing slowly (all LEDs together)
+      fillHalo(scale({30, 80, 255}, 185 + 50 * sinf(now / 2000.0f)));
       break;
-    case WK_SNOW:                                     // cold white with twinkling flakes
-      for (uint16_t i = 0; i < HALO_LEDS; i++) {
-        uint32_t h = (i * 2654435761u) ^ ((now / 180) * 40503u);
-        h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
-        halo[i] = (h % 19 == 0) ? RGB{255, 255, 255} : RGB{100, 120, 190};
-      }
+    case WK_SNOW:                                     // cold blue-white, slowly drifting towards white
+      fillHalo(blend({100, 120, 190}, {210, 220, 245}, 60 + 60 * sinf(now / 2500.0f)));
       break;
     case WK_THUNDER: {                                // violet, with a flash now and then
       uint32_t t = now % 7300;
@@ -466,6 +461,9 @@ class BaseLayer : public Layer {
 public:
   const char* name() const override { return "base"; }
   bool isMessage() const override { return false; }
+  uint8_t scene(uint32_t now) const override {        // the weather page turns to min/max after 4 s
+    return page * 2 + (page == WEATHER && now - pageStart >= 4000);
+  }
   bool active(uint32_t) override { return true; }
   void draw(uint32_t now) override {
     if (!pageStart) pageStart = now;
@@ -505,6 +503,49 @@ static Layer* lastMessage = nullptr;
 
 void layersBegin() { randomSeed(esp_random()); }
 
+// Soft changes: a new page or message fades out the old content and fades in the new one;
+// a new halo owner crossfades from the colours shown last.
+static RGB      shownFb[W * H], fadeFromFb[W * H];
+static RGB      shownHalo[HALO_LEDS], fadeFromHalo[HALO_LEDS];
+static uint32_t pageFadeStart = 0, haloFadeStart = 0;
+static bool     pageFading = false, haloFading = false;
+static uint16_t lastScene = 0xFFFF;
+static const void* lastHaloOwner = nullptr;
+static const char NIGHT_LIGHT = 0;               // its address marks the night light as halo owner
+
+static void applyPageFade(uint32_t now, uint16_t key) {
+  if (key != lastScene) {
+    if (lastScene != 0xFFFF) {
+      memcpy(fadeFromFb, shownFb, sizeof fb);
+      pageFadeStart = now;
+      pageFading = true;
+    }
+    lastScene = key;
+  }
+  if (pageFading) {
+    uint32_t a = now - pageFadeStart, half = PAGE_FADE_MS / 2;
+    if (a >= PAGE_FADE_MS) pageFading = false;
+    else if (a < half) for (uint16_t i = 0; i < W * H; i++) fb[i] = scale(fadeFromFb[i], 255 - a * 255 / half);
+    else               for (uint16_t i = 0; i < W * H; i++) fb[i] = scale(fb[i], (a - half) * 255 / half);
+  }
+  memcpy(shownFb, fb, sizeof fb);
+}
+
+static void applyHaloFade(uint32_t now, const void* owner) {
+  if (owner != lastHaloOwner) {
+    memcpy(fadeFromHalo, shownHalo, sizeof halo);
+    haloFadeStart = now;
+    haloFading = true;
+    lastHaloOwner = owner;
+  }
+  if (haloFading) {
+    uint32_t a = now - haloFadeStart;
+    if (a >= HALO_FADE_MS) haloFading = false;
+    else for (uint16_t i = 0; i < HALO_LEDS; i++) halo[i] = blend(fadeFromHalo[i], halo[i], a * 255 / HALO_FADE_MS);
+  }
+  memcpy(shownHalo, halo, sizeof halo);
+}
+
 Layer* layersDraw(uint32_t now) {
   Layer* top = nullptr;
   for (Layer* l : LAYERS) if (l->active(now)) { top = l; break; }
@@ -514,10 +555,15 @@ Layer* layersDraw(uint32_t now) {
     current = top;
   }
   if (top) top->draw(now);
-  bool haloDone = false;
+  uint8_t idx = 0;
+  for (uint8_t i = 0; i < sizeof LAYERS / sizeof LAYERS[0]; i++) if (LAYERS[i] == top) idx = i + 1;
+  applyPageFade(now, idx << 8 | (top ? top->scene(now) : 0));
+
+  const void* owner = nullptr;
   for (Layer* l : LAYERS)
-    if ((l->haloAlways() || l->active(now)) && l->drawHalo(now)) { haloDone = true; break; }
-  if (!haloDone && night()) fillHalo(C_WARM);   // night light (halo level is ~5 % at night)
+    if ((l->haloAlways() || l->active(now)) && l->drawHalo(now)) { owner = l; break; }
+  if (!owner && night()) { fillHalo(C_WARM); owner = &NIGHT_LIGHT; }   // night light (halo level is ~5 % at night)
+  applyHaloFade(now, owner);
   return top;
 }
 

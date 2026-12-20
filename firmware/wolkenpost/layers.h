@@ -22,6 +22,7 @@ public:
   virtual bool isMessage() const { return true; } // tap acknowledges a message; on the base it turns the page
   virtual void ack() {}                           // tap while this layer shows
   virtual void replay() {}                        // double tap: show again
+  virtual uint8_t scene(uint32_t now) const { (void)now; return 0; }   // a change fades the display over
 };
 
 void   layersBegin();

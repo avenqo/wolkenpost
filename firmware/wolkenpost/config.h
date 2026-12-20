@@ -45,6 +45,8 @@ const uint8_t  DISP_DAY_MAX    = 160;   // ... and at LDR_FULL
 const uint8_t  HALO_NIGHT      = 13;    // halo level at night: about 5 % (night light)
 const uint8_t  HALO_DAY        = 150;   // halo level in the day profile
 const uint16_t FADE_MS         = 800;   // display fades in and out over this time
+const uint16_t PAGE_FADE_MS    = 600;   // page or message change: old content fades out, new fades in
+const uint16_t HALO_FADE_MS    = 1200;  // halo crossfades when another layer takes it over
 
 // ---------- network and time ----------
 const char* const AP_NAME   = "Wolke-Setup";   // hotspot for the Wi-Fi setup
