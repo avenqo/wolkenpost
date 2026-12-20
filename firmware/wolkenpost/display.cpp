@@ -5,34 +5,56 @@
 
 RGB fb[W * H];
 RGB halo[HALO_LEDS];
+RGB C_CLOCK = DEF_CLOCK, C_DATE = DEF_DATE, C_MOON = DEF_MOON;
 
 static Adafruit_NeoPixel stripMatrix(MATRIX_LEDS, PIN_MATRIX, NEO_GRB + NEO_KHZ800);
 static Adafruit_NeoPixel stripHalo(HALO_LEDS, PIN_HALO, NEO_GRB + NEO_KHZ800);
 
-// Calibration and layout, written by the hardware test ("save") into the namespace "wolke".
+// Calibration and layout in the namespace "wolke". The hardware test ("save") writes all of it; the web
+// interface writes the gains ("pix", "pan") and the colours ("col"), never the layout.
 static uint8_t pixGain[MATRIX_LEDS][3];   // per LED, by chain index
 static uint8_t panGain[MODULES][3];       // per panel, by chain position
 static uint8_t moduleOrder[MODULES];
 static uint8_t moduleRot[MODULES];
 static bool    mirror = false;
 
-void displayBegin() {
+static bool dirty = false;
+
+static void loadFromFlash() {
   memset(pixGain, 255, sizeof pixGain);
   memset(panGain, 255, sizeof panGain);
   memcpy(moduleOrder, DEFAULT_MODULE_ORDER, MODULES);
   memcpy(moduleRot, DEFAULT_MODULE_ROT, MODULES);
+  mirror = false;
+  C_CLOCK = DEF_CLOCK; C_DATE = DEF_DATE; C_MOON = DEF_MOON;
+  dirty = false;
   Preferences prefs;
-  if (prefs.begin("wolke", true)) {
-    if (prefs.getBytesLength("pix") == sizeof pixGain) prefs.getBytes("pix", pixGain, sizeof pixGain);
-    if (prefs.getBytesLength("pan") == sizeof panGain) prefs.getBytes("pan", panGain, sizeof panGain);
-    if (prefs.getBytesLength("order") == MODULES) prefs.getBytes("order", moduleOrder, MODULES);
-    if (prefs.getBytesLength("rot") == MODULES) prefs.getBytes("rot", moduleRot, MODULES);
-    if (prefs.isKey("mirror")) mirror = prefs.getBool("mirror");
-    prefs.end();
-    Serial.println("[disp] calibration and layout loaded from flash");
-  } else {
+  if (!prefs.begin("wolke", true)) {               // fails when nothing was ever saved
     Serial.println("[disp] no calibration in flash, using defaults");
+    return;
   }
+  bool pix = prefs.getBytesLength("pix") == sizeof pixGain;
+  bool pan = prefs.getBytesLength("pan") == sizeof panGain;
+  if (pix) prefs.getBytes("pix", pixGain, sizeof pixGain);
+  if (pan) prefs.getBytes("pan", panGain, sizeof panGain);
+  if (prefs.getBytesLength("order") == MODULES) prefs.getBytes("order", moduleOrder, MODULES);
+  if (prefs.getBytesLength("rot") == MODULES) prefs.getBytes("rot", moduleRot, MODULES);
+  if (prefs.isKey("mirror")) mirror = prefs.getBool("mirror");
+  RGB col[3];
+  if (prefs.getBytesLength("col") == sizeof col) {
+    prefs.getBytes("col", col, sizeof col);
+    C_CLOCK = col[0]; C_DATE = col[1]; C_MOON = col[2];
+  }
+  prefs.end();
+  Serial.printf("[disp] from flash: pixel gains %s, module gains %s\n", pix ? "yes" : "no", pan ? "yes" : "no");
+  for (uint8_t p = 0; p < MODULES; p++) {
+    const uint8_t* g = panGain[moduleOrder[p]];
+    Serial.printf("[disp]   p %u %u %u %u\n", p + 1, g[0], g[1], g[2]);
+  }
+}
+
+void displayBegin() {
+  loadFromFlash();
   stripMatrix.begin();
   stripHalo.begin();
   clearAll();
@@ -50,6 +72,58 @@ static uint16_t XY(uint8_t x, uint8_t y) {
   if (mirror) lx = 7 - lx;
   return moduleOrder[place] * 64 + ly * 8 + lx;
 }
+
+// ---------- calibration ----------
+RGB calPanel(uint8_t place) {
+  const uint8_t* g = panGain[moduleOrder[place % MODULES]];
+  return { g[0], g[1], g[2] };
+}
+
+void calSetPanel(uint8_t place, RGB v) {
+  uint8_t* g = panGain[moduleOrder[place % MODULES]];
+  g[0] = v.r; g[1] = v.g; g[2] = v.b;
+  dirty = true;
+}
+
+RGB calPixel(uint8_t x, uint8_t y) {
+  const uint8_t* g = pixGain[XY(x % W, y % H)];
+  return { g[0], g[1], g[2] };
+}
+
+void calSetPixel(uint8_t x, uint8_t y, RGB v) {
+  uint8_t* g = pixGain[XY(x % W, y % H)];
+  g[0] = v.r; g[1] = v.g; g[2] = v.b;
+  dirty = true;
+}
+
+void calSetColour(uint8_t which, RGB c) {
+  (which == 0 ? C_CLOCK : which == 1 ? C_DATE : C_MOON) = c;
+  dirty = true;
+}
+
+bool calSave() {
+  Preferences prefs;
+  if (!prefs.begin("wolke", false)) return false;
+  RGB col[3] = { C_CLOCK, C_DATE, C_MOON };
+  bool ok = prefs.putBytes("pix", pixGain, sizeof pixGain) == sizeof pixGain;
+  ok &= prefs.putBytes("pan", panGain, sizeof panGain) == sizeof panGain;
+  ok &= prefs.putBytes("col", col, sizeof col) == sizeof col;
+  prefs.end();
+  if (ok) dirty = false;
+  Serial.printf("[disp] calibration %s\n", ok ? "saved to flash" : "NOT saved (flash error)");
+  return ok;
+}
+
+void calRevert() { loadFromFlash(); }
+
+void calReset() {
+  memset(pixGain, 255, sizeof pixGain);
+  memset(panGain, 255, sizeof panGain);
+  C_CLOCK = DEF_CLOCK; C_DATE = DEF_DATE; C_MOON = DEF_MOON;
+  dirty = true;
+}
+
+bool calDirty() { return dirty; }
 
 void clearAll() {
   memset(fb, 0, sizeof fb);

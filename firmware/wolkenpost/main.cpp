@@ -10,6 +10,7 @@
 #include "warnings.h"
 #include "ota.h"
 #include "web.h"
+#include "calib.h"
 
 static uint32_t lastActivity = 0;     // last motion or touch
 static uint32_t lastMotion = 0;       // last PIR motion (for "Willkommen zurück")
@@ -41,6 +42,8 @@ static void printHelp() {
     "  wx test <code> <temp> | wx test off   pretend a weather (WMO code) for 30 min\n"
     "  warn              show the warnings and fetch them again now\n"
     "  warn test <1..4> [text] | warn test off   pretend a warning for 30 min\n"
+    "  p 2 165 210 210 | p a b-10 | x 5 3 200 255 255   calibration gains as in the hardware test (RAM)\n"
+    "  cal               print the calibration | cal save | cal revert (load from flash) | cal reset (all 255)\n"
     "  update            show the update state and ask GitHub again now\n"
     "  update install    install the newer version from GitHub (same as the button in the web interface)\n"
     "  wifi              open the setup hotspot now\n"
@@ -131,6 +134,15 @@ static void handleSerial(uint32_t now) {
       if (lvl >= 1 && lvl <= 4) { warningsTest(lvl, sp ? sp + 1 : nullptr); warningsPrint(); }
       else Serial.println("format: warn test 3 Amtliche WARNUNG vor ORKANBÖEN");
     }
+    else if (cmd.startsWith("p ") || cmd.startsWith("x ")) {
+      String err;
+      calCommands(cmd.c_str(), err);
+      Serial.print(err.length() ? err : calExport());
+    }
+    else if (cmd == "cal") Serial.print(calExport());
+    else if (cmd == "cal save") calSave();
+    else if (cmd == "cal revert") { calRevert(); Serial.print(calExport()); }
+    else if (cmd == "cal reset") { calReset(); Serial.println("all gains 255, default colours (cal save to keep)"); }
     else if (cmd == "update") { otaPrint(); otaCheckNow(); }
     else if (cmd == "update install") Serial.println(otaInstallNow() ? "installing, see [ota] messages" : "nothing to install (run 'update' first) or busy");
     else if (cmd == "wifi") netOpenSetup();
@@ -209,6 +221,12 @@ void loop() {
 
   clearAll();
   int8_t prog = otaProgress();
+  uint8_t calLvl = 0;
+  if (prog < 0 && calPreviewDraw(now, calLvl)) {       // calibration preview from the web interface
+    fade = 1;
+    if (otaTryLockLeds()) { lastMa = show(calLvl, 0); otaUnlockLeds(); }
+    return;
+  }
   if (prog >= 0) {                                     // update running: always visible, also while paused or away
     fade = 1;
     drawCentered("Update", C_UPDATE_TEXT, SMALL);

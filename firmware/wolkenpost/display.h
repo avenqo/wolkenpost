@@ -20,6 +20,20 @@ int16_t textWidth(const char* utf8, Font f, bool fixedDigits = false);
 int16_t drawText(int16_t x, int16_t y, const char* utf8, RGB c, Font f, bool fixedDigits = false);
 void    drawCentered(const char* utf8, RGB c, Font f, bool fixedDigits = false);
 
+// ---------- calibration ----------
+// Gains 0..255 per colour channel; 255 leaves a channel unchanged, so gains can only darken.
+// Places count 0..3 from left to right as seen from the front; x 0..31, y 0..7 as for setPx.
+// Changes take effect on the next frame and stay in RAM until calSave() writes them to flash.
+RGB  calPanel(uint8_t place);
+void calSetPanel(uint8_t place, RGB gain);
+RGB  calPixel(uint8_t x, uint8_t y);
+void calSetPixel(uint8_t x, uint8_t y, RGB gain);
+void calSetColour(uint8_t which, RGB c);   // 0 clock, 1 date, 2 moon (C_CLOCK, C_DATE, C_MOON)
+bool calSave();                            // gains and colours to flash; false on a flash error
+void calRevert();                          // back to what is in flash
+void calReset();                           // all gains 255 and default colours (in RAM, until calSave)
+bool calDirty();                           // changed since the last load or save
+
 // One frame to the LEDs. dispLevel and haloLevel 0..255; returns the estimated current in mA.
 uint16_t show(uint8_t dispLevel, uint8_t haloLevel);
 

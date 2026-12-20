@@ -78,6 +78,8 @@ const uint32_t OTA_CHECK_MS        = 24UL * 3600 * 1000;    // then once a day (
 const uint32_t OTA_RETRY_MS        = 30UL * 60 * 1000;      // after a failed check
 const uint32_t OTA_CONFIRM_MS      = 10UL * 60 * 1000;      // a new image must get online within this time, else rollback
 
+const uint32_t CAL_PREVIEW_MS      = 5UL * 60 * 1000;       // calibration preview ends this long after the last request
+
 // ---------- temperature ----------
 const uint32_t TEMP_INTERVAL_MS = 60000;
 const float    TEMP_OFFSET      = 0.0f;   // add to the reading if the sensor reads high or low (tune)
@@ -85,11 +87,14 @@ const float    TEMP_OFFSET      = 0.0f;   // add to the reading if the sensor re
 // ---------- colours ----------
 struct RGB { uint8_t r, g, b; };
 const RGB C_BLACK   = {0, 0, 0};
-const RGB C_CLOCK   = {255, 190, 120};   // warm white
-const RGB C_DATE    = {150, 190, 255};   // soft blue
+// Clock, date and moon colours can be changed in the web interface (kept in flash, namespace "wolke");
+// these are the defaults.
+const RGB DEF_CLOCK = {255, 190, 120};   // warm white
+const RGB DEF_DATE  = {150, 190, 255};   // soft blue
+const RGB DEF_MOON  = {200, 200, 215};
+extern RGB C_CLOCK, C_DATE, C_MOON;      // defined in display.cpp
 const RGB C_TEXT    = {255, 220, 170};
 const RGB C_WARM    = {255, 150, 50};    // halo night light, welcome
-const RGB C_MOON    = {200, 200, 215};
 const RGB C_MOON_DK = {10, 10, 16};
 const RGB C_HINT    = {120, 120, 120};   // grey for status hints
 const RGB C_COLD    = {120, 170, 255};   // temperatures below 0 °C, daily minimum

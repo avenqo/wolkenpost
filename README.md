@@ -21,7 +21,7 @@ wiring in [`docs/wiring.html`](docs/wiring.html).
 | --- | --- |
 | Mechanics (front, base, grid, clamps, glued parts) | Front and base printed and joined with hot glue; frame and clamps corrected since, see Open points |
 | Schematic | Complete (KiCad, rev 4); no PCB, wired by hand |
-| Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA). Web interface (http://wolkenpost.local) with location settings and signed updates from GitHub Releases on button press |
+| Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA). Web interface (http://wolkenpost.local) with location settings, colour calibration and signed updates from GitHub Releases on button press |
 | Server side (JSON, feeds) | Concept only |
 
 ## Conventions
@@ -108,6 +108,8 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
   (NINA) hand their results to the display under a spinlock.
 - `place.cpp`: coordinates and regional key in flash (namespace `place`), set in the web interface or with the serial
   commands `loc` and `ars`.
+- `calib.cpp`: calibration preview (test colour on selected modules, ends 5 min after the last request) and the
+  command lines `p` / `x` shared with the hardware test, for the web interface and the serial console.
 - `web.cpp`: web server in the main loop while online (stops while the setup hotspot uses port 80), mDNS `wolkenpost.local`.
 - `ota.cpp`: update check in the fetch task, install on request only, signature check (`ota_key.h`), rollback unless
   the new image gets online within 10 min. Releases: `firmware/tools/release.sh --publish`, see `docs/ota.md`.
@@ -116,8 +118,8 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
 
 ### Flash data shared with `hardware_test`
 
-Preferences namespace `wolke`, written by `hardware_test` (`save`), read by `display.cpp`.
-Keep the format compatible:
+Preferences namespace `wolke`, written by `hardware_test` (`save`) and by the web interface (gains and colours,
+never the layout), read by `display.cpp`. Keep the format compatible:
 
 | Key | Content |
 | --- | --- |
@@ -126,6 +128,7 @@ Keep the format compatible:
 | `order` | 4 bytes: chain position per place, left to right |
 | `rot` | 4 bytes: rotation per place, 0..3 |
 | `mirror` | bool |
+| `col` | 9 bytes: R, G, B of the clock, date and moon colours (web interface only; defaults `DEF_*` in `config.h`) |
 
 Without saved data the firmware uses the layout defaults from `config.h` and no colour calibration.
 How to calibrate: [`docs/calibration.md`](docs/calibration.md).

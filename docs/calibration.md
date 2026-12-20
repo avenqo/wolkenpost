@@ -2,23 +2,46 @@
 
 WS2812B modules from different batches, and even single LEDs on one module, differ in brightness and tint.
 Behind the white window this shows as one module looking bluer or brighter than its neighbour, or a single
-cell that stands out. The hardware test can store correction gains in flash; the main firmware applies them
-to every frame.
-
-Everything is stored in the Preferences namespace `wolke` (format in the [README](../README.md#flash-data-shared-with-hardware_test)).
-Every command is one line in the serial monitor: type it including its numbers or letters, separated by spaces,
-then press Enter. `c w` means c, space, w, Enter, not two separate inputs.
+cell that stands out. The main firmware applies correction gains from flash to every frame.
 
 Gains go from 0 to 255; 255 leaves a channel unchanged. **Gains can only darken**, so the dimmest module or the
 most strongly tinted one sets the reference and the others are brought down to it.
 
-## What you need
+Everything is stored in the Preferences namespace `wolke` (format in the [README](../README.md#flash-data-shared-with-hardware_test)).
+There are two ways to set the gains; both use the same data.
+
+## In the web interface (main firmware)
+
+Open http://wolkenpost.local (or the IP from the info page), section "Farben und Kalibrierung".
+
+1. **Vorschau**: pick a test colour (Uhrzeit, Datum, Mond, Weiß, Rot, Grün, Blau). The cloud shows it on the
+   ticked modules instead of the normal pages, and goes back to normal 5 minutes after the last change, or with "Aus".
+2. **Module in der Vorschau**: tick two neighbours to compare them (method as in section 3 below: one channel at a time).
+3. **Helligkeit**: the main firmware runs at about 24–160 by day and 4 at night; judge at 60–100.
+4. **Modul 1–4, R/G/B**: the sliders change the module gains live. "Uhrzeit" and "Mond" show the colours the
+   cloud actually uses, which is where differences between modules are easiest to see (the moon sits on modules 2 and 3).
+5. **Farben der Anzeige**: the clock, date and moon colours themselves can be changed here.
+6. **Befehle wie im Testprogramm**: the same `p` and `x` lines as in the hardware test (also single pixels).
+   The field shows the current values, so it doubles as an export; paste old notes and press "Übernehmen".
+7. **Speichern** writes gains and colours to flash. Until then every change is lost at the next restart;
+   "Verwerfen" goes back to what is in flash, "Alles zurücksetzen" sets all gains to 255 and the default colours.
+
+The serial console of the main firmware understands the same lines (`p 2 165 210 210`, `x 5 3 200 255 255`) plus
+`cal` (print), `cal save`, `cal revert` and `cal reset`.
+
+## With the hardware test
+
+The hardware test can also write the gains, together with the module layout. Every command is one line in the
+serial monitor: type it including its numbers or letters, separated by spaces, then press Enter. `c w` means c,
+space, w, Enter, not two separate inputs.
+
+### What you need
 
 - The assembled cloud with the front on, hanging or standing in the place and light where it will be used.
 - The LEDs on the 5 V supply (not USB), the ESP32 on USB.
 - Arduino IDE or `arduino-cli`, serial monitor at 115200 baud with line ending "Newline".
 
-## 1. Flash the hardware test
+### 1. Flash the hardware test
 
 ```sh
 arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/hardware_test
@@ -32,13 +55,13 @@ Use the same partition scheme as the main firmware. The flash data survive uploa
 At start the test loads what is already saved (`[INFO] layout and calibration loaded from flash`), so you can
 continue an earlier calibration.
 
-## 2. Check the layout
+### 2. Check the layout
 
 1. Type `2`. Expected: "1 2 3 4" readable from left to right and a red pixel in the top-left corner of every module.
 2. If not: `1` shows the chain order; then `o 2143` (the numbers from test 1, left to right), `r` / `r 3` to rotate,
    `m` to mirror. The built cloud uses order `{3, 2, 1, 0}` (shown as `o 4321`), rotation 2 for every module, no mirror.
 
-## 3. Find the lever: compare two modules channel by channel
+### 3. Find the lever: compare two modules channel by channel
 
 A tint is hard to judge, the brightness of one pure colour is easy. So compare the modules one colour at a time,
 two at a time, and the channel that differs is the one to correct.
@@ -54,7 +77,7 @@ two at a time, and the channel that differs is the one to correct.
 If one channel differs a lot *inside* a module (single pixels much brighter in one colour), that is LED scatter,
 not a module difference; see section 5 (single pixels) or accept it.
 
-## 4. Match the modules by tint (shortcut)
+### 4. Match the modules by tint (shortcut)
 
 You do not need to work out numbers. Start from a preset, then nudge one colour at a time and look.
 The place counts 1–4 from left to right as seen from the front; `a` means all four modules.
@@ -83,7 +106,7 @@ The place counts 1–4 from left to right as seen from the front; `a` means all 
 
 The gains follow the module, not the place: if you change the order with `o` afterwards, each module keeps its gain.
 
-## 5. Single pixels (optional)
+### 5. Single pixels (optional)
 
 Only needed if one cell stands out against its neighbours.
 
@@ -92,7 +115,7 @@ Only needed if one cell stands out against its neighbours.
 2. `x <x> <y> <r> <g> <b>` sets its gain, e.g. `x 17 4 220 235 255`. The mark stops blinking.
 3. Pixel gains multiply with the module gain.
 
-## 6. Save and check
+### 6. Save and check
 
 1. `s` prints the layout and all gains. Copy the output into a note: it is the only backup besides the flash.
 2. `save` writes everything to flash. Expected: `[ OK ] layout and calibration saved`.

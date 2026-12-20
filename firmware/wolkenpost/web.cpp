@@ -5,6 +5,8 @@
 #include "weather.h"
 #include "warnings.h"
 #include "ota.h"
+#include "display.h"
+#include "calib.h"
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <ArduinoJson.h>
@@ -27,6 +29,14 @@ button{padding:.55rem 1rem;border:0;border-radius:.4rem;background:#3a6ff0;color
 button.sec{background:#3a4458}button:disabled{opacity:.45;cursor:default}
 progress{width:100%;height:.9rem;margin-top:.6rem}pre{white-space:pre-wrap;font:inherit;font-size:.9rem;color:#c9cfdb;margin:.4rem 0}
 .row{display:flex;gap:.6rem}.row>div{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem}.chips button{margin:0;padding:.4rem .7rem;background:#3a4458}.chips button.on{background:#3a6ff0}
+.chips label{display:inline-flex;align-items:center;gap:.25rem;margin:0 .8rem 0 0;font-size:1rem}
+.gains{display:grid;grid-template-columns:auto 1fr 2.6rem;gap:.15rem .5rem;align-items:center;margin-top:.4rem}
+.gains b{grid-column:1/4;font-weight:600;margin-top:.5rem}.gains input{width:100%}.gains span{text-align:right;font-variant-numeric:tabular-nums}
+.r{color:#ff8a7a}.g{color:#7fd18b}.b{color:#6cb8ff}
+.cols{display:grid;grid-template-columns:auto 3.5rem auto;gap:.4rem .6rem;align-items:center}
+input[type=color]{width:3.5rem;height:2rem;border:0;background:none;padding:0}
+textarea{width:100%;box-sizing:border-box;min-height:8rem;background:#0f131b;color:inherit;border:1px solid #3a4458;border-radius:.4rem;font-family:monospace;font-size:.9rem;padding:.5rem}
 </style></head><body>
 <h1>☁️ Wolkenpost</h1>
 <section><h2>Status</h2><div id="info" class="muted">…</div></section>
@@ -48,6 +58,31 @@ progress{width:100%;height:.9rem;margin-top:.6rem}pre{white-space:pre-wrap;font:
 <label for="ars">Regionalschlüssel (12 Ziffern)</label><input type="text" id="ars" inputmode="numeric" placeholder="110000000000">
 <button id="save">Speichern</button> <span id="saved" class="muted"></span>
 </section>
+<section><h2>Farben und Kalibrierung</h2>
+<p class="muted">Die Vorschau zeigt eine Testfarbe auf den gewählten Modulen statt der normalen Anzeige.
+Sie endet 5 Minuten nach der letzten Änderung von selbst. Module zählen von links nach rechts, von vorn gesehen.
+Werte unter 255 dunkeln einen Kanal ab; das dunkelste Modul ist der Maßstab.</p>
+<label>Vorschau</label>
+<div class="chips" id="views"></div>
+<label>Module in der Vorschau</label>
+<div class="chips" id="mods"></div>
+<label for="lvl">Helligkeit der Vorschau: <span id="lvlv"></span> <span class="muted">(Tag 24–160, Nacht 4)</span></label>
+<input type="range" id="lvl" min="2" max="160" style="width:100%">
+<div class="gains" id="gains"></div>
+<label>Farben der Anzeige</label>
+<div class="cols">
+<span>Uhrzeit</span><input type="color" id="col0"><span class="muted" id="col0v"></span>
+<span>Datum</span><input type="color" id="col1"><span class="muted" id="col1v"></span>
+<span>Mond (Modul 2 und 3)</span><input type="color" id="col2"><span class="muted" id="col2v"></span>
+</div>
+<button id="coldef" class="sec">Standardfarben</button>
+<details style="margin-top:.8rem"><summary class="muted">Befehle wie im Testprogramm (auch Einzelpixel)</summary>
+<p class="muted">p 2 165 210 210 · p a b-10 · x 5 3 200 255 255 – eine Zeile pro Befehl. Das Feld zeigt die aktuellen Werte.</p>
+<textarea id="cmds" spellcheck="false"></textarea><button id="cmdgo" class="sec">Übernehmen</button><pre id="cmderr" class="bad"></pre>
+</details>
+<button id="calsave">Speichern</button><button id="calrevert" class="sec">Verwerfen</button><button id="calreset" class="sec">Alles zurücksetzen</button>
+<div id="calstate" class="muted"></div>
+</section>
 <section><h2>Gerät</h2><button id="restart" class="sec">Neu starten</button></section>
 <script>
 const $=id=>document.getElementById(id);let filled=false;
@@ -66,6 +101,7 @@ async function load(){
  $('msg').innerHTML=o.message?`<span class=${o.phase=='failed'?'bad':'ok'}>${o.message}</span>`:'';
  $('prog').hidden=!['downloading','uploading','restarting'].includes(o.phase);$('prog').value=o.percent;
  $('install').hidden=!o.available;$('install').disabled=busy;$('check').disabled=busy;$('upload').disabled=busy;
+ if(cal&&s.cal&&s.cal.view!=cal.view&&s.cal.view=='off'){cal.view='off';drawViews()}
  if(!filled){filled=true;if(s.hasCoords){$('lat').value=s.lat;$('lon').value=s.lon}$('ars').value=s.ars}
 }
 $('check').onclick=()=>post('/api/check').then(load);
@@ -76,6 +112,39 @@ $('save').onclick=async()=>{const f=new FormData();['lat','lon','ars'].forEach(k
 $('upload').onclick=()=>{const file=$('file').files[0];if(!file)return;
  const f=new FormData();f.append('firmware',file);const x=new XMLHttpRequest();x.open('POST','/api/upload?size='+file.size);
  $('prog').hidden=false;x.upload.onprogress=e=>{$('prog').value=e.loaded*100/e.total};x.onloadend=load;x.send(f)};
+// ---------- calibration ----------
+const VIEWS=[['off','Aus'],['clock','Uhrzeit'],['date','Datum'],['moon','Mond'],['white','Weiß'],['red','Rot'],['green','Grün'],['blue','Blau']];
+let cal=null;const timers={};
+function later(key,fn,ms=120){timers[key+'f']=fn;if(timers[key])return;timers[key]=setTimeout(()=>{timers[key]=null;timers[key+'f']()},ms)}   // at most one request per 120 ms, always the latest value
+function form(o){const f=new FormData();for(const k in o)f.append(k,o[k]);return f}
+function calState(dirty){$('calstate').innerHTML=dirty?'<span class=new>Ungespeicherte Änderungen</span> – ohne Speichern gehen sie beim Neustart verloren.':'Gespeichert.'}
+function sendPreview(){post('/api/cal/preview',form({view:cal.view,mask:cal.mask,level:cal.level})).then(r=>calState(r.dirty))}
+function drawViews(){$('views').innerHTML='';VIEWS.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.className=cal.view==k?'on':'';
+ b.onclick=()=>{cal.view=k;drawViews();sendPreview()};$('views').append(b)})}
+function drawCal(){
+ drawViews();
+ $('mods').innerHTML='';for(let p=0;p<4;p++){const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.checked=cal.mask>>p&1;
+  c.onchange=()=>{cal.mask=c.checked?cal.mask|1<<p:cal.mask&~(1<<p);if(cal.view=='off')cal.view='white',drawViews();sendPreview()};l.append(c,' '+(p+1));$('mods').append(l)}
+ $('lvl').value=cal.level;$('lvlv').textContent=cal.level;
+ const g=$('gains');g.innerHTML='';
+ cal.panels.forEach((v,p)=>{const h=document.createElement('b');h.textContent='Modul '+(p+1);g.append(h);
+  ['r','g','b'].forEach((ch,i)=>{const l=document.createElement('span');l.className=ch;l.textContent=ch.toUpperCase();l.style.textAlign='left';
+   const r=document.createElement('input');r.type='range';r.min=0;r.max=255;r.value=v[i];const n=document.createElement('span');n.textContent=v[i];
+   r.oninput=()=>{v[i]=+r.value;n.textContent=r.value;later('p'+p,()=>post('/api/cal/panel',form({place:p+1,r:v[0],g:v[1],b:v[2]})).then(x=>{calState(x.dirty);$('cmds').value=x.text||$('cmds').value}))};
+   g.append(l,r,n)})});
+ for(let i=0;i<3;i++){$('col'+i).value=cal.colours[i];$('col'+i+'v').textContent=hexRgb(cal.colours[i])}
+ $('cmds').value=cal.text;calState(cal.dirty)}
+function hexRgb(h){return [1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(' ')}
+async function loadCal(){try{cal=await (await fetch('/api/cal')).json();drawCal()}catch(e){}}
+$('lvl').oninput=()=>{cal.level=+$('lvl').value;$('lvlv').textContent=cal.level;if(cal.view=='off'){cal.view='white';drawViews()}later('lvl',sendPreview)};
+for(let i=0;i<3;i++)$('col'+i).oninput=()=>{const v=$('col'+i).value;cal.colours[i]=v;$('col'+i+'v').textContent=hexRgb(v);
+ later('c'+i,()=>post('/api/cal/colour',form({which:i,hex:v})).then(r=>calState(r.dirty)))};
+$('coldef').onclick=async()=>{for(let i=0;i<3;i++)await post('/api/cal/colour',form({which:i,hex:cal.defaults[i]}));loadCal()};
+$('cmdgo').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:$('cmds').value}));$('cmderr').textContent=r.errors||'';await loadCal();if(r.errors)$('cmderr').textContent=r.errors};
+$('calsave').onclick=async()=>{const r=await post('/api/cal/save');if(!r.ok)$('calstate').innerHTML='<span class=bad>Speichern fehlgeschlagen</span>';else calState(false)};
+$('calrevert').onclick=async()=>{if(confirm('Alle ungespeicherten Änderungen verwerfen?')){await post('/api/cal/revert');loadCal()}};
+$('calreset').onclick=async()=>{if(confirm('Alle Module und Pixel auf 255 und Standardfarben setzen? Erst „Speichern“ macht das dauerhaft.')){await post('/api/cal/reset');loadCal()}};
+loadCal();
 load();setInterval(load,2000);
 </script></body></html>)HTML";
 
@@ -128,6 +197,9 @@ static void handleStatus() {
   j["phase"] = phaseName(o.phase);
   j["percent"] = o.percent;
   j["message"] = o.message;
+  JsonObject c = doc["cal"].to<JsonObject>();
+  c["view"] = calViewName(calView());
+  c["dirty"] = calDirty();
   sendJson(doc);
 }
 
@@ -147,6 +219,84 @@ static void handlePlace() {
   }
   placePrint();
   sendResult(true);
+}
+
+// ---------- calibration ----------
+static void hex(char* out, RGB c) { snprintf(out, 8, "#%02x%02x%02x", c.r, c.g, c.b); }
+
+static bool parseHex(const String& h, RGB& c) {
+  if (h.length() != 7 || h[0] != '#') return false;
+  char* end;
+  uint32_t v = strtoul(h.c_str() + 1, &end, 16);
+  if (*end) return false;
+  c = { uint8_t(v >> 16), uint8_t(v >> 8), uint8_t(v) };
+  return true;
+}
+
+static void calReply(bool ok = true, const char* error = nullptr, bool withText = false) {
+  calKeepAlive();
+  JsonDocument doc;
+  doc["ok"] = ok;
+  if (error) doc["error"] = error;
+  doc["dirty"] = calDirty();
+  if (withText) doc["text"] = calExport();
+  sendJson(doc, ok ? 200 : 400);
+}
+
+static void handleCalGet() {
+  calKeepAlive();
+  JsonDocument doc;
+  doc["view"] = calViewName(calView());
+  doc["mask"] = calPlaceMask();
+  doc["level"] = calLevel();
+  doc["dirty"] = calDirty();
+  JsonArray panels = doc["panels"].to<JsonArray>();
+  for (uint8_t p = 0; p < MODULES; p++) {
+    RGB g = calPanel(p);
+    JsonArray a = panels.add<JsonArray>();
+    a.add(g.r); a.add(g.g); a.add(g.b);
+  }
+  char h[8];
+  JsonArray cols = doc["colours"].to<JsonArray>();
+  for (RGB c : { C_CLOCK, C_DATE, C_MOON }) { hex(h, c); cols.add(h); }
+  JsonArray defs = doc["defaults"].to<JsonArray>();
+  for (RGB c : { DEF_CLOCK, DEF_DATE, DEF_MOON }) { hex(h, c); defs.add(h); }
+  doc["text"] = calExport();
+  sendJson(doc);
+}
+
+static void handleCalPreview() {
+  int level = server.arg("level").toInt();
+  calPreview(calViewFromName(server.arg("view").c_str()), server.arg("mask").toInt(), constrain(level, 1, 255));
+  calReply();
+}
+
+static void handleCalPanel() {
+  int p = server.arg("place").toInt();
+  int r = server.arg("r").toInt(), g = server.arg("g").toInt(), b = server.arg("b").toInt();
+  if (p < 1 || p > MODULES) return calReply(false, "Modul 1 bis 4");
+  calSetPanel(p - 1, { uint8_t(constrain(r, 0, 255)), uint8_t(constrain(g, 0, 255)), uint8_t(constrain(b, 0, 255)) });
+  calReply(true, nullptr, true);
+}
+
+static void handleCalColour() {
+  int which = server.arg("which").toInt();
+  RGB c;
+  if (which < 0 || which > 2 || !parseHex(server.arg("hex"), c)) return calReply(false, "Farbe ungültig");
+  calSetColour(which, c);
+  calReply();
+}
+
+static void handleCalCmd() {
+  String errors;
+  uint16_t n = calCommands(server.arg("text").c_str(), errors);
+  calKeepAlive();
+  JsonDocument doc;
+  doc["ok"] = errors.length() == 0;
+  doc["applied"] = n;
+  doc["errors"] = errors;
+  doc["dirty"] = calDirty();
+  sendJson(doc);
 }
 
 static void handleUploadData() {
@@ -178,6 +328,14 @@ static void start() {
     sendResult(ok, ok ? nullptr : "Kein Update verfügbar oder es läuft schon eines");
   });
   server.on("/api/upload", HTTP_POST, handleUploadDone, handleUploadData);
+  server.on("/api/cal", HTTP_GET, handleCalGet);
+  server.on("/api/cal/preview", HTTP_POST, handleCalPreview);
+  server.on("/api/cal/panel", HTTP_POST, handleCalPanel);
+  server.on("/api/cal/colour", HTTP_POST, handleCalColour);
+  server.on("/api/cal/cmd", HTTP_POST, handleCalCmd);
+  server.on("/api/cal/save", HTTP_POST, [] { bool ok = calSave(); calReply(ok, ok ? nullptr : "Flash-Fehler"); });
+  server.on("/api/cal/revert", HTTP_POST, [] { calRevert(); calReply(); });
+  server.on("/api/cal/reset", HTTP_POST, [] { calReset(); calReply(); });
   server.on("/api/restart", HTTP_POST, [] { sendResult(true); delay(300); ESP.restart(); });
   server.onNotFound([] { server.send(404, "text/plain", "not found"); });
   }
