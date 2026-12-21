@@ -21,7 +21,10 @@ Open http://wolkenpost.local (or the IP from the info page), section "Farben und
 4. **Modulwerte gelten für: Dunkel / Hell**: the modules shift colour differently with brightness, so the module gains
    exist twice, for display level 12 (`CAL_LEVEL_DARK`) and 120 (`CAL_LEVEL_BRIGHT`). The firmware interpolates between
    the two sets by the current level (below 12 the dark set, above 120 the bright set). Picking a set jumps the preview to
-   its level; match the modules there, then do the other set. A calibration from before 0.2.10 becomes the bright set and
+   its level; match the modules there, then do the other set.
+   The two levels (default 12 and 120) can be changed next to the set buttons ("Stufe dunkel", "Stufe hell"); dark must
+   stay below bright, and they are saved with the calibration.
+   A calibration from before 0.2.10 becomes the bright set and
    the dark set starts as a copy of it. Pixel gains are one set for all levels. `p` lines and the export show the chosen set.
    The export and hardware_test's `save` cover only one set: export both sets for a backup, and match the dark set again
    after saving from the hardware test.
