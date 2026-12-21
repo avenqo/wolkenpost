@@ -95,6 +95,17 @@ const uint8_t  CAL_LEVEL_BRIGHT    = 120;   // interpolated in between (the modu
 const uint32_t CAL_PREVIEW_MS      = 5UL * 60 * 1000;       // calibration preview ends this long after the last request
 const uint32_t CAL_MARK_QUIET_MS   = 3000;                  // a marked pixel stops blinking this long after its gain was set
 
+// ---------- messages over Telegram (docs/telegram.md) ----------
+// Bot token and allowed chat IDs are entered in the web interface and kept only in flash (namespace "tg"), never in the code.
+const uint32_t TG_POLL_MS          = 10UL * 60 * 1000;      // ask Telegram for new messages this often
+const uint32_t TG_FIRST_POLL_MS    = 20UL * 1000;           // first poll this long after the clock is set
+const uint8_t  TG_MAX_MSGS         = 8;                     // stored messages (direct, period, countdown together)
+const uint8_t  TG_MAX_DIRECT       = 4;                     // of these at most this many direct messages waiting
+const uint8_t  TG_MAX_CHATS        = 6;                     // allowed chat IDs
+const int16_t  DEF_MSG_SECS        = 15;                    // period message: seconds per turn (web interface)
+const int16_t  DEF_COUNTDOWN_MIN   = 60;                    // countdown: about every 60 min (web interface)
+const uint32_t TG_COUNTDOWN_NEW_MS = 10UL * 1000;           // a new countdown shows this soon after it arrived
+
 // ---------- temperature ----------
 const uint32_t TEMP_INTERVAL_MS = 60000;
 const float    TEMP_OFFSET      = 0.0f;   // default correction added to the reading; set in the web interface (flash namespace "sens")
@@ -118,6 +129,7 @@ const RGB DEF_H_SUN = {255, 150, 40}, DEF_H_CLEAR_NIGHT = {40, 50, 140};
 const RGB DEF_H_PARTLY = {230, 170, 100}, DEF_H_PARTLY_NIGHT = {70, 70, 130};
 const RGB DEF_H_CLOUDY = {120, 120, 135}, DEF_H_FOG = {120, 120, 130}, DEF_H_RAIN = {30, 80, 255};
 const RGB DEF_H_SNOW = {100, 120, 190}, DEF_H_THUNDER = {80, 30, 150};
+const RGB DEF_MSG   = {120, 255, 170};   // Telegram messages: text and halo
 const RGB C_MOON_DK = {10, 10, 16};
 const RGB C_HINT    = {120, 120, 120};   // grey for status hints
 const RGB C_UPDATE  = {0, 90, 160};      // marker pixel bottom right on the clock page: an update is available

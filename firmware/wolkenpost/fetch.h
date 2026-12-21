@@ -1,4 +1,4 @@
-// Wolkenpost – background task for web requests (weather, warnings, update check and download).
+// Wolkenpost – background task for web requests (weather, warnings, Telegram, update check and download).
 // Requests run one after the other on core 0, so the display loop on core 1 never waits for the network.
 #pragma once
 #include "config.h"

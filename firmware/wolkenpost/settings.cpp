@@ -12,6 +12,8 @@ const SetNumInfo SET_NUM[SN_COUNT] = {
   { "fdisp",   "Anzeige an und aus",                       "ms", 100, 5000, DEF_FADE_MS },
   { "fpage",   "Seitenwechsel",                            "ms", 100, 5000, DEF_PAGE_FADE_MS },
   { "fhalo",   "Halo",                                     "ms", 100, 5000, DEF_HALO_FADE_MS },
+  { "msgsecs", "Zeitraum-Nachricht: Dauer pro Runde",      "s",   3, 120, DEF_MSG_SECS },
+  { "cdmin",   "Countdown: etwa alle",                     "min", 5, 720, DEF_COUNTDOWN_MIN },
 };
 
 const SetColInfo SET_COL[SC_COUNT] = {
@@ -28,6 +30,7 @@ const SetColInfo SET_COL[SC_COUNT] = {
   { "rain",    "Regen",                              DEF_H_RAIN },
   { "snow",    "Schnee",                             DEF_H_SNOW },
   { "thunder", "Gewitter",                           DEF_H_THUNDER },
+  { "msg",     "Nachrichten (Telegram)",             DEF_MSG },
 };
 
 static int16_t num[SN_COUNT];

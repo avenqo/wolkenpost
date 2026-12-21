@@ -13,6 +13,8 @@ enum SetNum : uint8_t {
   SN_IN_COLD, SN_IN_HOT,     // indoor temperature: cold colour below, warm colour above (°C)
   SN_OUT_COLD, SN_OUT_HOT,   // outdoor temperature (current value)
   SN_FADE_DISP, SN_FADE_PAGE, SN_FADE_HALO,   // ms
+  SN_MSG_SECS,        // Telegram period message: seconds on screen per turn of the page rotation
+  SN_CD_MIN,          // Telegram countdowns: shown about every this many minutes (±25 % at random)
   SN_COUNT
 };
 enum SetCol : uint8_t {
@@ -20,6 +22,7 @@ enum SetCol : uint8_t {
   SC_TEXT,            // scrolling text and normal temperatures
   SC_COLD, SC_HOT,    // temperatures below / above the thresholds, daily low / high
   SC_W_SUN, SC_W_CLEAR_NIGHT, SC_W_PARTLY, SC_W_PARTLY_NIGHT, SC_W_CLOUDY, SC_W_FOG, SC_W_RAIN, SC_W_SNOW, SC_W_THUNDER,
+  SC_MSG,             // Telegram messages: text, and the halo while a message waits
   SC_COUNT
 };
 
@@ -41,3 +44,4 @@ inline uint32_t pauseMs()          { return setNum(SN_PAUSE_MIN) * 60000UL; }
 inline uint16_t fadeMs()           { return setNum(SN_FADE_DISP); }
 inline uint16_t pageFadeMs()       { return setNum(SN_FADE_PAGE); }
 inline uint16_t haloFadeMs()       { return setNum(SN_FADE_HALO); }
+inline uint32_t countdownEveryMs() { return setNum(SN_CD_MIN) * 60000UL; }

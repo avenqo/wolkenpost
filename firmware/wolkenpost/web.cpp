@@ -10,6 +10,7 @@
 #include "light.h"
 #include "layers.h"
 #include "settings.h"
+#include "telegram.h"
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <ArduinoJson.h>
@@ -48,7 +49,7 @@ h1{font-weight:500;margin:.2rem 0 1rem}h2{font-size:1.05rem;font-weight:600;marg
 section{background:#1b2230;border-radius:.6rem;padding:1rem;margin-bottom:1rem}
 .muted{color:#9aa3b5;font-size:.9rem}.ok{color:#7fd18b}.bad{color:#ff8a7a}.new{color:#6cb8ff;font-weight:600}
 label{display:block;margin:.5rem 0 .2rem;font-size:.9rem}
-input[type=text],input[type=number]{width:100%;box-sizing:border-box;padding:.5rem;border-radius:.4rem;border:1px solid #3a4458;background:#0f131b;color:inherit;font-size:1rem}
+input[type=text],input[type=number],input[type=password]{width:100%;box-sizing:border-box;padding:.5rem;border-radius:.4rem;border:1px solid #3a4458;background:#0f131b;color:inherit;font-size:1rem}
 button{padding:.55rem 1rem;border:0;border-radius:.4rem;background:#3a6ff0;color:#fff;font-size:1rem;margin:.6rem .4rem 0 0;cursor:pointer}
 button.sec{background:#3a4458}button:disabled{opacity:.45;cursor:default}
 progress{width:100%;height:.9rem;margin-top:.6rem}pre{white-space:pre-wrap;font:inherit;font-size:.9rem;color:#c9cfdb;margin:.4rem 0}
@@ -94,6 +95,19 @@ body.wait{visibility:hidden}
 <div><label for="lon">Länge</label><input type="text" id="lon" inputmode="decimal" placeholder="13.405"></div></div>
 <label for="ars">Regionalschlüssel (12 Ziffern)</label><input type="text" id="ars" inputmode="numeric" placeholder="110000000000">
 <button id="save">Speichern</button> <span id="saved" class="muted"></span>
+</section>
+<section><h2>Nachrichten (Telegram)</h2>
+<p class="muted">Über einen eigenen Telegram-Bot kann man der Wolke schreiben. Den Bot legt man in Telegram bei @BotFather
+mit /newbot an und trägt sein Token hier ein. Die Wolke fragt alle 10 Minuten nach neuen Nachrichten. Nur freigegebene
+Chat-IDs kommen auf die Anzeige; wer unbekannt schreibt, bekommt seine ID als Antwort und erscheint hier zum Freigeben.</p>
+<div id="tgstate" class="muted">…</div>
+<label for="tgtok">Bot-Token (wird nicht wieder angezeigt)</label><input type="password" id="tgtok" autocomplete="off" spellcheck="false">
+<label for="tgchats">Freigegebene Chat-IDs, mit Komma getrennt</label><input type="text" id="tgchats" inputmode="numeric" placeholder="123456789, 987654321">
+<button id="tgsave">Speichern</button><button id="tgpoll" class="sec">Jetzt abrufen</button><button id="tgclear" class="sec">Token löschen</button> <span id="tgsaved" class="muted"></span>
+<div id="tgunk" style="margin-top:.6rem"></div>
+<label>Gespeichert auf der Wolke</label>
+<div class="fixed" id="tgmsgs"></div>
+<details style="margin-top:.8rem"><summary class="muted">So schreibt man der Wolke</summary><div id="tghelp" class="muted"></div></details>
 </section>
 <section><h2>Seitenwechsel</h2>
 <p class="muted">Wie viele Sekunden jede Seite der normalen Anzeige stehen bleibt, bevor die nächste kommt. 0 schaltet eine
@@ -252,7 +266,20 @@ const EN={
 'Die Lichtwerte müssen von Stufe zu Stufe steigen':'The light values must rise from step to step',
 'Keine Firmware-Datei im Release':'No firmware file in the release','Lade herunter …':'Downloading …','Download-Adresse ungültig':'Invalid download address',
 'Wartet auf den Download …':'Waiting for the download …','Es läuft schon ein Update':'An update is already running','Wird hochgeladen …':'Uploading …',
-'Hochladen abgebrochen':'Upload aborted','Dateigröße fehlt':'File size missing','Datei installiert, Neustart …':'File installed, restarting …'};
+'Hochladen abgebrochen':'Upload aborted','Dateigröße fehlt':'File size missing','Datei installiert, Neustart …':'File installed, restarting …',
+'Nachrichten (Telegram)':'Messages (Telegram)','Nachrichten':'Messages',
+'Über einen eigenen Telegram-Bot kann man der Wolke schreiben. Den Bot legt man in Telegram bei @BotFather mit /newbot an und trägt sein Token hier ein. Die Wolke fragt alle 10 Minuten nach neuen Nachrichten. Nur freigegebene Chat-IDs kommen auf die Anzeige; wer unbekannt schreibt, bekommt seine ID als Antwort und erscheint hier zum Freigeben.':
+ 'You can write to the cloud through your own Telegram bot. Create the bot in Telegram with @BotFather and /newbot, then enter its token here. The cloud checks for new messages every 10 minutes. Only allowed chat IDs reach the display; whoever writes without being known gets their ID as a reply and shows up here to be allowed.',
+'Bot-Token (wird nicht wieder angezeigt)':'Bot token (is not shown again)','Freigegebene Chat-IDs, mit Komma getrennt':'Allowed chat IDs, separated by commas',
+'Jetzt abrufen':'Check now','Token löschen':'Delete token','Gespeichert auf der Wolke':'Stored on the cloud','So schreibt man der Wolke':'How to write to the cloud',
+'Kein Token':'No token','Token gespeichert':'Token saved','Bot @{0}':'Bot @{0}','gespeichert – leer lassen, um es zu behalten':'saved – leave empty to keep it',
+'{0} ({1}) hat geschrieben, ist aber nicht freigegeben:':'{0} ({1}) wrote but is not allowed:','Freigeben':'Allow','Löschen':'Delete','Nichts gespeichert.':'Nothing stored.',
+'wartet auf Tippen':'waits for a tap','Countdown bis {0}':'Countdown to {0}','von {0}':'from {0}',
+'Token wirklich löschen? Die Wolke bekommt dann keine Nachrichten mehr.':'Really delete the token? The cloud then gets no more messages.',
+'Token sieht nicht richtig aus (Zahl:Zeichenfolge von @BotFather)':'The token does not look right (number:characters from @BotFather)',
+'Chat-IDs: Zahlen, mit Komma getrennt (höchstens 6)':'Chat IDs: numbers separated by commas (at most 6)','Nummer unbekannt':'Unknown number',
+'Antwort 401: Token falsch':'answer 401: wrong token','Zeitraum-Nachricht: Dauer pro Runde':'Period message: time per round','Countdown: etwa alle':'Countdown: about every',
+'Telegram abrufen alle':'Telegram checked every'};
 const EN_RE=[[/^GitHub nicht erreichbar \((.*)\)$/,'GitHub not reachable ($1)'],[/^Download fehlgeschlagen \((.*)\)$/,'Download failed ($1)'],
  [/^Update nicht möglich: (.*)$/,'Update not possible: $1'],[/^Download abgebrochen \((\d+) von (\d+) Bytes\)$/,'Download aborted ($1 of $2 bytes)'],
  [/^Abgelehnt: (.*)$/,'Rejected: $1'],[/^Version (.*) installiert, Neustart …$/,'Version $1 installed, restarting …'],
@@ -269,7 +296,7 @@ const STATIC=[];   // text nodes and attributes of the page as written (German)
 function applyLang(l){LANG=l=='de'?'de':'en';document.documentElement.lang=LANG;$('lang').value=LANG;
  for(const[n,a,v]of STATIC){if(a)n.setAttribute(a,T(v));else n.nodeValue=v.trim()?v.replace(v.trim(),T(v)):v}
  document.body.classList.remove('wait')}
-$('lang').onchange=async()=>{applyLang($('lang').value);await post('/api/lang',form({lang:LANG}));load();if(cal)drawCal();if(lt)drawLight();if(pg)drawPages(pg.secs);if(st)drawSet(false)};
+$('lang').onchange=async()=>{applyLang($('lang').value);await post('/api/lang',form({lang:LANG}));load();if(cal)drawCal();if(lt)drawLight();if(pg)drawPages(pg.secs);if(st)drawSet(false);drawTg()};
 setTimeout(()=>document.body.classList.remove('wait'),2500);
 function wxWhy(s){if(!s.hasCoords)return T('kein Standort');if(!s.online)return T('kein Internet');if(!s.timeOk)return T('Uhrzeit fehlt');
  if(!s.wxTry)return T('noch kein Abruf');return T('letzter Abruf {0}, Antwort {1}, zuletzt ok {2}',ago(s.wxTry),s.wxCode,ago(s.wxOk))}
@@ -277,7 +304,7 @@ function ago(t){if(!t)return T('noch nie');const d=new Date(t*1000);return d.toL
 async function post(url,body){const r=await fetch(url,{method:'POST',body});return r.json().catch(()=>({}))}
 async function load(){
  let s;try{s=await (await fetch('/api/status')).json()}catch(e){$('info').textContent=T('Keine Verbindung zur Wolke …');document.body.classList.remove('wait');return}
- if(s.lang&&!langSet){langSet=true;applyLang(s.lang)}
+ if(s.lang&&!langSet){langSet=true;applyLang(s.lang);drawTg();if(pg)drawPages(pg.secs);if(st)drawSet(false);if(lt)drawLight();if(cal)drawCal()}   // lists drawn before the language was known
  $('info').innerHTML=T('WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min',s.rssi,s.ip,Math.floor(s.uptime/3600),Math.floor(s.uptime%3600/60))+(s.reset?' ('+T('gestartet durch: {0}',T(s.reset))+')':'')+
   (s.temp!==null?' · '+T('Innen {0} °C',s.temp.toFixed(1)):'')+`<br>${T('Wetter:')} ${s.weather?'<span class=ok>ok</span>':'<span class=bad>'+T('fehlt')+'</span> ('+wxWhy(s)+')'} · ${T('Warnungen:')} ${s.ars?'<span class=ok>ok</span>':'<span class=bad>'+T('kein Regionalschlüssel')+'</span>'}`;
  $('fw').textContent=s.fw;const o=s.ota;
@@ -410,8 +437,8 @@ $('pdef').onclick=()=>{drawPages(pg.defaults);$('psaved').textContent=T('Standar
 loadPages();
 // ---------- further settings and fixed values ----------
 let st=null;
-const SN_GROUPS=[['Zeiten',['disp','welcome','pause']],['Temperaturfarben',['incold','inhot','outcold','outhot']],['Überblenden',['fdisp','fpage','fhalo']]];
-const SC_GROUPS=[['Farben',['night','text','cold','hot']],['Halo nach Wetter',['sun','clearn','partly','partlyn','cloudy','fog','rain','snow','thunder']]];
+const SN_GROUPS=[['Zeiten',['disp','welcome','pause']],['Temperaturfarben',['incold','inhot','outcold','outhot']],['Überblenden',['fdisp','fpage','fhalo']],['Nachrichten',['msgsecs','cdmin']]];
+const SC_GROUPS=[['Farben',['night','text','cold','hot','msg']],['Halo nach Wetter',['sun','clearn','partly','partlyn','cloudy','fog','rain','snow','thunder']]];
 function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
 async function loadSet(){try{st=await (await fetch('/api/settings')).json();drawSet(false)}catch(e){}}
 function drawSet(def){const g=$('sets'),c=$('setcols'),x=$('fixed');g.innerHTML=c.innerHTML=x.innerHTML='';
@@ -426,6 +453,39 @@ $('ssave').onclick=async()=>{const o={};st.num.forEach(f=>o[f.key]=$('sn_'+f.key
  const r=await post('/api/settings',form(o)),f=r.field&&st.num.find(n=>n.key==r.field);
  $('ssaved').textContent=r.ok?T('Gespeichert'):f?T(f.label)+': '+T('{0} bis {1}',f.min,f.max)+' '+f.unit:T(r.error||'Fehler');$('ssaved').className=r.ok?'ok':'bad';if(r.ok)loadSet()};
 $('sdef').onclick=()=>{drawSet(true);$('ssaved').textContent=T('Standardwerte eingetragen – zum Übernehmen „Speichern“');$('ssaved').className='muted'};
+// ---------- Telegram ----------
+let tg=null,tgFilled=false;
+const TGHELP={de:`<p><b>Nachricht:</b> einfach Text an den Bot schicken. Er läuft auf der Wolke, bis jemand auf den Ring tippt; dann meldet der Bot „Gelesen“.</p>
+<p><b>Zeitraum:</b> <code>/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!</code><br>Der Text kommt in diesem Zeitraum als eigene Seite zwischen Uhrzeit und Wetter (Dauer unter „Weitere Einstellungen“). Ohne Uhrzeit gilt der ganze Tag, ein Datum allein nur dieser Tag. Jahr nur, wenn nötig: <code>24.12.2027</code>.</p>
+<p><b>Countdown:</b> <code>/countdown 31.12. 23:59 Silvester</code><br>Zeigt etwa einmal pro Stunde „Silvester: noch 10 Tage“, am letzten Tag Stunden und Minuten. Danach verschwindet er.</p>
+<p><code>/liste</code> zeigt alles mit Nummer, <code>/loeschen 2</code> löscht Nummer 2, <code>/loeschen alle</code> alles. <code>/hilfe</code> erklärt es im Chat.</p>
+<p>Emojis kann die Matrix nicht anzeigen, sie fallen weg. Antworten des Bots kommen erst beim nächsten Abruf, also bis zu 10 Minuten später.</p>`,
+en:`<p><b>Message:</b> just send text to the bot. It scrolls on the cloud until someone taps the ring; then the bot reports “Read”.</p>
+<p><b>Period:</b> <code>/period 24.12. 18:00 - 26.12. 22:00 Merry Christmas!</code><br>The text appears as its own page between clock and weather during this period (duration under “More settings”). Without a time the whole day counts, a single date means only that day. Add the year only when needed: <code>24.12.2027</code>. <code>/zeitraum</code> works too.</p>
+<p><b>Countdown:</b> <code>/countdown 31.12. 23:59 New Year</code><br>Shows “New Year: 10 days to go” about once an hour, hours and minutes on the last day. Afterwards it disappears.</p>
+<p><code>/list</code> shows everything with numbers, <code>/delete 2</code> deletes number 2, <code>/delete all</code> everything. <code>/help</code> explains it in the chat.</p>
+<p>The matrix cannot show emojis, they are left out. The bot's replies only come with the next check, so up to 10 minutes later.</p>`};
+async function loadTg(){try{tg=await (await fetch('/api/tg')).json();drawTg()}catch(e){}}
+function tgMsg(t,ok){$('tgsaved').textContent=t;$('tgsaved').className=ok?'ok':'bad'}
+function drawTg(){if(!tg)return;const s=tg,st=$('tgstate');st.innerHTML='';
+ st.append(s.hasToken?el('span',s.bot?T('Bot @{0}',s.bot):T('Token gespeichert'),'ok'):el('span',T('Kein Token'),'bad'));
+ if(s.hasToken)st.append(' · '+(s.tried?T('letzter Abruf {0}, Antwort {1}, zuletzt ok {2}',ago(s.tried),s.code==401?T('Antwort 401: Token falsch'):s.code,ago(s.okAt)):T('noch kein Abruf')));
+ $('tgtok').placeholder=s.hasToken?T('gespeichert – leer lassen, um es zu behalten'):'123456789:AAH…';$('tgclear').hidden=!s.hasToken;
+ if(!tgFilled){tgFilled=true;$('tgchats').value=s.chats.join(', ')}
+ const u=$('tgunk');u.innerHTML='';if(s.unknown){const b=el('button',T('Freigeben'),'sec');b.style.margin='0 0 0 .5rem';
+  b.onclick=()=>{const v=$('tgchats').value.trim();$('tgchats').value=(v?v+', ':'')+s.unknown.id;$('tgsave').onclick()};
+  u.append(el('span',T('{0} ({1}) hat geschrieben, ist aber nicht freigegeben:',s.unknown.name||'?',s.unknown.id)),b)}
+ const m=$('tgmsgs');m.innerHTML='';if(!s.msgs.length)m.append(el('span',T('Nichts gespeichert.'),'muted'));
+ for(const x of s.msgs){const w=x.type==1?T('wartet auf Tippen'):x.type==2?T('{0} bis {1}',fmtTs(x.start),fmtTs(x.end)):T('Countdown bis {0}',fmtTs(x.end));
+  const d=el('span');d.append(el('b',x.num+' · '),w+(x.from?' · '+T('von {0}',x.from):''),el('br'),x.text);d.style.fontWeight='normal';
+  const b=el('button',T('Löschen'),'sec');b.style.margin='0';b.onclick=async()=>{await post('/api/tg/del',form({num:x.num}));loadTg()};m.append(d,b)}
+ $('tghelp').innerHTML=TGHELP[LANG]}
+function fmtTs(t){return new Date(t*1000).toLocaleString(LANG=='de'?'de-DE':'en-GB',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}
+$('tgsave').onclick=async()=>{const o={chats:$('tgchats').value.trim()},t=$('tgtok').value.trim();if(t)o.token=t;
+ const r=await post('/api/tg',form(o));tgMsg(r.ok?T('Gespeichert'):T(r.error||'Fehler'),r.ok);if(r.ok){$('tgtok').value='';tgFilled=false}loadTg()};
+$('tgpoll').onclick=async()=>{await post('/api/tg/poll');tgMsg(T('Jetzt abrufen')+' …',true);setTimeout(loadTg,8000)};
+$('tgclear').onclick=async()=>{if(confirm(T('Token wirklich löschen? Die Wolke bekommt dann keine Nachrichten mehr.'))){const r=await post('/api/tg',form({chats:$('tgchats').value.trim(),clear:1}));tgMsg(r.ok?T('Gespeichert'):T(r.error||'Fehler'),r.ok);loadTg()}};
+loadTg();setInterval(loadTg,15000);
 loadSet();
 loadLight();
 loadCal();
@@ -581,6 +641,7 @@ static void handleSettingsGet() {
   add("Warnquellen", "DWD, MoWaS");
   snprintf(v, sizeof v, "%lu min", WARN_INTERVAL_MS / 60000UL);       add("Warnungen abrufen alle", v);
   snprintf(v, sizeof v, "%lu min", WEATHER_INTERVAL_MS / 60000UL);    add("Wetter abrufen alle", v);
+  snprintf(v, sizeof v, "%lu min", TG_POLL_MS / 60000UL);             add("Telegram abrufen alle", v);
   add("Silvester-Countdown", "an");
   add("Update-Prüfung", "täglich");
   snprintf(v, sizeof v, "%u mA", MAX_MA);                             add("Stromgrenze", v);
@@ -615,6 +676,46 @@ static void handleSettingsSet() {
   const char* err = nullptr;
   bool ok = settingsSet(n, c, err);
   sendResult(ok, err);
+}
+
+// ---------- Telegram ----------
+static void handleTgGet() {                          // never contains the token
+  TgStatus s = tgStatus();
+  JsonDocument doc;
+  doc["hasToken"] = s.hasToken;
+  doc["bot"] = s.bot;
+  doc["tried"] = (uint32_t)s.tried;
+  doc["okAt"] = (uint32_t)s.ok;
+  doc["code"] = s.code;
+  JsonArray c = doc["chats"].to<JsonArray>();
+  for (uint8_t i = 0; i < s.nChats; i++) c.add(String((long long)s.chats[i]));   // as text: JavaScript numbers lose digits
+  if (s.unknownId) {
+    JsonObject u = doc["unknown"].to<JsonObject>();
+    u["id"] = String((long long)s.unknownId);
+    u["name"] = s.unknownName;
+  }
+  JsonArray m = doc["msgs"].to<JsonArray>();
+  TgMsg list[TG_MAX_MSGS];
+  uint8_t n = tgMessages(list);
+  for (uint8_t i = 0; i < n; i++) {
+    JsonObject o = m.add<JsonObject>();
+    o["num"] = list[i].num; o["type"] = list[i].type;
+    o["start"] = list[i].start; o["end"] = list[i].end;
+    o["from"] = list[i].from; o["text"] = list[i].text;
+  }
+  sendJson(doc);
+}
+
+static void handleTgSet() {
+  if (server.hasArg("chats")) {
+    String c = server.arg("chats");
+    if (!tgSetChats(c.c_str())) return sendResult(false, "Chat-IDs: Zahlen, mit Komma getrennt (höchstens 6)");
+  }
+  if (server.hasArg("clear")) { tgSetToken(""); return sendResult(true); }
+  String t = server.arg("token");
+  t.trim();
+  if (t.length() && !tgSetToken(t.c_str())) return sendResult(false, "Token sieht nicht richtig aus (Zahl:Zeichenfolge von @BotFather)");
+  sendResult(true);
 }
 
 // ---------- brightness ----------
@@ -820,6 +921,10 @@ static void start() {
   server.on("/api/pages", HTTP_POST, handlePagesSet);
   server.on("/api/settings", HTTP_GET, handleSettingsGet);
   server.on("/api/settings", HTTP_POST, handleSettingsSet);
+  server.on("/api/tg", HTTP_GET, handleTgGet);
+  server.on("/api/tg", HTTP_POST, handleTgSet);
+  server.on("/api/tg/poll", HTTP_POST, [] { tgPollNow(); sendResult(true); });
+  server.on("/api/tg/del", HTTP_POST, [] { bool ok = tgDelete(server.arg("num").toInt()); sendResult(ok, ok ? nullptr : "Nummer unbekannt"); });
   server.on("/api/light", HTTP_GET, handleLightGet);
   server.on("/api/light", HTTP_POST, handleLightSet);
   server.on("/api/light/save", HTTP_POST, [] { bool ok = lightSave(); lightReply(ok, ok ? nullptr : "Flash-Fehler"); });

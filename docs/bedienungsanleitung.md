@@ -73,6 +73,12 @@ von selbst. Wenn nicht, siehe Abschnitt 8.
 
 ### Besondere Meldungen
 
+- **Nachrichten** – Familie und Freunde können der Wolke über Telegram schreiben. Eine neue Nachricht läuft in Grün
+  als Laufschrift mit dem Namen davor („Heiko: …“), und der Halo „atmet“ grün dazu. Sie läuft so lange, bis man
+  **einmal auf den Ring tippt**; dann erfährt der Absender, dass sie gelesen wurde. Zweimal schnell antippen zeigt die
+  letzte Nachricht noch einmal.
+- **Termine und Countdowns** – zu besonderen Zeiten erscheint zwischen Uhrzeit und Wetter ein kurzer Text, zum Beispiel
+  „Frohe Weihnachten!“. Ab und zu, etwa einmal pro Stunde, läuft ein Countdown durch, etwa „Silvester: noch 10 Tage“.
 - **„Willkommen zurück!“** – erscheint, wenn man nach langer Abwesenheit (über 16 Stunden) wieder da ist.
 - **Silvester** – in der letzten Minute des Jahres zählt die Wolke die Sekunden herunter, um Mitternacht gibt es ein
   Feuerwerk und „Frohes neues Jahr“.
@@ -101,6 +107,8 @@ Blitze.
 
 **Ist die Anzeige aus und es ist dunkel**, leuchtet der Halo als schwaches, warmes Nachtlicht. Bei Tag bleibt er dann
 aus. Während der Pause ist alles aus.
+
+**Bei einer neuen Nachricht** atmet der Halo grün, bis sie mit einem Tippen bestätigt ist.
 
 **Bei einer Warnung** hat der Halo Vorrang und leuchtet in der Farbe der Warnung (siehe Abschnitt 5).
 

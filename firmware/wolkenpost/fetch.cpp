@@ -4,6 +4,7 @@
 #include "weather.h"
 #include "warnings.h"
 #include "ota.h"
+#include "telegram.h"
 #include <HTTPClient.h>
 
 // Root CA bundle of ESP-IDF, if this core links it in. Weak, so the build also works without it.
@@ -58,6 +59,7 @@ static void task(void*) {
       bool ok = warningsFetch();
       nextWarnings = millis() + (ok ? WARN_INTERVAL_MS : FETCH_RETRY_MS);
     }
+    tgFetchTask(millis());                      // Telegram messages (every 10 min) and replies
     otaFetchTask(millis());                     // update check, and the download after "Install"
   }
 }
@@ -65,7 +67,7 @@ static void task(void*) {
 void fetchBegin() {
   Serial.printf("[fetch] HTTPS %s\n", fetchTlsVerified() ? "with certificate check (IDF bundle)"
                                                          : "WITHOUT certificate check (no CA bundle in this core)");
-  xTaskCreatePinnedToCore(task, "fetch", 12288, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(task, "fetch", 16384, nullptr, 1, nullptr, 0);
 }
 
 void fetchWeatherNow()  { wantWeather = true; }

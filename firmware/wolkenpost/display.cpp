@@ -257,6 +257,59 @@ int16_t drawText(int16_t x, int16_t y, const char* s, RGB c, Font f, bool fixedD
   return x;
 }
 
+static bool fontHas(uint32_t cp) {
+  int16_t lo = 0, hi = FONT_GLYPHS - 1;
+  while (lo <= hi) {
+    int16_t mid = (lo + hi) / 2;
+    uint16_t v = pgm_read_word(&FONT_CODEPOINTS[mid]);
+    if (v == cp) return true;
+    if (v < cp) lo = mid + 1; else hi = mid - 1;
+  }
+  return false;
+}
+
+void fontClean(const char* s, char* out, size_t size) {
+  size_t n = 0;
+  bool space = true;                                  // no leading or double spaces
+  auto put = [&](const char* t) {
+    size_t l = strlen(t);
+    if (n + l >= size) return false;
+    memcpy(out + n, t, l); n += l;
+    return true;
+  };
+  while (*s) {
+    uint32_t cp = nextCodepoint(s);
+    const char* rep = nullptr;
+    char one[5] = "";
+    switch (cp) {
+      case '\n': case '\r': case '\t': case 0xA0: rep = " "; break;
+      case 0x2018: case 0x2019: case 0x201A: rep = "'"; break;          // ‘ ’ ‚
+      case 0x201C: case 0x201D: case 0x201E: case 0xAB: case 0xBB: rep = "\""; break;   // “ ” „ « »
+      case 0x2013: case 0x2014: rep = "-"; break;                        // – —
+      case 0x2026: rep = "..."; break;                                   // …
+      case 0x20AC: rep = "EUR"; break;
+      default:
+        if (cp >= 0xC0 && cp <= 0xFF && !fontHas(cp)) {                 // other accents: plain letter (é → e)
+          static const char FOLD[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
+          one[0] = FOLD[cp - 0xC0];
+          rep = one;
+          break;
+        }
+        if (cp >= 0x20 && fontHas(cp)) {                                 // encode back to UTF-8
+          if (cp < 0x80) one[0] = cp;
+          else { one[0] = 0xC0 | (cp >> 6); one[1] = 0x80 | (cp & 0x3F); }   // the fonts end below U+0800
+          rep = one;
+        }
+    }
+    if (!rep) continue;                                                  // emoji and other unknown characters
+    if (rep[0] == ' ' && !rep[1]) { if (space) continue; space = true; }
+    else space = false;
+    if (!put(rep)) break;
+  }
+  while (n && out[n - 1] == ' ') n--;
+  out[n] = 0;
+}
+
 void drawCentered(const char* s, RGB c, Font f, bool fixedDigits) {
   int16_t w = textWidth(s, f, fixedDigits);
   drawText((W - w) / 2, f == BIG ? 0 : 1, s, c, f, fixedDigits);

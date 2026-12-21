@@ -9,6 +9,7 @@
 #include "ota.h"
 #include "web.h"
 #include "settings.h"
+#include "telegram.h"
 #include <math.h>
 #include <Preferences.h>
 
@@ -158,6 +159,117 @@ public:
   }
   void ack() override { finish(); }
   void replay() override { on = false; replayAll = true; lastRead = 0; }
+};
+
+// =====================================================================================
+// 2 Message – a direct message from Telegram scrolls until someone taps; then the sender gets "read".
+//   Several waiting messages come one after the other. The halo breathes in the message colour meanwhile.
+// =====================================================================================
+class MessageLayer : public Layer {
+  Scroller sc;
+  TgMsg list[TG_MAX_MSGS];
+  uint8_t n = 0, showing = 0;          // number of the message on screen, 0 = none
+  uint32_t lastRead = 0;
+  bool replaying = false;              // double tap: the last read message once more
+  char lastText[sizeof sc.text] = "";
+
+  void read(uint32_t now) {
+    if (lastRead && now - lastRead < 1000) return;
+    lastRead = now;
+    n = tgMessages(list);
+  }
+  const TgMsg* first() const {
+    for (uint8_t i = 0; i < n; i++) if (list[i].type == TG_DIRECT) return &list[i];
+    return nullptr;
+  }
+public:
+  const char* name() const override { return "message"; }
+  bool active(uint32_t now) override {
+    read(now);
+    if (replaying) return true;
+    const TgMsg* m = first();
+    if (!m) { showing = 0; return false; }
+    if (m->num != showing) {
+      showing = m->num;
+      char buf[sizeof sc.text];
+      if (m->from[0]) snprintf(buf, sizeof buf, "%s: %s", m->from, m->text);
+      else strlcpy(buf, m->text, sizeof buf);
+      sc.set(buf);
+      Serial.printf("[tg] showing message %u\n", showing);
+    }
+    return true;
+  }
+  void draw(uint32_t now) override {
+    sc.draw(now, setCol(SC_MSG));
+    if (replaying && sc.passes >= 1) { replaying = false; showing = 0; }
+  }
+  bool drawHalo(uint32_t now) override {
+    if (replaying) return false;
+    fillHalo(scale(setCol(SC_MSG), 150 + 100 * sinf(now / 900.0f)));
+    return true;
+  }
+  void ack() override {
+    if (replaying) { replaying = false; showing = 0; return; }
+    if (!showing) return;
+    strlcpy(lastText, sc.text, sizeof lastText);
+    tgAck(showing);
+    showing = 0;
+    lastRead = 0;                      // next message, if any, at once
+  }
+  void replay() override {
+    if (!lastText[0]) return;
+    sc.set(lastText);
+    replaying = true;
+  }
+  uint8_t scene(uint32_t now) const override { (void)now; return replaying ? 0 : showing; }
+};
+
+// =====================================================================================
+// 4 Countdown – "Silvester: noch 10 Tage" for each countdown from Telegram, about every hour (web interface),
+//   at random a little earlier or later; a new countdown shows a few seconds after it arrived.
+// =====================================================================================
+class CountdownLayer : public Layer {
+  Scroller sc;
+  bool on = false;
+  uint32_t due = 0, lastCheck = 0;
+  uint8_t known = 0;                   // countdowns seen at the last check
+  bool started = false;
+  TgMsg list[TG_MAX_MSGS];
+
+  static uint32_t interval() { return countdownEveryMs() / 100 * random(75, 126); }
+public:
+  const char* name() const override { return "countdown"; }
+  bool active(uint32_t now) override {
+    if (on) return true;
+    if (lastCheck && now - lastCheck < 1000) return false;
+    lastCheck = now;
+    if (!timeValid()) return false;
+    uint8_t n = tgMessages(list), c = 0;
+    for (uint8_t i = 0; i < n; i++) c += list[i].type == TG_COUNTDOWN;
+    if (!started) { started = true; known = c; due = now + interval(); }
+    if (c > known) due = now + TG_COUNTDOWN_NEW_MS;
+    known = c;
+    if (!c || (int32_t)(now - due) < 0) return false;
+    char buf[sizeof sc.text] = "", one[sizeof sc.text];
+    time_t t = time(nullptr);
+    for (uint8_t i = 0; i < n; i++) {
+      if (list[i].type != TG_COUNTDOWN) continue;
+      tgCountdownText(list[i], t, one, sizeof one);
+      if (buf[0] && strlen(buf) + strlen(one) + 6 >= sizeof buf) break;
+      if (buf[0]) strlcat(buf, "  +++  ", sizeof buf);
+      strlcat(buf, one, sizeof buf);
+    }
+    sc.set(buf);
+    on = true;
+    due = now + interval();
+    return true;
+  }
+  void draw(uint32_t now) override {
+    sc.draw(now, setCol(SC_MSG));
+    if (sc.passes >= 1) on = false;
+  }
+  void ack() override { on = false; }
+  void replay() override { due = millis(); lastCheck = 0; }
 };
 
 // =====================================================================================
@@ -398,10 +510,31 @@ static float moonPhase(time_t now) {                // 0 = new moon, 0.5 = full 
 }
 
 class BaseLayer : public Layer {
-  enum Page : uint8_t { CLOCK, DATE, WEATHER, INDOOR, MOON, SETUP, PAGES };
+  enum Page : uint8_t { CLOCK, DATE, WEATHER, INDOOR, MOON, MSG, SETUP, PAGES };
   uint8_t page = CLOCK;
   uint32_t pageStart = 0;
   Scroller setupText;
+  Scroller msgText;                                  // period message from Telegram
+  bool msgFits = false;
+  uint8_t msgNum = 0;                                // the period message shown last; the next turn takes the next one
+  TgMsg tg[TG_MAX_MSGS];
+  uint8_t nTg = 0;
+  uint32_t tgRead = 0;
+
+  const TgMsg* periodAfter(uint8_t num) {            // next period message running now, after number num (round robin)
+    uint32_t now = millis();
+    if (!tgRead || now - tgRead > 1000) { tgRead = now; nTg = tgMessages(tg); }
+    time_t t = time(nullptr);
+    const TgMsg* first = nullptr;
+    const TgMsg* next = nullptr;
+    for (uint8_t i = 0; i < nTg; i++) {
+      const TgMsg& m = tg[i];
+      if (m.type != TG_PERIOD || t < (time_t)m.start || t >= (time_t)m.end) continue;
+      if (!first || m.num < first->num) first = &m;
+      if (m.num > num && (!next || m.num < next->num)) next = &m;
+    }
+    return next ? next : first;
+  }
   struct tm t;
 
   uint32_t duration(uint8_t p) const {               // ms; SETUP: 0 = one scroll pass
@@ -411,6 +544,7 @@ class BaseLayer : public Layer {
       case WEATHER: return (secs[S_WX_NOW] + secs[S_WX_DAY]) * 1000UL;
       case INDOOR:  return secs[S_INDOOR] * 1000UL;
       case MOON:    return secs[S_MOON] * 1000UL;
+      case MSG:     return setNum(SN_MSG_SECS) * 1000UL;
     }
     return 0;
   }
@@ -425,6 +559,7 @@ class BaseLayer : public Layer {
       case WEATHER: { Weather wx; return weatherGet(wx); }
       case INDOOR: return tempValid();
       case MOON:   return afterSunset();
+      case MSG:    return timeValid() && periodAfter(0);
       case SETUP:  return netSetupActive();
     }
     return false;
@@ -435,6 +570,12 @@ class BaseLayer : public Layer {
       if (available(p)) { page = p; break; }
     }
     pageStart = now;
+    if (page == MSG) {
+      const TgMsg* m = periodAfter(msgNum);
+      if (m) msgNum = m->num;
+      msgText.set(m ? m->text : "");
+      msgFits = textWidth(msgText.text, BIG) <= W;
+    }
     if (page == SETUP) {
       char buf[80];
       snprintf(buf, sizeof buf, tr("WLAN einrichten: mit dem Handy ins WLAN \"%s\"", "Wi-Fi setup: connect your phone to the Wi-Fi \"%s\""), AP_NAME);
@@ -520,12 +661,14 @@ public:
   const char* name() const override { return "base"; }
   bool isMessage() const override { return false; }
   uint8_t scene(uint32_t now) const override {        // the weather page turns to min/max after its "now" part
+    if (page == MSG) return 16 + msgNum;              // two period messages in a row fade over too
     return page * 2 + weatherDayPart(now);
   }
   bool active(uint32_t) override { return true; }
   void draw(uint32_t now) override {
     if (!pageStart) pageStart = now;
     bool expired = page != SETUP ? (int32_t)(now - pageStart) > (int32_t)duration(page) : setupText.passes >= 1;   // signed: a tap sets pageStart from millis(), after "now"
+    if (page == MSG && !msgFits && msgText.passes < 1) expired = false;   // a long text scrolls through at least once
     if (expired || !available(page)) nextPage(now);
     if (!available(page)) { drawClock(); return; }    // nothing to show yet: "--:--"
     switch (page) {
@@ -534,6 +677,10 @@ public:
       case WEATHER: drawWeather(now); break;
       case INDOOR: drawIndoor(); break;
       case MOON:   drawMoon(); break;
+      case MSG:
+        if (msgFits) drawCentered(msgText.text, setCol(SC_MSG), BIG);
+        else msgText.draw(now, setCol(SC_MSG));
+        break;
       case SETUP:  setupText.draw(now, setCol(SC_TEXT)); break;
     }
   }
@@ -549,12 +696,15 @@ public:
 };
 
 // =====================================================================================
-static InfoLayer    infoLayer;
-static WarningLayer warningLayer;
-static NewYearLayer newYearLayer;
-static WelcomeLayer welcomeLayer;
-static BaseLayer    baseLayer;
-static Layer* const LAYERS[] = { &infoLayer, &warningLayer, &newYearLayer, &welcomeLayer, &baseLayer };
+static InfoLayer      infoLayer;
+static WarningLayer   warningLayer;
+static MessageLayer   messageLayer;
+static NewYearLayer   newYearLayer;
+static CountdownLayer countdownLayer;
+static WelcomeLayer   welcomeLayer;
+static BaseLayer      baseLayer;
+static Layer* const LAYERS[] = { &infoLayer, &warningLayer, &messageLayer, &newYearLayer, &countdownLayer,
+                                 &welcomeLayer, &baseLayer };
 static Layer* current = nullptr;
 static Layer* lastMessage = nullptr;
 

@@ -13,6 +13,7 @@
 #include "web.h"
 #include "calib.h"
 #include "light.h"
+#include "telegram.h"
 
 static uint32_t lastActivity = 0;     // last motion or touch
 static uint32_t lastMotion = 0;       // last PIR motion (for "Willkommen zurück")
@@ -51,6 +52,7 @@ static void printHelp() {
     "  cal               print the calibration | cal save | cal revert (load from flash) | cal reset (all 255)\n"
     "  toff <c>          temperature correction in °C, e.g. toff 1.0 (kept in flash)\n"
     "  light             brightness points and night threshold (set in the web interface)\n"
+    "  tg                Telegram: token set?, allowed chats, stored messages; asks Telegram now\n"
     "  update            show the update state and ask GitHub again now\n"
     "  update install    install the newer version from GitHub (same as the button in the web interface)\n"
     "  matrix off|on     diagnostics: keep the matrix dark (halo keeps running)\n"
@@ -157,6 +159,7 @@ static void handleSerial(uint32_t now) {
     else if (cmd.startsWith("toff ")) {
       if (!tempSetOffset(cmd.substring(5).toFloat())) Serial.println("format: toff 1.0 (-10 to 10 °C)");
     }
+    else if (cmd == "tg") { tgPrint(); tgPollNow(); }
     else if (cmd == "update") { otaPrint(); otaCheckNow(); }
     else if (cmd == "update install") Serial.println(otaInstallNow() ? "installing, see [ota] messages" : "nothing to install (run 'update' first) or busy");
     else if (cmd == "matrix off" || cmd == "matrix on") {
@@ -189,6 +192,7 @@ void setup() {
   sensorsBegin();
   netBegin();
   placeBegin();
+  tgBegin();
   fetchBegin();
   layersBegin();
   lastActivity = lastMotion = millis();

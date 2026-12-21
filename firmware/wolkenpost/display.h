@@ -19,6 +19,9 @@ void fillHalo(RGB c);
 int16_t textWidth(const char* utf8, Font f, bool fixedDigits = false);
 int16_t drawText(int16_t x, int16_t y, const char* utf8, RGB c, Font f, bool fixedDigits = false);
 void    drawCentered(const char* utf8, RGB c, Font f, bool fixedDigits = false);
+// Copies text for the display: keeps the characters the fonts have, turns typographic quotes, dashes and the
+// ellipsis into plain ones, line breaks into spaces, and drops the rest (emojis). Cuts at a whole character.
+void    fontClean(const char* utf8, char* out, size_t size);
 
 // ---------- calibration ----------
 // Gains 0..255 per colour channel; 255 leaves a channel unchanged, so gains can only darken.

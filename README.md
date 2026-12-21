@@ -13,6 +13,7 @@ Made by [luchlabs.de](https://luchlabs.de). Target for the first release: **24 D
 ![Front](docs/images/vorschau.png)
 
 More detail: firmware in [`firmware/README.md`](firmware/README.md), updates over the air in [`docs/ota.md`](docs/ota.md),
+messages over Telegram in [`docs/telegram.md`](docs/telegram.md),
 wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient (German) in
 [`docs/bedienungsanleitung.md`](docs/bedienungsanleitung.md).
 
@@ -22,7 +23,7 @@ wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient 
 | --- | --- |
 | Mechanics (front, base, grid, clamps, glued parts) | Front and base printed and joined with hot glue; frame and clamps corrected since, see Open points |
 | Schematic | Complete (KiCad, rev 4); no PCB, wired by hand |
-| Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA). Web interface (http://wolkenpost.local) with location settings, colour calibration and signed updates from GitHub Releases on button press |
+| Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA), messages, period messages and countdowns over a Telegram bot. Web interface (http://wolkenpost.local) with location settings, colour calibration and signed updates from GitHub Releases on button press |
 | Server side (JSON, feeds) | Concept only |
 
 ## Conventions
@@ -100,14 +101,17 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
   its state and resumes. The halo is asked separately in the same order; `main.cpp` crossfades it with the night light, which shows only
   while the display is off and it is dark.
   Priorities: 0 info, 1 warning, 2 greeting, 3 birthday, 4 countdown, 5 New Year's Eve, 6 welcome back,
-  7 special day, 8 news, 9 base rotation. Implemented: 0, 1, 5, 6, 9.
+  7 special day, 8 news, 9 base rotation. Implemented: 0, 1, 2 (Telegram message), 4 (Telegram countdown, placed after 5),
+  5, 6, 9 (with Telegram period messages as a page).
 - `display.cpp`: `fb[32*8]` and `halo[26]` are drawn at full intensity; `show(dispLevel, haloLevel)` applies the colour
   calibration, the levels and the current limit. Text: UTF-8 in, `BIG` 5 × 7 and `SMALL` 3 × 5 proportional fonts
-  with ä ö ü ß °; other characters become `?`. `Scroller` resumes without jumping.
+  with ä ö ü ß °; other characters become `?` (`fontClean()` prepares outside text: plain quotes, no accents, no emojis). `Scroller` resumes without jumping.
 - `sensors.cpp`: everything non-blocking (DS18B20 with `setWaitForConversion(false)`).
 - `net.cpp`: WiFiManager in non-blocking mode, hotspot "Wolke-Setup"; NTP with `CET-1CEST,M3.5.0,M10.5.0/3`.
 - `fetch.cpp`: web requests one after the other in a task on core 0; `weather.cpp` (Open-Meteo) and `warnings.cpp`
   (NINA) hand their results to the display under a spinlock.
+- `telegram.cpp`: Telegram bot polled every 10 min from the fetch task; token and allowed chat IDs only in flash
+  (namespace `tg`), set in the web interface. See [`docs/telegram.md`](docs/telegram.md).
 - `place.cpp`: coordinates and regional key in flash (namespace `place`), set in the web interface or with the serial
   commands `loc` and `ars`.
 - `calib.cpp`: calibration preview (test colour on selected modules, ends 5 min after the last request) and the
@@ -155,8 +159,10 @@ How to calibrate: [`docs/calibration.md`](docs/calibration.md).
 4. ~~Official warnings from the NINA dashboard~~ done (every 5 min, DWD and MoWaS, level 2 and higher interrupts,
    level 1 only as an icon, halo in the severity colour, dim and steady while nobody is present). Warnings never depend
    on the VPS. The regional key is set over the serial console for now; later it can come from the JSON.
-5. News headlines: the VPS condenses RSS feeds into `headlines`; the ESP limits them per feed and day.
-6. VPS script: reads the source JSON, fetches feeds, derives district key and coordinates from the municipality key,
+5. ~~Messages without a server~~ done in 0.2.11: Telegram bot, direct messages until tapped (sender gets „read“),
+   period messages as a page, countdowns about hourly; see [`docs/telegram.md`](docs/telegram.md).
+6. News headlines: the VPS condenses RSS feeds into `headlines`; the ESP limits them per feed and day.
+7. VPS script: reads the source JSON, fetches feeds, derives district key and coordinates from the municipality key,
    writes the file the cloud downloads.
 
 ## Parts to print

@@ -74,6 +74,7 @@ public services, so every feature that needs them waits until the cloud is onlin
 | Light | Four brightness points map the smoothed LDR value (0–4095) to a level for the matrix and one for the halo, linear in between; below the night threshold (with hysteresis) the halo uses the night level and shows no thunder flashes, and while the display is off it is a warm night light. Set in the web interface (section „Helligkeit“, with the live sensor value and a „jetzt“ button per point) and kept in flash (Preferences namespace `light`); `config.h` only holds the defaults |
 | Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h, settable in the web interface (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version, whether location and regional key are set). A bar on the bottom row shows how long the touch has been held. After power-on the IP address scrolls by twice as soon as the Wi-Fi is connected |
 | Wi-Fi | First start opens the hotspot „Wolke-Setup“ for choosing the network. Without a connection for 3 min the hotspot opens again for 5 min, then the saved network is tried again |
+| Messages (Telegram) | A Telegram bot, polled every 10 min: plain text scrolls until tapped (the sender gets „read“), `/zeitraum` adds a page to the rotation for a period, `/countdown` shows „noch N Tage“ about hourly. Token and allowed chat IDs are set in the web interface and kept only in flash. Details: [`../docs/telegram.md`](../docs/telegram.md) |
 | Calibration | Module layout and colour calibration come from flash, as saved by `hardware_test`; how-to in [`../docs/calibration.md`](../docs/calibration.md) |
 | Current limit | 3 A for matrix and halo together, after calibration |
 
@@ -99,6 +100,7 @@ current estimate; `light` prints the brightness points.
 | `warn` | Show the warnings and fetch them again |
 | `warn test 3 <text>`, `warn test off` | Pretend a warning of level 1–4 for 30 min (repeat to add more) |
 | `light` | Print the brightness points and the night threshold |
+| `tg` | Telegram: token set or not (never the token itself), allowed chats, stored messages; asks Telegram at once |
 | `toff 1.0` | Temperature correction in °C (−10 to 10), added to the DS18B20 reading and kept in flash |
 | `wifi` | Open the setup hotspot now |
 | `wifireset` | Forget the saved network and restart |
@@ -119,6 +121,7 @@ current estimate; `light` prints the brightness points.
 | `settings.cpp` | Further settings from the web interface, kept in flash (Preferences namespace `set`): display-on time after motion, welcome-back threshold (0 = off), pause length, temperature colour thresholds indoor/outdoor, fade times, colours of night light, text, cold/warm and the weather halo. Defaults (`DEF_*`) in `config.h`; stored as arrays to which new entries are only appended. The web section „Feste Werte“ shows the fixed `config.h` values (warnings, intervals, current limit, time zone, hotspot, touch timings) read-only |
 | `net.cpp` | Wi-Fi with setup hotspot, time zone and NTP |
 | `place.cpp` | Location and regional key in flash |
+| `telegram.cpp` | Telegram bot: polling, commands, replies, stored messages (Preferences namespace `tg`); see `docs/telegram.md` |
 | `fetch.cpp` | Background task for web requests, HTTPS and JSON |
 | `ota.cpp` | Update check against GitHub Releases, signed install, browser upload, rollback |
 | `calib.cpp` | Calibration preview and the `p` / `x` command lines (web interface and serial console) |
