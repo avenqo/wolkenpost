@@ -23,18 +23,20 @@ Open http://wolkenpost.local (or the IP from the info page), section "Farben und
    the two sets by the current level (below 12 the dark set, above 120 the bright set). Picking a set jumps the preview to
    its level; match the modules there, then do the other set. A calibration from before 0.2.10 becomes the bright set and
    the dark set starts as a copy of it. Pixel gains are one set for all levels. `p` lines and the export show the chosen set.
-   4. **Modul 1–4, R/G/B**: the sliders change the module gains live. "Uhrzeit" and "Mond" show the colours the
+   The export and hardware_test's `save` cover only one set: export both sets for a backup, and match the dark set again
+   after saving from the hardware test.
+5. **Modul 1–4, R/G/B**: the sliders change the module gains live. "Uhrzeit" and "Mond" show the colours the
    cloud actually uses, which is where differences between modules are easiest to see (the moon sits on modules 2 and 3).
-5. **Farben der Anzeige**: the clock, date and moon colours themselves can be changed here.
-6. **Einzelne Pixel**: a 32 × 8 grid as seen from the front. Tapping a cell marks that pixel (it blinks on the cloud;
+6. **Farben der Anzeige**: the clock, date and moon colours themselves can be changed here.
+7. **Einzelne Pixel**: a 32 × 8 grid as seen from the front. Tapping a cell marks that pixel (it blinks on the cloud;
    the preview turns on for it) and shows three sliders (R, G, B, 255 = unchanged) for it. Moving a slider applies the
    gain at once; the pixel stays marked but glows steadily in the set colour while sliding (it blinks again 3 s after the
    last change), so it can be compared with its neighbours. Slider changes go out one request at a time. "Pixel zurücksetzen" sets it back to 255 255 255. Cells that already have their own gains are drawn in
    that colour. Below, a read-only field lists every adjusted pixel as `x <column> <row> <r> <g> <b>` lines, to copy
-   as a backup (pasting them back goes through step 7).
-7. **Alle Werte als Befehle** (folded): the same `p` and `x` lines as in the hardware test for all gains. The field
+   as a backup (pasting them back goes through step 8).
+8. **Alle Werte als Befehle** (folded): the same `p` and `x` lines as in the hardware test for all gains. The field
    shows the current values, so it doubles as an export; paste old notes and press "Übernehmen".
-8. **Speichern** writes gains and colours to flash. Until then every change is lost at the next restart;
+9. **Speichern** writes gains and colours to flash. Until then every change is lost at the next restart;
    "Verwerfen" goes back to what is in flash, "Alles zurücksetzen" sets all gains to 255 and the default colours.
 
 The serial console of the main firmware understands the same lines (`p 2 165 210 210`, `x 5 3 200 255 255`; `x 5 3` alone marks the pixel for the web preview) plus
