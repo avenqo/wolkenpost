@@ -214,7 +214,7 @@ const EN={
 'Update jetzt installieren? Die Wolke startet danach neu.':'Install the update now? The cloud restarts afterwards.','Wolke neu starten?':'Restart the cloud?',
 'Gespeichert':'Saved','Fehler':'Error','Aus':'Off','Mond':'Moon','Weiß':'White','Rot':'Red','Grün':'Green','Blau':'Blue',
 'Ungespeicherte Änderungen':'Unsaved changes','ohne Speichern gehen sie beim Neustart verloren.':'without saving they are lost at the next restart.','Gespeichert.':'Saved.',
-'Modul {0}':'Module {0}','Dunkel (Stufe {0})':'Dark (level {0})','Hell (Stufe {0})':'Bright (level {0})','Modulwerte gelten für':'Module values apply to',
+'Modul {0}':'Module {0}','Dunkel (Stufe {0})':'Dark (level {0})','Stufe dunkel':'Dark level','Stufe hell':'Bright level','Dunkel muss kleiner als Hell sein':'Dark must be below bright','Hell (Stufe {0})':'Bright (level {0})','Modulwerte gelten für':'Module values apply to',
 'Die Module ändern ihre Farbe mit der Helligkeit unterschiedlich. Darum gibt es zwei Sätze: einen für dunkel und einen für hell. Dazwischen rechnet die Wolke um. Satz wählen (die Vorschau springt auf seine Helligkeit), Module angleichen, dann den anderen Satz.':'The modules change colour differently with brightness, so there are two sets: one for dark and one for bright. The cloud interpolates in between. Pick a set (the preview jumps to its level), match the modules, then do the other set.','x Spalte Zeile R G B':'x column row R G B','Speichern fehlgeschlagen':'Saving failed',
 'Alle ungespeicherten Änderungen verwerfen?':'Discard all unsaved changes?',
 'Alle Module und Pixel auf 255 und Standardfarben setzen? Erst „Speichern“ macht das dauerhaft.':'Set all modules and pixels to 255 and the default colours? Only “Save” makes it permanent.',
@@ -314,7 +314,9 @@ function sendPreview(){post('/api/cal/preview',form({view:cal.view,mask:cal.mask
 function drawViews(){$('views').innerHTML='';VIEWS.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=T(t);b.className=cal.view==k?'on':'';
  b.onclick=()=>{cal.view=k;drawViews();sendPreview()};$('views').append(b)})}
 function drawSets(){$('calsets').innerHTML='';[T('Dunkel (Stufe {0})',cal.setLevels[0]),T('Hell (Stufe {0})',cal.setLevels[1])].forEach((t,i)=>{const b=document.createElement('button');
- b.textContent=t;b.className=cal.set==i?'on':'';b.onclick=async()=>{await post('/api/cal/set',form({set:i}));loadCal()};$('calsets').append(b)})}
+ b.textContent=t;b.className=cal.set==i?'on':'';b.onclick=async()=>{await post('/api/cal/set',form({set:i}));loadCal()};$('calsets').append(b)});
+ [T('Stufe dunkel'),T('Stufe hell')].forEach((t,i)=>{const l=document.createElement('label');const n=document.createElement('input');n.type='number';n.min=1;n.max=255;n.value=cal.setLevels[i];n.style.width='5em';
+  n.onchange=async()=>{const r=await post('/api/cal/setlevel',form({set:i,level:n.value}));$('cmderr').textContent=r.ok?'':T(r.error||'Fehler');loadCal()};l.append(t+' ',n);$('calsets').append(l)})}
 function drawCal(){
  drawViews();drawSets();
  $('mods').innerHTML='';for(let p=0;p<4;p++){const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.checked=cal.mask>>p&1;
@@ -692,7 +694,7 @@ static void handleCalGet() {
   doc["dirty"] = calDirty();
   doc["set"] = calSet();
   JsonArray lv = doc["setLevels"].to<JsonArray>();
-  lv.add(CAL_LEVEL_DARK); lv.add(CAL_LEVEL_BRIGHT);
+  lv.add(calSetLevel(0)); lv.add(calSetLevel(1));
   JsonArray panels = doc["panels"].to<JsonArray>();
   for (uint8_t p = 0; p < MODULES; p++) {
     RGB g = calPanel(p);
@@ -719,7 +721,15 @@ static void handleCalPreview() {
 static void handleCalSet() {                         // choose the dark or bright set; the preview follows its level
   uint8_t s = server.arg("set").toInt() ? 1 : 0;
   calSelectSet(s);
-  calPreview(calView() == CV_OFF ? CV_WHITE : calView(), calPlaceMask(), s ? CAL_LEVEL_BRIGHT : CAL_LEVEL_DARK);
+  calPreview(calView() == CV_OFF ? CV_WHITE : calView(), calPlaceMask(), calSetLevel(s));
+  calReply();
+}
+
+static void handleCalSetLevel() {                    // display level of the dark or bright set
+  uint8_t s = server.arg("set").toInt() ? 1 : 0;
+  int lv = server.arg("level").toInt();
+  if (lv < 1 || lv > 255 || !calSetSetLevel(s, lv)) return calReply(false, "Dunkel muss kleiner als Hell sein");
+  if (calSet() == s && calView() != CV_OFF) calPreview(calView(), calPlaceMask(), lv);
   calReply();
 }
 
@@ -819,6 +829,7 @@ static void start() {
   server.on("/api/cal/preview", HTTP_POST, handleCalPreview);
   server.on("/api/cal/panel", HTTP_POST, handleCalPanel);
   server.on("/api/cal/set", HTTP_POST, handleCalSet);
+  server.on("/api/cal/setlevel", HTTP_POST, handleCalSetLevel);
   server.on("/api/cal/colour", HTTP_POST, handleCalColour);
   server.on("/api/cal/cmd", HTTP_POST, handleCalCmd);
   server.on("/api/cal/save", HTTP_POST, [] { bool ok = calSave(); calReply(ok, ok ? nullptr : "Flash-Fehler"); });

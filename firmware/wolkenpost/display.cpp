@@ -14,7 +14,8 @@ static Adafruit_NeoPixel stripHalo(HALO_LEDS, PIN_HALO, NEO_GRB + NEO_KHZ800);
 // interface writes the gains ("pix", "pan") and the colours ("col"), never the layout.
 static uint8_t pixGain[MATRIX_LEDS][3];   // per LED, by chain index
 static uint8_t panGain[2][MODULES][3];    // per panel, by chain position; [0] dark, [1] bright (see CAL_LEVEL_*)
-static uint8_t editSet = 1;               // set the web sliders and "p" commands change
+static uint8_t editSet = 1;
+static uint8_t setLevel[2] = { CAL_LEVEL_DARK, CAL_LEVEL_BRIGHT };   // display level of each set ("callv")               // set the web sliders and "p" commands change
 static uint8_t moduleOrder[MODULES];
 static uint8_t moduleRot[MODULES];
 static bool    mirror = false;
@@ -41,6 +42,7 @@ static void normaliseGains() {
 static void loadFromFlash() {
   memset(pixGain, 255, sizeof pixGain);
   memset(panGain, 255, sizeof panGain);
+  setLevel[0] = CAL_LEVEL_DARK; setLevel[1] = CAL_LEVEL_BRIGHT;
   memcpy(moduleOrder, DEFAULT_MODULE_ORDER, MODULES);
   memcpy(moduleRot, DEFAULT_MODULE_ROT, MODULES);
   mirror = false;
@@ -54,6 +56,11 @@ static void loadFromFlash() {
   bool pix = prefs.getBytesLength("pix") == sizeof pixGain;
   bool pan = prefs.getBytesLength("pan") == sizeof panGain[1];
   bool panLo = prefs.getBytesLength("pan_lo") == sizeof panGain[0];
+  if (prefs.getBytesLength("callv") == 2) {
+    uint8_t lv[2];
+    prefs.getBytes("callv", lv, 2);
+    if (lv[0] < lv[1]) { setLevel[0] = lv[0]; setLevel[1] = lv[1]; }
+  }
   if (pix) prefs.getBytes("pix", pixGain, sizeof pixGain);
   if (pan) prefs.getBytes("pan", panGain[1], sizeof panGain[1]);   // "pan" = bright set (also what hardware_test writes)
   if (panLo) prefs.getBytes("pan_lo", panGain[0], sizeof panGain[0]);
@@ -109,6 +116,14 @@ static uint16_t XY(uint8_t x, uint8_t y) {
 // ---------- calibration ----------
 void    calSelectSet(uint8_t set) { editSet = set ? 1 : 0; }
 uint8_t calSet() { return editSet; }
+uint8_t calSetLevel(uint8_t set) { return setLevel[set ? 1 : 0]; }
+bool calSetSetLevel(uint8_t set, uint8_t level) {
+  set = set ? 1 : 0;
+  if (set == 0 ? level >= setLevel[1] || level < 1 : level <= setLevel[0]) return false;
+  setLevel[set] = level;
+  dirty = true;
+  return true;
+}
 
 RGB calPanel(uint8_t place) {
   const uint8_t* g = panGain[editSet][moduleOrder[place % MODULES]];
@@ -144,6 +159,7 @@ bool calSave() {
   bool ok = prefs.putBytes("pix", pixGain, sizeof pixGain) == sizeof pixGain;
   ok &= prefs.putBytes("pan", panGain[1], sizeof panGain[1]) == sizeof panGain[1];
   ok &= prefs.putBytes("pan_lo", panGain[0], sizeof panGain[0]) == sizeof panGain[0];
+  ok &= prefs.putBytes("callv", setLevel, 2) == 2;
   ok &= prefs.putBytes("col", col, sizeof col) == sizeof col;
   prefs.end();
   if (ok) dirty = false;
@@ -266,7 +282,7 @@ uint16_t show(uint8_t dispLevel, uint8_t haloLevel) {
   uint32_t sum = 0;                                  // all channels after calibration and levels
   const uint32_t FULL = 255UL * 255 * 255, HALF = FULL / 2;
   uint8_t mg[MODULES][3];                            // module gains for this level: dark and bright set interpolated
-  int32_t t = constrain(((int32_t)dispLevel - CAL_LEVEL_DARK) * 256 / (CAL_LEVEL_BRIGHT - CAL_LEVEL_DARK), 0, 256);
+  int32_t t = constrain(((int32_t)dispLevel - setLevel[0]) * 256 / (setLevel[1] - setLevel[0]), 0, 256);
   for (uint8_t m = 0; m < MODULES; m++)
     for (uint8_t ch = 0; ch < 3; ch++)
       mg[m][ch] = (panGain[0][m][ch] * (256 - t) + panGain[1][m][ch] * t + 128) >> 8;

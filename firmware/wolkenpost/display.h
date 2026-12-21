@@ -27,6 +27,8 @@ void    drawCentered(const char* utf8, RGB c, Font f, bool fixedDigits = false);
 // Module gains exist twice: for a dark (CAL_LEVEL_DARK) and a bright (CAL_LEVEL_BRIGHT) display level; the output
 // interpolates between them by the current level. calPanel/calSetPanel work on the set chosen by calSelectSet.
 void    calSelectSet(uint8_t set);       // 0 dark, 1 bright
+uint8_t calSetLevel(uint8_t set);        // display level a set belongs to (defaults CAL_LEVEL_*, set in the web interface)
+bool    calSetSetLevel(uint8_t set, uint8_t level);   // false if dark would not stay below bright
 uint8_t calSet();
 RGB  calPanel(uint8_t place);
 void calSetPanel(uint8_t place, RGB gain);
