@@ -144,6 +144,10 @@ Werte unter 255 dunkeln einen Kanal ab; das dunkelste Modul ist der Maßstab.</p
 <div class="chips" id="mods"></div>
 <label for="lvl">Helligkeit der Vorschau: <span id="lvlv"></span> <span class="muted">(im Betrieb gerade <span id="lvlnow">…</span>)</span></label>
 <input type="range" id="lvl" min="2" max="160" style="width:100%">
+<label>Modulwerte gelten für</label>
+<p class="muted">Die Module ändern ihre Farbe mit der Helligkeit unterschiedlich. Darum gibt es zwei Sätze: einen für dunkel
+und einen für hell. Dazwischen rechnet die Wolke um. Satz wählen (die Vorschau springt auf seine Helligkeit), Module angleichen, dann den anderen Satz.</p>
+<div class="chips" id="calsets"></div>
 <div class="gains" id="gains"></div>
 <label>Einzelne Pixel</label>
 <p class="muted">Ein Feld antippen: das Pixel blinkt auf der Wolke (die Vorschau geht dafür an), damit man es findet. Mit
@@ -210,7 +214,8 @@ const EN={
 'Update jetzt installieren? Die Wolke startet danach neu.':'Install the update now? The cloud restarts afterwards.','Wolke neu starten?':'Restart the cloud?',
 'Gespeichert':'Saved','Fehler':'Error','Aus':'Off','Mond':'Moon','Weiß':'White','Rot':'Red','Grün':'Green','Blau':'Blue',
 'Ungespeicherte Änderungen':'Unsaved changes','ohne Speichern gehen sie beim Neustart verloren.':'without saving they are lost at the next restart.','Gespeichert.':'Saved.',
-'Modul {0}':'Module {0}','x Spalte Zeile R G B':'x column row R G B','Speichern fehlgeschlagen':'Saving failed',
+'Modul {0}':'Module {0}','Dunkel (Stufe {0})':'Dark (level {0})','Hell (Stufe {0})':'Bright (level {0})','Modulwerte gelten für':'Module values apply to',
+'Die Module ändern ihre Farbe mit der Helligkeit unterschiedlich. Darum gibt es zwei Sätze: einen für dunkel und einen für hell. Dazwischen rechnet die Wolke um. Satz wählen (die Vorschau springt auf seine Helligkeit), Module angleichen, dann den anderen Satz.':'The modules change colour differently with brightness, so there are two sets: one for dark and one for bright. The cloud interpolates in between. Pick a set (the preview jumps to its level), match the modules, then do the other set.','x Spalte Zeile R G B':'x column row R G B','Speichern fehlgeschlagen':'Saving failed',
 'Alle ungespeicherten Änderungen verwerfen?':'Discard all unsaved changes?',
 'Alle Module und Pixel auf 255 und Standardfarben setzen? Erst „Speichern“ macht das dauerhaft.':'Set all modules and pixels to 255 and the default colours? Only “Save” makes it permanent.',
 'Stufe 1 – dunkel':'Step 1 – dark','Stufe 2':'Step 2','Stufe 3':'Step 3','Stufe 4 – hell':'Step 4 – bright','(Nachtlicht)':'(night light)','(Tag)':'(day)',
@@ -308,8 +313,10 @@ function calState(dirty){$('calstate').innerHTML=unsaved(dirty)}
 function sendPreview(){post('/api/cal/preview',form({view:cal.view,mask:cal.mask,level:cal.level})).then(r=>calState(r.dirty))}
 function drawViews(){$('views').innerHTML='';VIEWS.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=T(t);b.className=cal.view==k?'on':'';
  b.onclick=()=>{cal.view=k;drawViews();sendPreview()};$('views').append(b)})}
+function drawSets(){$('calsets').innerHTML='';[T('Dunkel (Stufe {0})',cal.setLevels[0]),T('Hell (Stufe {0})',cal.setLevels[1])].forEach((t,i)=>{const b=document.createElement('button');
+ b.textContent=t;b.className=cal.set==i?'on':'';b.onclick=async()=>{await post('/api/cal/set',form({set:i}));loadCal()};$('calsets').append(b)})}
 function drawCal(){
- drawViews();
+ drawViews();drawSets();
  $('mods').innerHTML='';for(let p=0;p<4;p++){const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.checked=cal.mask>>p&1;
   c.onchange=()=>{cal.mask=c.checked?cal.mask|1<<p:cal.mask&~(1<<p);if(cal.view=='off')cal.view='white',drawViews();sendPreview()};l.append(c,' '+(p+1));$('mods').append(l)}
  $('lvl').value=cal.level;$('lvlv').textContent=cal.level;
@@ -683,6 +690,9 @@ static void handleCalGet() {
   doc["mask"] = calPlaceMask();
   doc["level"] = calLevel();
   doc["dirty"] = calDirty();
+  doc["set"] = calSet();
+  JsonArray lv = doc["setLevels"].to<JsonArray>();
+  lv.add(CAL_LEVEL_DARK); lv.add(CAL_LEVEL_BRIGHT);
   JsonArray panels = doc["panels"].to<JsonArray>();
   for (uint8_t p = 0; p < MODULES; p++) {
     RGB g = calPanel(p);
@@ -703,6 +713,13 @@ static void handleCalGet() {
 static void handleCalPreview() {
   int level = server.arg("level").toInt();
   calPreview(calViewFromName(server.arg("view").c_str()), server.arg("mask").toInt(), constrain(level, 1, 255));
+  calReply();
+}
+
+static void handleCalSet() {                         // choose the dark or bright set; the preview follows its level
+  uint8_t s = server.arg("set").toInt() ? 1 : 0;
+  calSelectSet(s);
+  calPreview(calView() == CV_OFF ? CV_WHITE : calView(), calPlaceMask(), s ? CAL_LEVEL_BRIGHT : CAL_LEVEL_DARK);
   calReply();
 }
 
@@ -801,6 +818,7 @@ static void start() {
   server.on("/api/cal", HTTP_GET, handleCalGet);
   server.on("/api/cal/preview", HTTP_POST, handleCalPreview);
   server.on("/api/cal/panel", HTTP_POST, handleCalPanel);
+  server.on("/api/cal/set", HTTP_POST, handleCalSet);
   server.on("/api/cal/colour", HTTP_POST, handleCalColour);
   server.on("/api/cal/cmd", HTTP_POST, handleCalCmd);
   server.on("/api/cal/save", HTTP_POST, [] { bool ok = calSave(); calReply(ok, ok ? nullptr : "Flash-Fehler"); });

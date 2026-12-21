@@ -24,6 +24,10 @@ void    drawCentered(const char* utf8, RGB c, Font f, bool fixedDigits = false);
 // Gains 0..255 per colour channel; 255 leaves a channel unchanged, so gains can only darken.
 // Places count 0..3 from left to right as seen from the front; x 0..31, y 0..7 as for setPx.
 // Changes take effect on the next frame and stay in RAM until calSave() writes them to flash.
+// Module gains exist twice: for a dark (CAL_LEVEL_DARK) and a bright (CAL_LEVEL_BRIGHT) display level; the output
+// interpolates between them by the current level. calPanel/calSetPanel work on the set chosen by calSelectSet.
+void    calSelectSet(uint8_t set);       // 0 dark, 1 bright
+uint8_t calSet();
 RGB  calPanel(uint8_t place);
 void calSetPanel(uint8_t place, RGB gain);
 RGB  calPixel(uint8_t x, uint8_t y);

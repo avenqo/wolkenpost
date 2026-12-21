@@ -13,7 +13,8 @@ static Adafruit_NeoPixel stripHalo(HALO_LEDS, PIN_HALO, NEO_GRB + NEO_KHZ800);
 // Calibration and layout in the namespace "wolke". The hardware test ("save") writes all of it; the web
 // interface writes the gains ("pix", "pan") and the colours ("col"), never the layout.
 static uint8_t pixGain[MATRIX_LEDS][3];   // per LED, by chain index
-static uint8_t panGain[MODULES][3];       // per panel, by chain position
+static uint8_t panGain[2][MODULES][3];    // per panel, by chain position; [0] dark, [1] bright (see CAL_LEVEL_*)
+static uint8_t editSet = 1;               // set the web sliders and "p" commands change
 static uint8_t moduleOrder[MODULES];
 static uint8_t moduleRot[MODULES];
 static bool    mirror = false;
@@ -32,7 +33,7 @@ static void normaliseGains() {
       if (top == 255 || top == 0) continue;
       for (uint16_t i = m * 64; i < (m + 1) * 64; i++)
         pixGain[i][ch] = min<uint32_t>(255, ((uint32_t)pixGain[i][ch] * 255 + top / 2) / top);
-      panGain[m][ch] = ((uint32_t)panGain[m][ch] * top + 127) / 255;
+      for (uint8_t k = 0; k < 2; k++) panGain[k][m][ch] = ((uint32_t)panGain[k][m][ch] * top + 127) / 255;
     }
   }
 }
@@ -51,9 +52,12 @@ static void loadFromFlash() {
     return;
   }
   bool pix = prefs.getBytesLength("pix") == sizeof pixGain;
-  bool pan = prefs.getBytesLength("pan") == sizeof panGain;
+  bool pan = prefs.getBytesLength("pan") == sizeof panGain[1];
+  bool panLo = prefs.getBytesLength("pan_lo") == sizeof panGain[0];
   if (pix) prefs.getBytes("pix", pixGain, sizeof pixGain);
-  if (pan) prefs.getBytes("pan", panGain, sizeof panGain);
+  if (pan) prefs.getBytes("pan", panGain[1], sizeof panGain[1]);   // "pan" = bright set (also what hardware_test writes)
+  if (panLo) prefs.getBytes("pan_lo", panGain[0], sizeof panGain[0]);
+  else memcpy(panGain[0], panGain[1], sizeof panGain[0]);          // no dark set yet: start as a copy of the bright one
   if (prefs.getBytesLength("order") == MODULES) prefs.getBytes("order", moduleOrder, MODULES);
   if (prefs.getBytesLength("rot") == MODULES) prefs.getBytes("rot", moduleRot, MODULES);
   if (prefs.isKey("mirror")) mirror = prefs.getBool("mirror");
@@ -66,8 +70,9 @@ static void loadFromFlash() {
   normaliseGains();
   Serial.printf("[disp] from flash: pixel gains %s, module gains %s\n", pix ? "yes" : "no", pan ? "yes" : "no");
   for (uint8_t p = 0; p < MODULES; p++) {
-    const uint8_t* g = panGain[moduleOrder[p]];
-    Serial.printf("[disp]   p %u %u %u %u\n", p + 1, g[0], g[1], g[2]);
+    const uint8_t* d = panGain[0][moduleOrder[p]];
+    const uint8_t* g = panGain[1][moduleOrder[p]];
+    Serial.printf("[disp]   p %u dark %u %u %u, bright %u %u %u\n", p + 1, d[0], d[1], d[2], g[0], g[1], g[2]);
   }
 }
 
@@ -102,13 +107,16 @@ static uint16_t XY(uint8_t x, uint8_t y) {
 }
 
 // ---------- calibration ----------
+void    calSelectSet(uint8_t set) { editSet = set ? 1 : 0; }
+uint8_t calSet() { return editSet; }
+
 RGB calPanel(uint8_t place) {
-  const uint8_t* g = panGain[moduleOrder[place % MODULES]];
+  const uint8_t* g = panGain[editSet][moduleOrder[place % MODULES]];
   return { g[0], g[1], g[2] };
 }
 
 void calSetPanel(uint8_t place, RGB v) {
-  uint8_t* g = panGain[moduleOrder[place % MODULES]];
+  uint8_t* g = panGain[editSet][moduleOrder[place % MODULES]];
   g[0] = v.r; g[1] = v.g; g[2] = v.b;
   dirty = true;
 }
@@ -134,7 +142,8 @@ bool calSave() {
   if (!prefs.begin("wolke", false)) return false;
   RGB col[3] = { C_CLOCK, C_DATE, C_MOON };
   bool ok = prefs.putBytes("pix", pixGain, sizeof pixGain) == sizeof pixGain;
-  ok &= prefs.putBytes("pan", panGain, sizeof panGain) == sizeof panGain;
+  ok &= prefs.putBytes("pan", panGain[1], sizeof panGain[1]) == sizeof panGain[1];
+  ok &= prefs.putBytes("pan_lo", panGain[0], sizeof panGain[0]) == sizeof panGain[0];
   ok &= prefs.putBytes("col", col, sizeof col) == sizeof col;
   prefs.end();
   if (ok) dirty = false;
@@ -255,16 +264,23 @@ void Scroller::draw(uint32_t now, RGB c, Font f) {
 // ---------- output ----------
 uint16_t show(uint8_t dispLevel, uint8_t haloLevel) {
   uint32_t sum = 0;                                  // all channels after calibration and levels
+  const uint32_t FULL = 255UL * 255 * 255, HALF = FULL / 2;
+  uint8_t mg[MODULES][3];                            // module gains for this level: dark and bright set interpolated
+  int32_t t = constrain(((int32_t)dispLevel - CAL_LEVEL_DARK) * 256 / (CAL_LEVEL_BRIGHT - CAL_LEVEL_DARK), 0, 256);
+  for (uint8_t m = 0; m < MODULES; m++)
+    for (uint8_t ch = 0; ch < 3; ch++)
+      mg[m][ch] = (panGain[0][m][ch] * (256 - t) + panGain[1][m][ch] * t + 128) >> 8;
   for (uint8_t y = 0; y < H; y++) {
     for (uint8_t x = 0; x < W; x++) {
       RGB c = fb[y * W + x];
       uint16_t i = XY(x, y);
       if (!(c.r | c.g | c.b) || !dispLevel) { stripMatrix.setPixelColor(i, 0); continue; }
       const uint8_t* pg = pixGain[i];
-      const uint8_t* ng = panGain[i / 64];
-      uint8_t r = (uint32_t)c.r * pg[0] * ng[0] / 65025 * dispLevel / 255;
-      uint8_t g = (uint32_t)c.g * pg[1] * ng[1] / 65025 * dispLevel / 255;
-      uint8_t b = (uint32_t)c.b * pg[2] * ng[2] / 65025 * dispLevel / 255;
+      const uint8_t* ng = mg[i / 64];
+      // one rounded division (255^4 still fits in 32 bit), so low levels keep as much of the calibration as possible
+      uint8_t r = ((uint32_t)c.r * pg[0] * ng[0] * dispLevel + HALF) / FULL;
+      uint8_t g = ((uint32_t)c.g * pg[1] * ng[1] * dispLevel + HALF) / FULL;
+      uint8_t b = ((uint32_t)c.b * pg[2] * ng[2] * dispLevel + HALF) / FULL;
       stripMatrix.setPixelColor(i, r, g, b);
       sum += r + g + b;
     }

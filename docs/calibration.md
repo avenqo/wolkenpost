@@ -18,7 +18,12 @@ Open http://wolkenpost.local (or the IP from the info page), section "Farben und
    ticked modules instead of the normal pages, and goes back to normal 5 minutes after the last change, or with "Aus".
 2. **Module in der Vorschau**: tick two neighbours to compare them (method as in section 3 below: one channel at a time).
 3. **Helligkeit**: the main firmware runs at about 24–160 by day and 4 at night; judge at 60–100.
-4. **Modul 1–4, R/G/B**: the sliders change the module gains live. "Uhrzeit" and "Mond" show the colours the
+4. **Modulwerte gelten für: Dunkel / Hell**: the modules shift colour differently with brightness, so the module gains
+   exist twice, for display level 12 (`CAL_LEVEL_DARK`) and 120 (`CAL_LEVEL_BRIGHT`). The firmware interpolates between
+   the two sets by the current level (below 12 the dark set, above 120 the bright set). Picking a set jumps the preview to
+   its level; match the modules there, then do the other set. A calibration from before 0.2.10 becomes the bright set and
+   the dark set starts as a copy of it. Pixel gains are one set for all levels. `p` lines and the export show the chosen set.
+   4. **Modul 1–4, R/G/B**: the sliders change the module gains live. "Uhrzeit" and "Mond" show the colours the
    cloud actually uses, which is where differences between modules are easiest to see (the moon sits on modules 2 and 3).
 5. **Farben der Anzeige**: the clock, date and moon colours themselves can be changed here.
 6. **Einzelne Pixel**: a 32 × 8 grid as seen from the front. Tapping a cell marks that pixel (it blinks on the cloud;
