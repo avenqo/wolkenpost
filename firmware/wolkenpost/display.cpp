@@ -20,6 +20,23 @@ static bool    mirror = false;
 
 static bool dirty = false;
 
+// Pixel gains and module gains multiply. Older calibrations dimmed a whole module through its 64 pixel gains,
+// so the module sliders showed 255 although the module was dimmed. Move the part all pixels of a module
+// share into the module gain (per channel: the brightest pixel becomes 255). The light that comes out
+// stays the same, the module sliders show the real dimming, and only true single-pixel corrections remain.
+static void normaliseGains() {
+  for (uint8_t m = 0; m < MODULES; m++) {
+    for (uint8_t ch = 0; ch < 3; ch++) {
+      uint8_t top = 0;
+      for (uint16_t i = m * 64; i < (m + 1) * 64; i++) top = max(top, pixGain[i][ch]);
+      if (top == 255 || top == 0) continue;
+      for (uint16_t i = m * 64; i < (m + 1) * 64; i++)
+        pixGain[i][ch] = min<uint32_t>(255, ((uint32_t)pixGain[i][ch] * 255 + top / 2) / top);
+      panGain[m][ch] = ((uint32_t)panGain[m][ch] * top + 127) / 255;
+    }
+  }
+}
+
 static void loadFromFlash() {
   memset(pixGain, 255, sizeof pixGain);
   memset(panGain, 255, sizeof panGain);
@@ -46,6 +63,7 @@ static void loadFromFlash() {
     C_CLOCK = col[0]; C_DATE = col[1]; C_MOON = col[2];
   }
   prefs.end();
+  normaliseGains();
   Serial.printf("[disp] from flash: pixel gains %s, module gains %s\n", pix ? "yes" : "no", pan ? "yes" : "no");
   for (uint8_t p = 0; p < MODULES; p++) {
     const uint8_t* g = panGain[moduleOrder[p]];

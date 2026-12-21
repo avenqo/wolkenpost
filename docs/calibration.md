@@ -119,7 +119,7 @@ Only needed if one cell stands out against its neighbours.
 1. `x <x> <y>` marks a pixel: it blinks in the calibration view. `x` counts 0–31 from the left, `y` 0–7 from the top.
    Move the mark until it sits on the cell you mean.
 2. `x <x> <y> <r> <g> <b>` sets its gain, e.g. `x 17 4 220 235 255`. The mark stops blinking.
-3. Pixel gains multiply with the module gain.
+3. Pixel gains multiply with the module gain. On start the firmware moves whatever all 64 pixels of a module share into the module gain (the brightest pixel per channel becomes 255), so the module sliders always show the real module dimming and the pixel list only real single-pixel corrections; the light itself does not change.
 
 ### 6. Save and check
 
