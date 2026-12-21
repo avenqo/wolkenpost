@@ -37,7 +37,8 @@ uint8_t calLevel() { return level; }
 
 bool calPreviewDraw(uint32_t now, uint8_t& lvl) {
   if (view == CV_OFF) return false;
-  if (now - lastRequest > CAL_PREVIEW_MS) {
+  // signed: a web request in this loop pass sets lastRequest after "now" was taken
+  if ((int32_t)(now - lastRequest) > (int32_t)CAL_PREVIEW_MS) {
     view = CV_OFF;
     Serial.println("[cal] preview ended (no request for a while)");
     return false;

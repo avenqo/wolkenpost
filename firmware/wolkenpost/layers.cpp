@@ -415,7 +415,7 @@ class BaseLayer : public Layer {
     return 0;
   }
   bool weatherDayPart(uint32_t now) const {          // weather page: min/max part (after the "now" part)
-    return page == WEATHER && now - pageStart >= secs[S_WX_NOW] * 1000UL;
+    return page == WEATHER && (int32_t)(now - pageStart) >= (int32_t)(secs[S_WX_NOW] * 1000UL);
   }
   bool available(uint8_t p) {
     if (p != SETUP && !duration(p)) return false;     // switched off in the web interface
@@ -525,7 +525,7 @@ public:
   bool active(uint32_t) override { return true; }
   void draw(uint32_t now) override {
     if (!pageStart) pageStart = now;
-    bool expired = page != SETUP ? now - pageStart > duration(page) : setupText.passes >= 1;
+    bool expired = page != SETUP ? (int32_t)(now - pageStart) > (int32_t)duration(page) : setupText.passes >= 1;   // signed: a tap sets pageStart from millis(), after "now"
     if (expired || !available(page)) nextPage(now);
     if (!available(page)) { drawClock(); return; }    // nothing to show yet: "--:--"
     switch (page) {
