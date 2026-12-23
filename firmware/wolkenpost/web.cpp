@@ -79,7 +79,7 @@ body.wait{visibility:hidden}
 <div style="display:flex;justify-content:space-between;align-items:center"><h1>☁️ Wolkenpost</h1>
 <select id="lang" aria-label="Language / Sprache" style="font-size:1rem;padding:.3rem;border-radius:.4rem;background:#1b2230;color:inherit;border:1px solid #3a4458">
 <option value="en">English</option><option value="de">Deutsch</option></select></div>
-<div class="chips tabs" id="tabs"><button data-t="main">Übersicht</button><button data-t="msg">Nachrichten</button><button data-t="pages">Seitenwechsel und Zeiten</button><button data-t="light">Helligkeit und Farben</button><button data-t="temp">Temperatur</button><button data-t="cal">Kalibrierung</button><button data-t="info">Info</button></div>
+<div class="chips tabs" id="tabs"><button data-t="main">Übersicht</button><button data-t="msg">Nachrichten</button><button data-t="pages">Seitenwechsel und Zeiten</button><button data-t="light">Helligkeit und Farben</button><button data-t="temp">Temperatur</button><button data-t="cal">Kalibrierung</button><button data-t="place">Standort</button><button data-t="info">Info</button></div>
 <section><h2>Status</h2><div id="info" class="muted">…</div></section>
 <section><h2>Firmware</h2>
 <div>Installiert: <b id="fw"></b></div>
@@ -92,7 +92,7 @@ body.wait{visibility:hidden}
 <p class="muted">Nur signierte Dateien der Wolkenpost werden angenommen.</p>
 <input type="file" id="file" accept=".bin"><br><button id="upload" class="sec">Hochladen und installieren</button>
 </details></section>
-<section><h2>Standort</h2>
+<section data-tab="place"><h2>Standort</h2>
 <p class="muted">Koordinaten für das Wetter, Regionalschlüssel (ARS) für die Warnungen.</p>
 <div class="row"><div><label for="lat">Breite</label><input type="text" id="lat" inputmode="decimal" placeholder="52.520"></div>
 <div><label for="lon">Länge</label><input type="text" id="lon" inputmode="decimal" placeholder="13.405"></div></div>
@@ -202,7 +202,7 @@ in ihrer Farbe. Erst „Speichern“ unten macht es dauerhaft.</p>
 <button id="calsave">Speichern</button><button id="calrevert" class="sec">Verwerfen</button><button id="calreset" class="sec">Alles zurücksetzen</button>
 <div id="calstate" class="muted"></div>
 </section>
-<section data-tab="info"><h2>Gerät</h2><button id="restart" class="sec">Neu starten</button></section>
+<section><h2>Gerät</h2><button id="restart" class="sec">Neu starten</button></section>
 <script>
 const $=id=>document.getElementById(id);let filled=false,tfilled=false,langSet=false;
 // ---------- language: the page is written in German; EN translates it (English is the default) ----------

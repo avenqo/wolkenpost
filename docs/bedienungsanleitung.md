@@ -74,7 +74,7 @@ von selbst. Wenn nicht, siehe Abschnitt 8.
 ### Besondere Meldungen
 
 - **Nachrichten** – Familie und Freunde können der Wolke über Telegram schreiben. Eine neue Nachricht läuft in Grün
-  als Laufschrift mit dem Namen davor („Oma: …“), und der Halo „atmet“ grün dazu. Danach kommt sie alle paar Minuten
+  zweimal (einstellbar) als Laufschrift mit dem Namen davor („Oma: …“), und der Halo „atmet“ grün dazu. Danach kommt sie alle paar Minuten
   wieder (einstellbar, anfangs 5 Minuten), bis man **auf den Ring tippt, während sie läuft**; dann erfährt der Absender, dass sie gelesen wurde.
   Tippt man, während sie gerade nicht läuft, kommt sie sofort. Um 23:59 Uhr verschwindet sie, auch ohne Tippen.
   Zweimal schnell antippen zeigt die letzte gelesene Nachricht noch einmal. Wie man schreibt, steht gleich unten.
@@ -99,7 +99,7 @@ eingerichtet hat).
 
 | Was man schreibt | Was die Wolke macht |
 | --- | --- |
-| Einen Text, z. B. `Schönen Abend!` | Läuft als Laufschrift, dann alle paar Minuten wieder, bis jemand dabei auf den Ring tippt. Dann kommt „Gelesen um 19:42“ zurück. Um 23:59 Uhr desselben Tages verfällt sie. |
+| Einen Text, z. B. `Schönen Abend!` | Läuft zweimal als Laufschrift, dann alle paar Minuten wieder, bis jemand dabei auf den Ring tippt. Dann kommt „Gelesen um 19:42“ zurück. Um 23:59 Uhr desselben Tages verfällt sie. |
 | `/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!` | Zeigt den Text in diesem Zeitraum immer wieder zwischen Uhrzeit und Wetter. Ohne Uhrzeit gilt der ganze Tag. |
 | `/countdown 31.12. 23:59 Silvester` | Zeigt etwa einmal pro Stunde „Silvester: noch 7 Tage“, bis der Zeitpunkt da ist. |
 | `/liste` | Zeigt alles Gespeicherte mit Nummern. |
@@ -202,8 +202,7 @@ Die Wahl bleibt in der Wolke gespeichert und gilt für jedes Gerät, mit dem man
 Die Seite hat oben mehrere Reiter:
 
 - **Übersicht** – ob die Wolke verbunden ist und seit wann sie läuft, die **Firmware** (hier gibt es Updates, siehe
-  unten) und der **Standort**. Der Standort ist schon eingerichtet; bitte nur ändern, wenn man umzieht, und dafür am
-  besten Bescheid geben.
+  unten) und ganz unten **Neu starten**, falls einmal etwas hängt.
 - **Nachrichten** – wer der Wolke über Telegram schreiben darf, mit dem Namen, der vor seinen Nachrichten läuft, und was
   gerade gespeichert ist. Darunter: wie oft eine Laufschrift pro Anzeige durchläuft (anfangs zweimal), wie oft eine ungelesene Nachricht
   wiederkommt, wie oft ein Countdown erscheint, wie lange eine kurze Zeitraum-Nachricht zu sehen ist, und die Farbe.
@@ -224,8 +223,10 @@ Die Seite hat oben mehrere Reiter:
 - **Kalibrierung** – unter „Farben der Anzeige“ kann man die Farbe von Uhrzeit, Datum, Mond und Raumtemperatur selbst
   aussuchen. Auf das Farbfeld tippen, Farbe wählen, dann **Speichern**. **Standardfarben** stellt alles wieder zurück.
   Die übrigen Regler sind schon passend eingestellt; bitte nicht daran drehen.
+- **Standort** – Koordinaten für das Wetter und der Regionalschlüssel für die Warnungen. Der Standort ist schon
+  eingerichtet; bitte nur ändern, wenn man umzieht, und dafür am besten Bescheid geben.
 - **Info** – feste Werte zum Nachschauen (zum Beispiel ab welcher Stufe Warnungen die Anzeige unterbrechen; ändern
-  lässt sich hier nichts) und **Neu starten**, falls einmal etwas hängt.
+  lässt sich hier nichts).
 
 Jeder Kasten hat sein eigenes **Speichern**; **Standardwerte** trägt dort die ursprünglichen Werte ein (erst
 **Speichern** übernimmt sie). Nach einem Update oder Neustart lädt sich die Seite von selbst neu.

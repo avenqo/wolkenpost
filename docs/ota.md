@@ -6,14 +6,15 @@ this; everything else can follow over the air, the update function itself cannot
 ## How it works
 
 The cloud has a small web page in the recipient's home network: **http://wolkenpost.local**, or the IP address that
-the info page shows (hold the touch spot for 10 s). It offers:
+the info page shows (hold the touch spot for 10 s). Its tab **Übersicht** offers:
 
 - **Status:** Wi-Fi, IP, uptime, indoor temperature, whether weather and warnings work.
 - **Firmware:** installed version, newest version on GitHub, release notes, buttons *Jetzt prüfen* and
   *Update installieren*, and *Firmware-Datei hochladen* as a fallback.
-- **Standort:** coordinates for the weather and the regional key (ARS) for the warnings (the same as the serial
-  commands `loc` and `ars`).
-- **Neu starten.**
+- **Neu starten** at the end.
+
+The tab **Standort** holds the coordinates for the weather and the regional key (ARS) for the warnings (the same as
+the serial commands `loc` and `ars`).
 
 The cloud asks GitHub for the latest release of `avenqo/wolkenpost` one minute after the clock is set, then once a day
 (at a random minute within an hour, so not all at the same time). If the release is newer than the running firmware
@@ -209,7 +210,7 @@ chmod 600 ~/.config/wolkenpost/ota_private_key.pem
 1. In the browser of a computer or phone **in the same Wi-Fi**: http://wolkenpost.local
    If that does not load (some Android phones and Windows PCs do not know `.local` names), use the IP from the serial
    monitor or from the info page (hold the touch spot for 10 s), e.g. http://192.168.178.57
-2. Under **Standort** enter latitude, longitude and the regional key, press *Speichern*. *Gespeichert* appears; after a
+2. In the tab **Standort** enter latitude, longitude and the regional key, press *Speichern*. *Gespeichert* appears; after a
    minute the status line shows "Wetter: ok".
 3. Under **Firmware** it says *Installiert: 0.2.0* and *Noch keine Version auf GitHub gefunden* (as long as there is no
    release yet).
