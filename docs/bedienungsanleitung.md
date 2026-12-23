@@ -79,7 +79,9 @@ von selbst. Wenn nicht, siehe Abschnitt 8.
   Tippt man, während sie gerade nicht läuft, kommt sie sofort. Um 23:59 Uhr verschwindet sie, auch ohne Tippen.
   Zweimal schnell antippen zeigt die letzte gelesene Nachricht noch einmal. Wie man schreibt, steht gleich unten.
 - **Termine und Countdowns** – zu besonderen Zeiten erscheint zwischen Uhrzeit und Wetter ein kurzer Text, zum Beispiel
-  „Frohe Weihnachten!“. Ab und zu, etwa einmal pro Stunde, läuft ein Countdown durch, etwa „Silvester: noch 10 Tage“.
+  „Frohe Weihnachten!“. Ab und zu, etwa einmal pro Stunde, läuft ein Countdown durch, etwa „Weihnachten: noch 10 Tage“;
+  kurz vorher immer öfter. In der letzten Minute zählen die Sekunden herunter, bei null läuft ein Gruß mit Feuerwerk,
+  etwa eine Minute lang. Antippen beendet ihn früher.
 - **„Willkommen zurück!“** – erscheint, wenn man nach langer Abwesenheit (über 16 Stunden) wieder da ist.
 - **Silvester** – in der letzten Minute des Jahres zählt die Wolke die Sekunden herunter, um Mitternacht gibt es ein
   Feuerwerk und „Frohes neues Jahr“. Nachrichten warten so lange und kommen danach; eine Nachricht vom 31.12. bleibt
@@ -102,7 +104,7 @@ eingerichtet hat).
 | --- | --- |
 | Einen Text, z. B. `Schönen Abend!` | Läuft zweimal als Laufschrift, dann alle paar Minuten wieder, bis jemand dabei auf den Ring tippt. Dann kommt „Gelesen um 19:42“ zurück. Um 23:59 Uhr desselben Tages verfällt sie. |
 | `/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!` | Zeigt den Text in diesem Zeitraum immer wieder zwischen Uhrzeit und Wetter. Ohne Uhrzeit gilt der ganze Tag. |
-| `/countdown 31.12. 23:59 Silvester` | Zeigt etwa einmal pro Stunde „Silvester: noch 7 Tage“, bis der Zeitpunkt da ist. |
+| `/countdown 24.12. 18:00 Weihnachten \| Frohe Weihnachten!` | Zeigt etwa einmal pro Stunde „Weihnachten: noch 7 Tage“, zuletzt öfter und die Sekunden. Bei null läuft „Frohe Weihnachten!“ mit Feuerwerk. Den Gruß hinter dem Strich kann man weglassen, dann läuft der Name. |
 | `/liste` | Zeigt alles Gespeicherte mit Nummern. |
 | `/loeschen 2` oder `/loeschen alle` | Löscht Nummer 2 oder alles. |
 | `/hilfe` | Erklärt die Befehle. |

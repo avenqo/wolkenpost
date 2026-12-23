@@ -3,7 +3,7 @@
 #pragma once
 #include <Arduino.h>
 
-#define FW_VERSION "0.2.15"
+#define FW_VERSION "0.2.16"
 
 // ---------- pins (ESP32 DevKit, see hardware/wolke.kicad_sch) ----------
 const uint8_t PIN_MATRIX = 5;    // through 74AHCT125 gate A and R1
@@ -109,6 +109,12 @@ const int16_t  DEF_MSG_REPEAT_MIN  = 5;                     // an unread direct 
 const int16_t  DEF_MSG_SECS        = 15;                    // period message: seconds per turn (web interface)
 const int16_t  DEF_COUNTDOWN_MIN   = 60;                    // countdown: about every 60 min (web interface)
 const uint32_t TG_COUNTDOWN_NEW_MS = 10UL * 1000;           // a new countdown shows this soon after it arrived
+// End of a countdown: in the last hour it shows every 10 min, in the last 10 min every minute, in the last minute the
+// seconds count down; at zero its greeting runs with fireworks for about a minute (a tap ends it earlier).
+const uint32_t TG_CD_HOUR_EVERY_S  = 600;                   // last hour: every 10 min
+const uint32_t TG_CD_TEN_EVERY_S   = 60;                    // last 10 min: every minute
+const uint32_t TG_CD_GREET_MS      = 60UL * 1000;           // greeting with fireworks, display time
+const uint32_t TG_CD_GREET_KEEP_S  = 12UL * 3600;           // nobody there at zero: the greeting waits this long at most
 
 // ---------- temperature ----------
 const uint32_t TEMP_INTERVAL_MS = 60000;

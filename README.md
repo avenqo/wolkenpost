@@ -170,7 +170,7 @@ How to calibrate: [`docs/calibration.md`](docs/calibration.md).
    on the VPS. The regional key is set in the web interface (or over the serial console); later it can come from the JSON.
 5. ~~Messages without a server~~ done in 0.2.11: Telegram bot, direct messages every few min until tapped, until 23:59 at most
    (sender gets „read“; per-chat prefix since 0.2.12),
-   period messages as a page, countdowns about hourly; see [`docs/telegram.md`](docs/telegram.md).
+   period messages as a page, countdowns about hourly with a greeting and fireworks at zero (0.2.16); see [`docs/telegram.md`](docs/telegram.md).
 6. News headlines: the VPS condenses RSS feeds into `headlines`; the ESP limits them per feed and day.
 7. VPS script: reads the source JSON, fetches feeds, derives district key and coordinates from the municipality key,
    writes the file the cloud downloads.

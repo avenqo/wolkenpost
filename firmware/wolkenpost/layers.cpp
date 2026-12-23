@@ -255,7 +255,9 @@ public:
 
 // =====================================================================================
 // 4 Countdown – "Silvester: noch 10 Tage" for each countdown from Telegram, about every hour (web interface),
-//   at random a little earlier or later; a new countdown shows a few seconds after it arrived.
+//   at random a little earlier or later; a new countdown shows a few seconds after it arrived. In the last hour
+//   before its moment every 10 minutes, in the last 10 minutes every minute; the last minute and the greeting at
+//   zero belong to the CountdownEndLayer.
 // =====================================================================================
 class CountdownLayer : public Layer {
   Scroller sc;
@@ -266,6 +268,21 @@ class CountdownLayer : public Layer {
   TgMsg list[TG_MAX_MSGS];
 
   static uint32_t interval() { return countdownEveryMs() / 100 * random(75, 126); }
+  // still counting here: more than a minute to go (the New Year show takes over its own last minute)
+  static bool counting(const TgMsg& m, time_t t) {
+    return m.type == TG_COUNTDOWN && ((long)m.end - (long)t > 60 || (tgInNewYearShow(m.end) && (long)m.end > (long)t));
+  }
+  // the shortest interval any countdown asks for now (ms)
+  static uint32_t cap(const TgMsg* l, uint8_t n, time_t t) {
+    uint32_t c = UINT32_MAX;
+    for (uint8_t i = 0; i < n; i++) {
+      if (!counting(l[i], t)) continue;
+      long left = (long)l[i].end - (long)t;
+      if (left <= 600) c = min(c, TG_CD_TEN_EVERY_S * 1000);
+      else if (left <= 3600) c = min(c, TG_CD_HOUR_EVERY_S * 1000);
+    }
+    return c;
+  }
 public:
   const char* name() const override { return "countdown"; }
   bool active(uint32_t now) override {
@@ -273,16 +290,18 @@ public:
     if (lastCheck && now - lastCheck < 1000) return false;
     lastCheck = now;
     if (!timeValid()) return false;
+    time_t t = time(nullptr);
     uint8_t n = tgMessages(list), c = 0;
-    for (uint8_t i = 0; i < n; i++) c += list[i].type == TG_COUNTDOWN;
+    for (uint8_t i = 0; i < n; i++) c += counting(list[i], t);
     if (!started) { started = true; known = c; due = now + interval(); }
     if (c > known) due = now + TG_COUNTDOWN_NEW_MS;
     known = c;
+    uint32_t most = cap(list, n, t);
+    if (most != UINT32_MAX && (int32_t)(due - now) > (int32_t)most) due = now + most;   // the moment comes closer
     if (!c || (int32_t)(now - due) < 0) return false;
     char buf[sizeof sc.text] = "", one[sizeof sc.text];
-    time_t t = time(nullptr);
     for (uint8_t i = 0; i < n; i++) {
-      if (list[i].type != TG_COUNTDOWN) continue;
+      if (!counting(list[i], t)) continue;
       tgCountdownText(list[i], t, one, sizeof one);
       if (buf[0] && strlen(buf) + strlen(one) + 6 >= sizeof buf) break;
       if (buf[0]) strlcat(buf, "  +++  ", sizeof buf);
@@ -290,7 +309,7 @@ public:
     }
     sc.set(buf);
     on = true;
-    due = now + interval();
+    due = now + min(interval(), cap(list, n, t));
     return true;
   }
   void draw(uint32_t now) override {
@@ -302,18 +321,14 @@ public:
 };
 
 // =====================================================================================
-// 5 New Year's Eve – seconds countdown from 23:59:00, fireworks until 00:10
+// Fireworks on the display with bursts running round the halo (New Year's Eve and the end of a countdown)
 // =====================================================================================
-class NewYearLayer : public Layer {
+struct Fireworks {
   struct Burst { int8_t x, y; RGB c; uint32_t start; bool used; };
   Burst bursts[4] = {};
   uint8_t haloEnergy[HALO_LEDS] = {};
   RGB haloColour[HALO_LEDS] = {};
-  uint32_t lastSpawn = 0, phaseStart = 0, lastDraw = 0;
-  bool textPhase = false;
-  int ackedYear = 0;
-  Scroller sc;
-  struct tm t;
+  uint32_t lastSpawn = 0;
 
   static RGB randomColour() {
     static const RGB cols[] = { {255, 40, 40}, {40, 255, 80}, {60, 120, 255}, {255, 200, 40},
@@ -332,7 +347,7 @@ class NewYearLayer : public Layer {
       return;
     }
   }
-  void drawFireworks(uint32_t now) {
+  void draw(uint32_t now) {
     if (now - lastSpawn > (uint32_t)random(250, 700)) { spawn(now); lastSpawn = now; }
     for (Burst& b : bursts) {
       if (!b.used) continue;
@@ -346,6 +361,25 @@ class NewYearLayer : public Layer {
       for (auto& p : pts) setPx(b.x + p[0], b.y + p[1], c);
     }
   }
+  void drawHalo() {
+    for (uint16_t i = 0; i < HALO_LEDS; i++) {
+      halo[i] = scale(haloColour[i], haloEnergy[i]);
+      haloEnergy[i] = haloEnergy[i] * 230 / 256;             // decay
+    }
+  }
+};
+
+// =====================================================================================
+// 5 New Year's Eve – seconds countdown from 23:59:00, fireworks until 00:10
+// =====================================================================================
+class NewYearLayer : public Layer {
+  Fireworks fw;
+  uint32_t phaseStart = 0, lastDraw = 0;
+  bool textPhase = false;
+  int ackedYear = 0;
+  Scroller sc;
+  struct tm t;
+
 public:
   const char* name() const override { return "new year"; }
   bool active(uint32_t) override {
@@ -378,7 +412,7 @@ public:
       sc.draw(now, setCol(SC_TEXT));
       if (sc.passes >= 1) { textPhase = false; phaseStart = now; }
     } else {
-      drawFireworks(now);
+      fw.draw(now);
     }
   }
   bool drawHalo(uint32_t now) override {
@@ -388,16 +422,105 @@ public:
       for (uint16_t i = 0; i < HALO_LEDS; i++) halo[i] = i < n ? C_CLOCK : C_BLACK;
       return true;
     }
-    for (uint16_t i = 0; i < HALO_LEDS; i++) {
-      halo[i] = scale(haloColour[i], haloEnergy[i]);
-      haloEnergy[i] = haloEnergy[i] * 230 / 256;             // decay
-    }
+    fw.drawHalo();
     return true;
   }
   void ack() override {
     ackedYear = (t.tm_mon == 11) ? t.tm_year + 1901 : t.tm_year + 1900;
   }
   void replay() override { ackedYear = 0; lastDraw = 0; }   // back until 00:10, starting with fireworks
+};
+
+// =====================================================================================
+// 5b End of a countdown – the last minute counts the seconds down (halo fills up), at zero the greeting
+//   ("event | greeting", else the event name) runs between fireworks for TG_CD_GREET_MS of display time. A tap ends
+//   it (in the last minute: hides the seconds, the greeting still comes). Afterwards the countdown is deleted. Nobody
+//   there at zero: the greeting waits up to TG_CD_GREET_KEEP_S for someone. Countdowns to the New Year show have none.
+// =====================================================================================
+class CountdownEndLayer : public Layer {
+  Fireworks fw;
+  Scroller sc;
+  TgMsg list[TG_MAX_MSGS];
+  uint8_t num = 0, skipSecs = 0;       // countdown handled now; one whose seconds were tapped away
+  time_t target = 0;
+  char greeting[sizeof TgMsg::text] = "";
+  uint32_t lastCheck = 0, lastDraw = 0, shown = 0, phaseStart = 0;
+  bool textPhase = false;
+
+  void pick(uint32_t now) {
+    lastCheck = now;
+    uint8_t found = 0, at = 0;
+    time_t t = time(nullptr), best = 0;
+    if (timeValid()) {
+      uint8_t n = tgMessages(list);
+      for (uint8_t pass = 0; pass < 2 && !found; pass++)        // a due greeting first, then a last minute
+        for (uint8_t i = 0; i < n; i++) {
+          const TgMsg& m = list[i];
+          if (m.type != TG_COUNTDOWN || tgInNewYearShow(m.end)) continue;
+          long left = (long)m.end - (long)t;
+          bool ok = pass == 0 ? left <= 0 : (left <= 60 && m.num != skipSecs);
+          if (!ok || (found && (time_t)m.end >= best)) continue;
+          found = m.num; best = m.end; at = i;
+        }
+    }
+    if (found != num) {
+      shown = 0; lastDraw = 0; textPhase = false;
+      char ev[sizeof TgMsg::text];
+      if (found) tgCountdownParts(list[at], ev, sizeof ev, greeting, sizeof greeting);
+    }
+    num = found; target = best;
+  }
+  void finish() {
+    Serial.printf("[tg] countdown %u over\n", num);
+    tgDelete(num);
+    num = 0; lastCheck = 0;
+  }
+public:
+  const char* name() const override { return "countdown end"; }
+  bool active(uint32_t now) override {
+    if (!lastCheck || now - lastCheck >= 500) pick(now);
+    return num != 0;
+  }
+  void draw(uint32_t now) override {
+    time_t t = time(nullptr);
+    if (t < target) {                                        // last minute: seconds
+      char buf[8];
+      long left = (long)target - (long)t;
+      snprintf(buf, sizeof buf, "%ld", left);
+      drawCentered(buf, blend(setCol(SC_MSG), {255, 30, 30}, (60 - left) * 255 / 60), BIG, true);
+      return;
+    }
+    uint32_t dt = now - lastDraw;
+    if (lastDraw && dt < 1000) shown += dt;
+    else { phaseStart = now; textPhase = false; }            // first frame, or back after dark or another layer
+    lastDraw = now;
+    if (shown >= TG_CD_GREET_MS) { finish(); return; }
+    if (!textPhase && now - phaseStart > 6000) { sc.set(greeting); textPhase = true; }   // 6 s fireworks, then the greeting
+    if (textPhase) {
+      sc.draw(now, setCol(SC_MSG));
+      if (sc.passes >= 1) { textPhase = false; phaseStart = now; }
+    } else {
+      fw.draw(now);
+    }
+  }
+  bool drawHalo(uint32_t now) override {
+    (void)now;
+    time_t t = time(nullptr);
+    if (t < target) {                                        // halo fills up during the last minute
+      long left = (long)target - (long)t;
+      uint16_t n = (61 - left) * HALO_LEDS / 60;
+      for (uint16_t i = 0; i < HALO_LEDS; i++) halo[i] = i < n ? setCol(SC_MSG) : C_BLACK;
+      return true;
+    }
+    fw.drawHalo();
+    return true;
+  }
+  void ack() override {
+    if (!num) return;
+    if (time(nullptr) < target) { skipSecs = num; num = 0; lastCheck = 0; }
+    else finish();
+  }
+  uint8_t scene(uint32_t now) const override { (void)now; return time(nullptr) < target ? 1 : 2; }
 };
 
 // =====================================================================================
@@ -729,10 +852,11 @@ static InfoLayer      infoLayer;
 static WarningLayer   warningLayer;
 static MessageLayer   messageLayer;
 static NewYearLayer   newYearLayer;
+static CountdownEndLayer countdownEndLayer;
 static CountdownLayer countdownLayer;
 static WelcomeLayer   welcomeLayer;
 static BaseLayer      baseLayer;
-static Layer* const LAYERS[] = { &infoLayer, &warningLayer, &newYearLayer, &messageLayer, &countdownLayer,
+static Layer* const LAYERS[] = { &infoLayer, &warningLayer, &newYearLayer, &countdownEndLayer, &messageLayer, &countdownLayer,
                                  &welcomeLayer, &baseLayer };
 static Layer* current = nullptr;
 static Layer* lastMessage = nullptr;
@@ -805,8 +929,9 @@ Layer* layersDraw(uint32_t now) {
 void layersTap(uint32_t now) {
   (void)now;
   // A tap acknowledges what is on screen. Below the message layer it first brings a waiting message.
-  // During the New Year show a tap ends the show as before; a waiting message follows by itself.
-  bool above = current == &infoLayer || current == &warningLayer || current == &newYearLayer || current == &messageLayer;
+  // During the New Year show or the end of a countdown a tap ends it; a waiting message follows by itself.
+  bool above = current == &infoLayer || current == &warningLayer || current == &newYearLayer || current == &countdownEndLayer ||
+               current == &messageLayer;
   if (!above && messageLayer.showNow()) return;
   if (current) current->ack();
 }

@@ -53,3 +53,7 @@ void     tgPrint();                        // serial "tg"
 
 // Countdown text, e.g. "Silvester: noch 10 Tage" / "Silvester: 10 days to go"
 void     tgCountdownText(const TgMsg& m, time_t now, char* out, size_t size);
+// A countdown's text is "event|greeting" (greeting optional, then the event name is the greeting at zero)
+void     tgCountdownParts(const TgMsg& m, char* event, size_t eventSize, char* greeting, size_t greetingSize);
+// The built-in New Year show (31 Dec 23:59:00 to 1 Jan 00:10:00) covers this moment, so a countdown to it has no own end
+bool     tgInNewYearShow(time_t e);

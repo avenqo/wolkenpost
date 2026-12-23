@@ -21,7 +21,7 @@ static int64_t  offset = 0;                       // next update_id to ask for (
 struct Lock { Lock() { xSemaphoreTake(mtx, portMAX_DELAY); } ~Lock() { xSemaphoreGive(mtx); } };
 
 // Outgoing replies, sent by the fetch task as soon as possible (not only every 10 minutes)
-struct Out { int64_t chat; uint8_t tries; char text[800]; };
+struct Out { int64_t chat; uint8_t tries; char text[960]; };
 static Out      outQ[6];
 static uint8_t  nOut = 0;
 static uint32_t nextSend = 0;
@@ -179,6 +179,22 @@ static bool newYearsEve(time_t e) {
   return t.tm_mon == 11 && t.tm_mday == 31;
 }
 
+bool tgInNewYearShow(time_t e) {
+  struct tm t;
+  localtime_r(&e, &t);
+  return (t.tm_mon == 11 && t.tm_mday == 31 && t.tm_hour == 23 && t.tm_min == 59) ||
+         (t.tm_mon == 0 && t.tm_mday == 1 && t.tm_hour == 0 && t.tm_min < 10);
+}
+
+void tgCountdownParts(const TgMsg& m, char* event, size_t eventSize, char* greeting, size_t greetingSize) {
+  const char* bar = strchr(m.text, '|');
+  size_t n = bar ? (size_t)(bar - m.text) : strlen(m.text);
+  if (n >= eventSize) n = eventSize - 1;
+  memcpy(event, m.text, n);
+  event[n] = 0;
+  strlcpy(greeting, bar && bar[1] ? bar + 1 : event, greetingSize);
+}
+
 // When an unread direct message expires: 23:59:59 local time of that day. On New Year's Eve 00:59:59 of the
 // next day instead, because the New Year show (23:59 to 00:10) holds messages back; afterwards they still run.
 static time_t dayEnd(time_t e) {
@@ -199,14 +215,14 @@ static const char* skipSpaces(const char* p) { while (*p == ' ') p++; return p; 
 
 // ---------- commands ----------
 static const char* help(int64_t chat) {
-  static char buf[800];
+  static char buf[960];
   snprintf(buf, sizeof buf, tr(
     "Wolkenpost \xE2\x80\x93 so geht's:\n"
     "\xE2\x80\xA2 Einfach Text schicken: l\xC3\xA4uft bis 23:59 immer wieder auf der Wolke, bis jemand auf den Ring tippt. Dann kommt hier \xE2\x80\x9EGelesen\xE2\x80\x9C.\n"
     "\xE2\x80\xA2 /zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!\n"
     "  zeigt den Text in diesem Zeitraum zwischen Uhrzeit und Wetter. Ohne Uhrzeit gilt der ganze Tag, ein Datum allein nur dieser Tag.\n"
-    "\xE2\x80\xA2 /countdown 31.12. 23:59 Silvester\n"
-    "  zeigt etwa st\xC3\xBCndlich \xE2\x80\x9ESilvester: noch 10 Tage\xE2\x80\x9C.\n"
+    "\xE2\x80\xA2 /countdown 24.12. 18:00 Weihnachten | Frohe Weihnachten!\n"
+    "  zeigt etwa st\xC3\xBCndlich \xE2\x80\x9EWeihnachten: noch 10 Tage\xE2\x80\x9C, zuletzt \xC3\xB6" "fter und die Sekunden. Bei null l\xC3\xA4uft der Gru\xC3\x9F mit Feuerwerk.\n"
     "\xE2\x80\xA2 /liste \xE2\x80\x93 alles Gespeicherte mit Nummer\n"
     "\xE2\x80\xA2 /loeschen 2 \xE2\x80\x93 Nummer 2 l\xC3\xB6schen (/loeschen alle)\n"
     "Die Wolke schaut alle 10 Minuten nach, Antworten kommen also mit Verz\xC3\xB6gerung. Emojis kann sie nicht anzeigen.\n"
@@ -215,8 +231,8 @@ static const char* help(int64_t chat) {
     "\xE2\x80\xA2 Just send text: it scrolls on the cloud again and again until 23:59 or until someone taps the ring. Then you get \xE2\x80\x9CRead\xE2\x80\x9D here.\n"
     "\xE2\x80\xA2 /period 24.12. 18:00 - 26.12. 22:00 Merry Christmas!\n"
     "  shows the text in this period between clock and weather. Without a time the whole day counts, a single date means only that day.\n"
-    "\xE2\x80\xA2 /countdown 31.12. 23:59 New Year\n"
-    "  shows \xE2\x80\x9CNew Year: 10 days to go\xE2\x80\x9D about once an hour.\n"
+    "\xE2\x80\xA2 /countdown 24.12. 18:00 Christmas | Merry Christmas!\n"
+    "  shows \xE2\x80\x9C" "Christmas: 10 days to go\xE2\x80\x9D about once an hour, more often at the end, then the seconds. At zero the greeting runs with fireworks.\n"
     "\xE2\x80\xA2 /list \xE2\x80\x93 everything stored, with numbers\n"
     "\xE2\x80\xA2 /delete 2 \xE2\x80\x93 delete number 2 (/delete all)\n"
     "The cloud checks every 10 minutes, so replies come with a delay. It cannot show emojis.\n"
@@ -312,14 +328,22 @@ static void cmdPeriod(int64_t chat, const char* from, const char* args) {
 }
 
 static void cmdCountdown(int64_t chat, const char* from, const char* args) {
-  const char* fmt = tr("So geht's: /countdown 31.12. 23:59 Silvester", "Like this: /countdown 31.12. 23:59 New Year");
+  const char* fmt = tr("So geht's: /countdown 24.12. 18:00 Weihnachten | Frohe Weihnachten!",
+                       "Like this: /countdown 24.12. 18:00 Christmas | Merry Christmas!");
   When a;
   const char* p = parseWhen(args, a);
   if (!p) return queueReply(chat, fmt);
   const char* text = skipSpaces(p);
-  char clean[sizeof TgMsg::text];
-  fontClean(text, clean, sizeof clean);
+  // "event | greeting": both cleaned for the fonts, stored as "event|greeting"
+  char raw[sizeof TgMsg::text], clean[sizeof TgMsg::text], greet[sizeof TgMsg::text] = "";
+  strlcpy(raw, text, sizeof raw);
+  char* bar = strchr(raw, '|');
+  if (bar) { *bar = 0; fontClean(bar + 1, greet, sizeof greet); }
+  fontClean(raw, clean, sizeof clean);
+  for (size_t n = strlen(clean); n && clean[n - 1] == ' '; ) clean[--n] = 0;
+  for (size_t n = strlen(greet); n && greet[n - 1] == ' '; ) greet[--n] = 0;
   if (!clean[0]) return queueReply(chat, fmt);
+  if (greet[0]) { strlcat(clean, "|", sizeof clean); strlcat(clean, greet, sizeof clean); }
   struct tm now;
   if (!localNow(now)) return;
   time_t t = time(nullptr);
@@ -332,11 +356,17 @@ static void cmdCountdown(int64_t chat, const char* from, const char* args) {
   TgMsg* m = add(chat, from, TG_COUNTDOWN, text);
   m->start = t; m->end = e;
   saveMsgs();
-  char a1[16], now1[64], buf[260];
+  char a1[16], now1[64], buf[420];
   fmtWhen(e, a1, sizeof a1);
   tgCountdownText(*m, t, now1, sizeof now1);
-  snprintf(buf, sizeof buf, tr("\xE2\x8F\xB3 Nr. %u gespeichert: Countdown bis %s. Auf der Wolke steht jetzt: \xE2\x80\x9E%s\xE2\x80\x9C",
-                               "\xE2\x8F\xB3 No. %u saved: countdown to %s. The cloud now shows: \xE2\x80\x9C%s\xE2\x80\x9D"), m->num, a1, now1);
+  char ev[sizeof TgMsg::text], gr[sizeof TgMsg::text];
+  tgCountdownParts(*m, ev, sizeof ev, gr, sizeof gr);
+  if (tgInNewYearShow(e))
+    snprintf(buf, sizeof buf, tr("\xE2\x8F\xB3 Nr. %u gespeichert: Countdown bis %s. Auf der Wolke steht jetzt: \xE2\x80\x9E%s\xE2\x80\x9C. Um Mitternacht kommt die eingebaute Silvester-Show.",
+                                 "\xE2\x8F\xB3 No. %u saved: countdown to %s. The cloud now shows: \xE2\x80\x9C%s\xE2\x80\x9D. At midnight the built-in New Year show runs."), m->num, a1, now1);
+  else
+    snprintf(buf, sizeof buf, tr("\xE2\x8F\xB3 Nr. %u gespeichert: Countdown bis %s. Auf der Wolke steht jetzt: \xE2\x80\x9E%s\xE2\x80\x9C. Bei null: \xE2\x80\x9E%s\xE2\x80\x9C mit Feuerwerk.",
+                                 "\xE2\x8F\xB3 No. %u saved: countdown to %s. The cloud now shows: \xE2\x80\x9C%s\xE2\x80\x9D. At zero: \xE2\x80\x9C%s\xE2\x80\x9D with fireworks."), m->num, a1, now1, gr);
   queueReply(chat, buf);
 }
 
@@ -511,7 +541,9 @@ static void dropExpired() {
                                    "\xE2\x8C\x9B Not read by the end of the day, expired: \xE2\x80\x9C%s\xE2\x80\x9D"), m.text);
       queueReply(m.chat, buf);
     }
-    if (unread || (m.type != TG_DIRECT && (time_t)m.end <= t)) {
+    // a countdown stays past zero until its greeting ran (layers.cpp deletes it), at most TG_CD_GREET_KEEP_S
+    time_t over = m.type == TG_COUNTDOWN && !tgInNewYearShow(m.end) ? (time_t)m.end + TG_CD_GREET_KEEP_S : (time_t)m.end;
+    if (unread || (m.type != TG_DIRECT && over <= t)) {
       Serial.printf("[tg] no. %u over, removed\n", m.num);
       removeAt(i);
       changed = true;
@@ -628,13 +660,15 @@ void tgPrint() {
 
 // ---------- countdown text ----------
 void tgCountdownText(const TgMsg& m, time_t now, char* out, size_t size) {
+  char ev[sizeof TgMsg::text], gr[4];
+  tgCountdownParts(m, ev, sizeof ev, gr, sizeof gr);
   long left = (long)m.end - (long)now;
   if (left < 0) left = 0;
   if (left < 24L * 3600) {
     long h = left / 3600, mi = (left % 3600 + 59) / 60;   // round minutes up: "noch 1 Min." until it is there
     if (mi == 60) { h++; mi = 0; }
-    if (h) snprintf(out, size, tr("%s: noch %ld Std. %ld Min.", "%s: %ld h %ld min to go"), m.text, h, mi);
-    else   snprintf(out, size, tr("%s: noch %ld Min.", "%s: %ld min to go"), m.text, mi);
+    if (h) snprintf(out, size, tr("%s: noch %ld Std. %ld Min.", "%s: %ld h %ld min to go"), ev, h, mi);
+    else   snprintf(out, size, tr("%s: noch %ld Min.", "%s: %ld min to go"), ev, mi);
     return;
   }
   struct tm a, b;                                   // calendar days between today and the target day
@@ -642,6 +676,6 @@ void tgCountdownText(const TgMsg& m, time_t now, char* out, size_t size) {
   localtime_r(&now, &a); localtime_r(&tt, &b);
   a.tm_hour = b.tm_hour = 12; a.tm_min = b.tm_min = a.tm_sec = b.tm_sec = 0; a.tm_isdst = b.tm_isdst = -1;
   long days = lround(difftime(mktime(&b), mktime(&a)) / 86400.0);
-  if (days == 1) snprintf(out, size, tr("%s: noch 1 Tag", "%s: 1 day to go"), m.text);
-  else snprintf(out, size, tr("%s: noch %ld Tage", "%s: %ld days to go"), m.text, days);
+  if (days == 1) snprintf(out, size, tr("%s: noch 1 Tag", "%s: 1 day to go"), ev);
+  else snprintf(out, size, tr("%s: noch %ld Tage", "%s: %ld days to go"), ev, days);
 }
