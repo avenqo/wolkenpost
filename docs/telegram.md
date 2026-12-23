@@ -9,7 +9,7 @@ Family and friends can write to the cloud through a Telegram bot. The cloud asks
    BotFather answers with a token like `123456789:AAH…`.
    The repository is public, so the bot's user name stays out of it: the user manual says `@BOTNAME`, and only
    the printed copy for the recipient carries the real name.
-2. Open the web interface (http://wolkenpost.local), section „Nachrichten (Telegram)“, paste the token and press
+2. Open the web interface (http://wolkenpost.local), tab „Nachrichten“, section „Nachrichten (Telegram)“, paste the token and press
    „Speichern“. The status line then shows the bot's name. „Jetzt abrufen“ asks Telegram at once instead of waiting.
 3. Everyone who should be able to write sends any message to the bot. The bot answers with their chat ID, and the
    web interface shows the last unknown sender with a „Freigeben“ button, which adds a row with the chat ID and the
@@ -50,7 +50,8 @@ The web interface lists them with a „Löschen“ button each.
 ## Priorities
 
 Direct messages come right after official warnings: a warning interrupts a message, then the message continues.
-New Year's Eve (23:59 to 00:10) comes before countdowns, so nothing cuts into the last minute. Period messages are a
+New Year's Eve (23:59 to 00:10) comes before countdowns, so no countdown cuts into the last minute; a warning or an
+unread direct message still can. Period messages are a
 page of the base rotation. While nobody is present the display is dark and messages wait; they show when someone
 comes. A tap that only wakes the dark display does not acknowledge the message.
 
@@ -63,7 +64,7 @@ comes. A tap that only wakes the dark display does not acknowledge the message.
 - `layers.cpp`: `MessageLayer` (priority 2), `CountdownLayer` (after New Year's Eve), and the page `MSG` in the base
   rotation for period messages.
 - `display.cpp`: `fontClean()` turns any UTF-8 text into what the fonts can draw.
-- `settings.cpp`: `msgsecs`, `cdmin` and the colour `msg` (appended to the stored arrays).
+- `settings.cpp`: `msgsecs`, `cdmin`, `msgrep`, `msgpass` and the colour `msg` (appended to the stored arrays).
 - Serial command `tg`: token set or not, allowed chats, stored messages; asks Telegram at once. The token is never
   printed.
 - Telegram keeps updates for 24 hours. If the cloud is offline longer, older messages are lost.

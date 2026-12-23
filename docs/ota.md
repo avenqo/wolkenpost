@@ -1,14 +1,15 @@
 # Firmware updates and web interface
 
-Status: **implemented in 0.2.0, not yet tested on the cloud.** The version that is given away must already contain
-this; everything else can follow over the air, the update function itself cannot.
+Status: **implemented in 0.2.0, in use on the cloud since the update to 0.2.1 (19 Dec 2026).** Every cloud that is given
+away needs at least 0.2.0; everything else can follow over the air, the update function itself cannot.
 
 ## How it works
 
 The cloud has a small web page in the recipient's home network: **http://wolkenpost.local**, or the IP address that
 the info page shows (hold the touch spot for 10 s). Its tab **Übersicht** offers:
 
-- **Status:** Wi-Fi, IP, uptime, indoor temperature, whether weather and warnings work.
+- **Status:** Wi-Fi, IP, uptime, indoor temperature, whether weather data is there and whether a regional key for the
+  warnings is set.
 - **Firmware:** installed version, newest version on GitHub, release notes, buttons *Jetzt prüfen* and
   *Update installieren*, and *Firmware-Datei hochladen* as a fallback.
 - **Neu starten** at the end.
@@ -47,6 +48,13 @@ logged in (`gh auth status`), and the Arduino IDE (or `arduino-cli` on the PATH)
    The script compiles with the min_spiffs scheme, signs the image, checks the signature, pushes the current branch and
    creates the GitHub release `v<version>` with `dist/wolkenpost-<version>.bin` attached. Without `--publish` it only
    builds and signs into `dist/` (not in git), e.g. for an upload in the browser.
+
+   On a Mac the script does not find the `arduino-cli` inside the Arduino IDE by itself; name it:
+
+   ```sh
+   ARDUINO_CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli" \
+     NOTES="…" firmware/tools/release.sh --publish
+   ```
 
    By hand instead: `firmware/tools/release.sh`, then on GitHub *Releases → Draft a new release*, tag `v0.2.1`,
    attach `dist/wolkenpost-0.2.1.bin`, write the notes, *Publish release*.
@@ -97,8 +105,8 @@ signing support is missing).
 | Download breaks off, power cut during the write | The image goes into the inactive slot; the boot slot changes only after a complete, verified write |
 | New firmware boots but cannot get online, or crashes | Rollback, see below |
 | Image too large | `Update.begin(size)` fails before anything is written; the app slot is 1.9 MB |
-| Settings lost | NVS is not touched: calibration and layout (`wolke`), location (`place`), Wi-Fi all survive |
-| Someone in the recipient's Wi-Fi opens the web page | They can change the location, restart, or install a *signed* update. There is no password; the page is not reachable from the internet |
+| Settings lost | NVS is not touched: calibration and layout (`wolke`), location (`place`), Telegram token and messages (`tg`), all other settings and Wi-Fi survive |
+| Someone in the recipient's Wi-Fi opens the web page | They can change all settings including the location, the Telegram token and the allowed chats, delete messages, restart, or install a *signed* update. The page never shows the Telegram token. There is no password; the page is not reachable from the internet |
 
 ### Rollback
 
@@ -129,7 +137,9 @@ so calibration and Wi-Fi survive the change. The partition table can only be cha
 ## First test, step by step
 
 This walks through the whole thing once on your own cloud: back up the key, flash 0.2.0 over USB, publish 0.2.1 and
-install it over the air. Allow about an hour. Commands are for Linux in a terminal opened in the repository folder
+install it over the air. The version numbers are those of the first run in December 2026; for a new cloud take the
+current version and the next one. The button names are those of the German page (language switch at the top right; a new
+cloud starts in English). Allow about an hour. Commands are for Linux in a terminal opened in the repository folder
 (`cd ~/git/wolkenpost`).
 
 ### 0. Preparations
@@ -258,7 +268,8 @@ chmod 600 ~/.config/wolkenpost/ota_private_key.pem
    On the cloud's clock page the pixel in the bottom right corner turns blue.
 2. Press **Update installieren** and confirm. The progress bar runs (about 30 to 60 seconds); the cloud shows `Update`
    with a bar on the bottom row.
-3. The page says *Version v0.2.1 installiert, Neustart …*, the cloud restarts. Reload the page after about 20 seconds:
+3. The page says *Version v0.2.1 installiert, Neustart …*, the cloud restarts. Since 0.2.13 the page then
+   reloads itself, before that reload it after about 20 seconds:
    *Installiert: 0.2.1*, *aktuell*, no blue pixel.
 4. In the serial monitor:
 
@@ -291,6 +302,8 @@ cloud keeps running 0.2.0. Press *Update installieren* again, or note the messag
   tell the recipient the address http://wolkenpost.local and what the blue pixel means.
 
 ## Test plan before Christmas
+
+The update from 0.2.0 to 0.2.1 over the air (steps 1 to 3) worked on 19 Dec 2026. No results are recorded for steps 4 to 7.
 
 1. Flash 0.2.0 over USB, open http://wolkenpost.local, set location and regional key there.
 2. Publish 0.2.1 as described above: within a minute after *Jetzt prüfen* the page shows it, and the blue pixel appears.

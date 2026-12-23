@@ -325,7 +325,7 @@ b { font-weight: 600; }
     <h2>When wiring</h2>
     <ol>
       <li><b>Distribute power in a star.</b> Each module and the halo strip get +5 V and GND directly from the distribution block. Do not daisy-chain power from module to module; the board traces are too thin for that.</li>
-      <li><b>Data in series.</b> M1 OUT to M2 IN and so on. IN and OUT sit in diagonally opposite corners of each module, so the link runs diagonally behind the module. Which module is M1 does not matter; the order is set in the firmware and checked with test mode 0.</li>
+      <li><b>Data in series.</b> M1 OUT to M2 IN and so on. IN and OUT sit in diagonally opposite corners of each module, so the link runs diagonally behind the module. Which module is M1 does not matter; the order is set in the firmware and checked with tests 1 and 2 of the hardware test.</li>
       <li><b>Feed the halo at both ends.</b> Start and end of the strip meet at the cable hole in the base. Connect both ends to +5 V and GND there so the ring lights evenly. Data only at the start (DIN).</li>
       <li><b>Level shifter U1.</b> The prototype ran one module without it. With four modules, the strip and longer leads it is the safe choice. Without U1, GPIO 5 and GPIO 18 go straight to R1 and R2. Place C2 as close as possible to pins 14 and 7. Unused gates 3 and 4: inputs and OE to GND.</li>
       <li><b>DS18B20 outside the cloud.</b> LEDs and ESP warm the inside by several kelvin. Lead the sensor 10–15 cm through the cable notch of the base so it hangs below the cloud against the wall. Put R5 (4.7 kΩ) between DQ and 3.3 V near the ESP.</li>

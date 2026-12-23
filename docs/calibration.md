@@ -32,7 +32,7 @@ Switching to any other tab ends the preview.
    after saving from the hardware test.
 5. **Modul 1–4, R/G/B**: the sliders change the module gains live. "Uhrzeit" and "Mond" show the colours the
    cloud actually uses, which is where differences between modules are easiest to see (the moon sits on modules 2 and 3).
-6. **Farben der Anzeige**: the clock, date and moon colours themselves can be changed here.
+6. **Farben der Anzeige**: the clock, date, moon and indoor temperature colours themselves can be changed here.
 7. **Einzelne Pixel**: a 32 × 8 grid as seen from the front. Tapping a cell marks that pixel (it blinks on the cloud;
    the preview turns on for it) and shows three sliders (R, G, B, 255 = unchanged) for it. Moving a slider applies the
    gain at once; the pixel stays marked but glows steadily in the set colour while sliding (it blinks again 3 s after the
@@ -138,7 +138,7 @@ Only needed if one cell stands out against its neighbours.
 1. `s` prints the layout and all gains. Copy the output into a note: it is the only backup besides the flash.
 2. `save` writes everything to flash. Expected: `[ OK ] layout and calibration saved`.
 3. Flash the main firmware (`firmware/wolkenpost`). Its serial log at start shows
-   `[disp] calibration and layout loaded from flash`.
+   `[disp] from flash: pixel gains yes, module gains yes` and the gains of each module.
 4. Look at clock and date by day and at night. If something is off, flash the hardware test again, adjust, `save`.
 
 ## Other commands

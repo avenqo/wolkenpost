@@ -4,9 +4,10 @@
 
 A 3D-printed cloud for the wall with an ESP32, a 32 × 8 LED display (4 × WS2812B 8 × 8 modules) and a halo of
 26 LEDs around it. It shows time, weather and indoor temperature while someone is near, and interrupts only for
-official weather and civil-protection warnings, personal greetings, countdowns and a few moments that matter.
-Greetings, countdowns and news feeds are maintained remotely in a JSON file on a server, so the cloud
-needs no app and no MQTT at home.
+official weather and civil-protection warnings, personal messages, countdowns and a few moments that matter.
+Family and friends send messages and countdowns through a Telegram bot; everything else is set in the cloud's own
+web interface. It needs no server of its own and no MQTT at home. Greetings, birthdays and news feeds from a JSON
+file on a server are planned (see Roadmap).
 
 Made by [luchlabs.de](https://luchlabs.de). Target for the first release: **24 December 2026**.
 
@@ -21,7 +22,7 @@ wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient 
 
 | Part | State |
 | --- | --- |
-| Mechanics (front, base, grid, clamps, glued parts) | Front and base printed and joined with hot glue; frame and clamps corrected since, see Open points |
+| Mechanics (front, base, grid, clamps, glued parts) | Front and base printed and joined with hot glue; the corrected frame and clamps are not in the STL files yet, see Open points |
 | Schematic | Complete (KiCad, rev 4); no PCB, wired by hand |
 | Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA), messages, period messages and countdowns over a Telegram bot. Web interface (http://wolkenpost.local) with location settings, colour calibration and signed updates from GitHub Releases on button press |
 | Server side (JSON, feeds) | Concept only |
@@ -30,8 +31,8 @@ wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient 
 
 - Code, code comments, READMEs and docs are in English. Text shown on the display is German or English (the language setting of the web interface); NINA warnings are always German.
 - Parts that are already printed (front and base) are not changed without asking first.
-- No personal data of the recipient in the repository (name, town, location keys). Those live only in the
-  configuration JSON on the VPS.
+- No personal data of the recipient in the repository (name, town, location keys, name of the Telegram bot).
+  Those live only in the flash of the cloud, set in the web interface.
 
 ## Hardware
 
@@ -69,16 +70,20 @@ Full schematic: [`hardware/wolke_schaltplan.pdf`](hardware/wolke_schaltplan.pdf)
 ## Repository layout
 
 ```
-3d/          wolke.scad (parametric OpenSCAD model) and the STL files to print
+3d/          wolke.scad (parametric OpenSCAD model) and the STL files to print, including the back cover
   glued/       blue touch ring, blue contour line, Wolkenpost sign (white/blue/grey)
 hardware/    KiCad project (wolke.kicad_pro/.kicad_sch), PDF export wolke_schaltplan.pdf, gen_sch.py (generates the schematic)
 firmware/    wolkenpost: main firmware; hardware_test: checks every LED and sensor, sets layout and calibration;
-             matrix_test: early test for one 8 × 8 module; tools/gen_font.py: builds font.h
+             matrix_test: early test for one 8 × 8 module; tools/gen_font.py: builds font.h;
+             tools/release.sh: builds, signs and publishes a release
 logo/        Wolkenpost logo as PNG (all rights reserved), gen_signatur.py, Nunito font (SIL OFL)
-docs/        ota.md (updates and releases), calibration.md (colour calibration how-to), bedienungsanleitung.md (user manual, German), wiring page and images
+docs/        ota.md (updates and releases), telegram.md (messages over Telegram), calibration.md (colour calibration how-to),
+             bedienungsanleitung.md (user manual, German), wiring page and images
+calibration.txt  first calibration values of the built cloud (`p` and `x` lines, 18 Dec 2026), as an example
 ```
 
-Not in the repository (see `.gitignore`): `3d/exports/`, `3d/slicer/`, `3d/tests/` (first-layer and display-window test prints).
+Not in the repository (see `.gitignore`): `3d/exports/`, `3d/slicer/`, `3d/tests/` (first-layer and display-window test prints),
+`anycubic_slicer/` (slicer projects) and `dist/` (signed firmware images).
 
 ## Firmware
 
@@ -107,6 +112,8 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
   calibration, the levels and the current limit. Text: UTF-8 in, `BIG` 5 × 7 and `SMALL` 3 × 5 proportional fonts
   with ä ö ü ß °; other characters become `?` (`fontClean()` prepares outside text: plain quotes, no accents, no emojis). `Scroller` resumes without jumping.
 - `sensors.cpp`: everything non-blocking (DS18B20 with `setWaitForConversion(false)`).
+- `light.cpp`: brightness points and night threshold, LDR value to display and halo level (flash namespace `light`).
+- `settings.cpp`: further settings from the web interface, times, thresholds, fades and colours (flash namespace `set`).
 - `net.cpp`: WiFiManager in non-blocking mode, hotspot "Wolke-Setup"; NTP with `CET-1CEST,M3.5.0,M10.5.0/3`.
 - `fetch.cpp`: web requests one after the other in a task on core 0; `weather.cpp` (Open-Meteo) and `warnings.cpp`
   (NINA) hand their results to the display under a spinlock.
@@ -130,7 +137,9 @@ never the layout), read by `display.cpp`. Keep the format compatible:
 | Key | Content |
 | --- | --- |
 | `pix` | 768 bytes: R, G, B gain per LED, by chain index (255 = unchanged; gains only darken) |
-| `pan` | 12 bytes: R, G, B gain per panel, by chain position |
+| `pan` | 12 bytes: R, G, B gain per panel, by chain position; the set for the bright level |
+| `pan_lo` | 12 bytes: the same for the dark level (web interface only, since 0.2.10; missing = copy of `pan`) |
+| `callv` | 2 bytes: display level of the dark and the bright set (web interface only; missing = 12 and 120) |
 | `order` | 4 bytes: chain position per place, left to right |
 | `rot` | 4 bytes: rotation per place, 0..3 |
 | `mirror` | bool |
@@ -150,15 +159,15 @@ How to calibrate: [`docs/calibration.md`](docs/calibration.md).
 
 ## Roadmap
 
-1. ~~Updates over the air~~ done in 0.2.0 (web interface, GitHub Releases, signed, button press), not yet tested on the
-   cloud; test plan in [`docs/ota.md`](docs/ota.md). Next: test commands in the web interface.
+1. ~~Updates over the air~~ done in 0.2.0 (web interface, GitHub Releases, signed, button press), in use on the
+   cloud since 0.2.1; see [`docs/ota.md`](docs/ota.md). Next: test commands in the web interface.
 2. ~~Weather (Open-Meteo)~~ done: weather page, halo colour by weather code, snow and thunderstorm effects, moon page
    after real sunset. Still open: sunrise and sunset fades.
 3. Configuration JSON from the VPS (every 15 min, HTTPS with per-device token, `If-None-Match`/ETag, last valid copy in
    LittleFS): greetings, birthdays with automatic 7-day countdown, countdowns, special days, settings.
 4. ~~Official warnings from the NINA dashboard~~ done (every 5 min, DWD and MoWaS, level 2 and higher interrupts,
    level 1 only as an icon, halo in the severity colour, dim and steady while nobody is present). Warnings never depend
-   on the VPS. The regional key is set over the serial console for now; later it can come from the JSON.
+   on the VPS. The regional key is set in the web interface (or over the serial console); later it can come from the JSON.
 5. ~~Messages without a server~~ done in 0.2.11: Telegram bot, direct messages every few min until tapped, until 23:59 at most
    (sender gets „read“; per-chat prefix since 0.2.12),
    period messages as a page, countdowns about hourly; see [`docs/telegram.md`](docs/telegram.md).
@@ -174,10 +183,11 @@ How to calibrate: [`docs/calibration.md`](docs/calibration.md).
 | Base | `3d/sockel.stl` | 1 | white | carries the halo strip and the two keyholes |
 | Grid | `3d/gitter.stl` | 4 | grey | one per LED module; white lets light bleed into neighbouring cells |
 | Clamp | `3d/klemme.stl` | 4 | any | one per LED module |
+| Back cover | `3d/rueckdeckel.stl` | 1 | any | 359 × 160 × 11 mm, for the back of the base |
 | Touch holder | `3d/touch_halter.stl` | 1 | any | holds the TTP223 module behind the touch spot |
 | Touch ring | `3d/glued/einlage_ring.stl` | 1 | blue | glued flush into the recess at the touch spot |
-| Contour line | `3d/glued/aufkleber_kontur.stl` | 1 | blue | glued onto the front, 6 mm inside the edge |
-| Sign | `3d/glued/schild_*.stl` | 1 set | white, blue, grey | load as one object with three parts; logo license applies |
+| Contour line | `3d/glued/Wolkenpost-Kontur_3mm.stl` | 1 | blue | 0.6 mm thick, glued onto the front, about 5 mm inside the edge |
+| Sign | `3d/glued/Wolkenpost-Schild_*.stl` | 1 set | white, blue, grey | load as one object with three parts; logo license applies |
 
 Front, base, grid and clamp can be re-exported from `3d/wolke.scad` by setting `teil` (or using the Customizer).
 For printers with a bed under 400 mm, set `geteilt = true`: front and base are split in halves joined with straps (`lasche`).
@@ -200,7 +210,7 @@ Electronic parts are listed in [`docs/wiring.html`](docs/wiring.html). In additi
 
 1. Glue the blue ring into the recess at the touch spot and the contour line onto the front; add the sign if wanted.
 2. Insert the four grids into the display pocket, then the LED modules, LEDs facing the grid.
-   Screw on the clamps; their ribs centre each module over its grid.
+   Centre each module over its grid and screw on the clamps.
 3. Fit the PIR lens into its tube, the LDR into the blind hole and the TTP223 into its holder (sensor pad towards the front).
 4. Fix the ESP32 on its two supports with cable ties, USB side towards the open end.
 5. Wire as in [`docs/wiring.html`](docs/wiring.html): power in a star from the distribution block to every module and
@@ -213,10 +223,13 @@ Electronic parts are listed in [`docs/wiring.html`](docs/wiring.html). In additi
 
 - **Front–base connection:** the base flange sits in a stepped stop inside the front; there are no clips or screws yet.
 - **Power inlet:** connector or cable type through the notch in the base is not fixed yet.
-- **Untested:** the corrected front (straight display-frame wall) and the clamps with centring ribs have not been
-  printed yet. On the first front the ledges over the grid pocket had to be milled off.
+- **Corrected front and clamps missing:** `3d/front.stl`, `3d/klemme.stl` and `3d/wolke.scad` are still the first version.
+  On that front the ledges over the grid pocket had to be milled off. The correction shown in
+  [`docs/images/klemme_schnitt.png`](docs/images/klemme_schnitt.png) (straight display-frame wall, clamps with centring
+  fingers) is not in these files and has not been printed.
 - **OpenSCAD model behind the STLs:** `3d/wolke.scad` does not yet contain the touch holder, the touch ring, the
-  contour line or the sign, and `3d/signatur_2d.scad` is not in the repository; those STLs cannot be regenerated from here yet.
+  contour line, the sign or the back cover, and `3d/signatur_2d.scad` is not in the repository; those STLs cannot be
+  regenerated from here yet.
 
 ## Regenerating files
 
@@ -233,7 +246,7 @@ MIT, see [`LICENSE`](LICENSE). This covers the code, the OpenSCAD model, the STL
 
 Exceptions:
 - **Wolkenpost name and logo:** all rights reserved, see [`logo/LICENSE.md`](logo/LICENSE.md). This includes the sign files
-  `3d/signatur_2d.scad` and `3d/glued/schild_*.stl`. If you build your own cloud, leave the sign off
+  `3d/signatur_2d.scad` and `3d/glued/Wolkenpost-Schild_*.stl`. If you build your own cloud, leave the sign off
   or make your own.
 - **Nunito font** in `logo/fonts`: SIL Open Font License 1.1 (`logo/fonts/OFL.txt`).
 - **Display fonts** in `firmware/wolkenpost/font.h`: from Adafruit GFX, BSD licence (notices in the file).

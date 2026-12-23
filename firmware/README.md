@@ -6,6 +6,7 @@
 | `wolkenpost/` | Main firmware |
 | `matrix_test/` | Early test for a single 8 × 8 module |
 | `tools/gen_font.py` | Builds `wolkenpost/font.h` from the fonts in Adafruit GFX |
+| `tools/release.sh` | Builds and signs the main firmware, with `--publish` also releases it on GitHub ([`../docs/ota.md`](../docs/ota.md)) |
 
 ## Build settings
 
@@ -19,7 +20,7 @@
 arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/wolkenpost
 ```
 
-The main firmware is about 1.1 MB, so it nearly fills the 1.25 MB app slot of the default scheme. The scheme above has
+The main firmware is about 1.5 MB (0.2.14), too large for the 1.25 MB app slot of the default scheme. The scheme above has
 two 1.9 MB slots, which leaves room for the features still to come and for updates over the air. The partition table
 can only be changed over USB. Calibration and layout in flash survive the change, because the NVS partition keeps its place;
 only "Erase All Flash Before Sketch Upload" would delete them.
@@ -75,7 +76,7 @@ public services, so every feature that needs them waits until the cloud is onlin
 | Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h, settable in the web interface (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version, whether location and regional key are set). A bar on the bottom row shows how long the touch has been held. After power-on the IP address scrolls by twice as soon as the Wi-Fi is connected |
 | Wi-Fi | First start opens the hotspot „Wolke-Setup“ for choosing the network. Without a connection for 3 min the hotspot opens again for 5 min, then the saved network is tried again |
 | Messages (Telegram) | A Telegram bot, polled every 10 min: plain text scrolls every few minutes (web interface) until tapped while it runs, until 23:59 that day (the sender gets „read“), with a prefix per chat, `/zeitraum` adds a page to the rotation for a period, `/countdown` shows „noch N Tage“ about hourly. Token and allowed chat IDs are set in the web interface and kept only in flash. Details: [`../docs/telegram.md`](../docs/telegram.md) |
-| Calibration | Module layout and colour calibration come from flash, as saved by `hardware_test`; how-to in [`../docs/calibration.md`](../docs/calibration.md) |
+| Calibration | Module layout and colour calibration come from flash, as saved by `hardware_test` or (gains and colours) in the web interface; how-to in [`../docs/calibration.md`](../docs/calibration.md) |
 | Current limit | 3 A for matrix and halo together, after calibration |
 
 Brightness is tuned on the finished cloud in the web interface (see above). Further values to tune are in `config.h`,
@@ -102,6 +103,9 @@ current estimate; `light` prints the brightness points.
 | `light` | Print the brightness points and the night threshold |
 | `tg` | Telegram: token set or not (never the token itself), allowed chats, stored messages; asks Telegram at once |
 | `toff 1.0` | Temperature correction in °C (−10 to 10), added to the DS18B20 reading and kept in flash |
+| `p 2 165 210 210`, `p a b-10`, `x 5 3 200 255 255` | Calibration gains as in the hardware test, in RAM until `cal save`; `x 5 3` marks the pixel for the web preview |
+| `cal`, `cal save`, `cal revert`, `cal reset` | Print the calibration, save it to flash, load it from flash again, reset gains and colours |
+| `update`, `update install` | Show the update state and ask GitHub again; install the newer version |
 | `wifi` | Open the setup hotspot now |
 | `wifireset` | Forget the saved network and restart |
 | `matrix off` / `matrix on` | Diagnostics: keep the matrix dark while the halo keeps running |
@@ -118,14 +122,14 @@ current estimate; `light` prints the brightness points.
 | `display.cpp` | Frame buffers, text with umlauts, calibration, current limit |
 | `sensors.cpp` | PIR, LDR, DS18B20 (non-blocking), touch gestures |
 | `light.cpp` | Brightness points and night threshold: levels from the LDR value, kept in flash |
-| `settings.cpp` | Further settings from the web interface, kept in flash (Preferences namespace `set`): display-on time after motion, welcome-back threshold (0 = off), pause length, temperature colour thresholds indoor/outdoor, fade times, colours of night light, text, cold/warm and the weather halo. Defaults (`DEF_*`) in `config.h`; stored as arrays to which new entries are only appended. The web section „Feste Werte“ shows the fixed `config.h` values (warnings, intervals, current limit, time zone, hotspot, touch timings) read-only |
+| `settings.cpp` | Further settings from the web interface, kept in flash (Preferences namespace `set`): display-on time after motion, welcome-back threshold (0 = off), pause length, temperature colour thresholds indoor/outdoor, fade times, how Telegram messages show (run-throughs, repeat, countdown interval, seconds), colours of night light, text, cold/warm, messages and the weather halo. Defaults (`DEF_*`) in `config.h`; stored as arrays to which new entries are only appended. The web section „Feste Werte“ shows the fixed `config.h` values (warnings, intervals, current limit, time zone, hotspot, touch timings) read-only |
 | `net.cpp` | Wi-Fi with setup hotspot, time zone and NTP |
 | `place.cpp` | Location and regional key in flash |
 | `telegram.cpp` | Telegram bot: polling, commands, replies, stored messages (Preferences namespace `tg`); see `docs/telegram.md` |
 | `fetch.cpp` | Background task for web requests, HTTPS and JSON |
 | `ota.cpp` | Update check against GitHub Releases, signed install, browser upload, rollback |
 | `calib.cpp` | Calibration preview and the `p` / `x` command lines (web interface and serial console) |
-| `web.cpp` | Web interface http://wolkenpost.local in tabs, each reachable by address (`#msg`, `#pages`, `#light`, `#temp`, `#cal`, `#info`): overview (status, update, location), Telegram messages, page rotation and times, brightness and colours, temperature, calibration, fixed values and restart. The settings of `settings.cpp` are split over the tabs in boxes (`SN_GROUPS`/`SC_GROUPS` name the box); each box saves all settings. After an update or a restart (firmware version changed or uptime went down) the page reloads itself, and if GitHub was not checked since the start it asks for a check at once. English by default, switchable to German (top right; kept in flash, Preferences namespace `web`). The page is written in German and an English table in its script translates it, including the firmware's German error messages; new German text needs an entry there. Lists from the firmware are drawn only after `/api/status` has brought the language. The same setting (`uiEnglish()`) picks the display texts in `layers.cpp` (weekdays, welcome, New Year, Wi-Fi and info lines, decimal point); NINA warnings stay German |
+| `web.cpp` | Web interface http://wolkenpost.local in tabs, each reachable by address (`#msg`, `#pages`, `#light`, `#temp`, `#cal`, `#place`, `#info`): overview (status, update, restart), Telegram messages, page rotation and times, brightness and colours, temperature, calibration, location, fixed values. The settings of `settings.cpp` are split over the tabs in boxes (`SN_GROUPS`/`SC_GROUPS` name the box); each box saves all settings. After an update or a restart (firmware version changed or uptime went down) the page reloads itself, and if GitHub was not checked since the start it asks for a check at once. English by default, switchable to German (top right; kept in flash, Preferences namespace `web`). The page is written in German and an English table in its script translates it, including the firmware's German error messages; new German text needs an entry there. Lists from the firmware are drawn only after `/api/status` has brought the language. The same setting (`uiEnglish()`) picks the display texts in `layers.cpp` (weekdays, welcome, New Year, Wi-Fi and info lines, decimal point); NINA warnings stay German |
 | `weather.cpp` | Open-Meteo: current weather, today's min/max, sunrise and sunset |
 | `warnings.cpp` | NINA dashboard: DWD and MoWaS warnings, severity levels, headlines cleaned for the font |
 | `font.h` | Generated by `tools/gen_font.py`: 5 × 7 and 3 × 5 font with ä ö ü ß ° |
@@ -156,6 +160,6 @@ test plan: [`../docs/ota.md`](../docs/ota.md).
 
 ## Next steps
 
-1. Test the updates on the cloud (test plan in `docs/ota.md`), then test commands in the web interface
+1. Test commands in the web interface
 2. Configuration from the VPS: greetings, birthdays, countdowns, special days, location
 3. News headlines

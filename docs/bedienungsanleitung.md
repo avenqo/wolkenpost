@@ -33,8 +33,8 @@ So geht es:
 5. Das eigene WLAN aus der Liste wählen, das WLAN-Passwort eingeben und auf **Save** tippen.
 6. Fertig. Die Wolke verbindet sich, und das Handy wechselt wieder in das gewohnte WLAN.
 
-Kurz danach läuft einmal die **Adresse der Wolke** über die Anzeige, zum Beispiel „IP 192.168.178.42“.
-Diese Zahl am besten aufschreiben. Man braucht sie für die Einstellungsseite (Abschnitt 6).
+Kurz danach läuft zweimal die **Adresse der Wolke** über die Anzeige, zum Beispiel „IP 192.168.178.42“.
+Diese Zahl am besten aufschreiben. Man braucht sie für die Einstellungsseite (Abschnitt 7).
 
 **Neuer Router oder neues WLAN-Passwort?** Kein Problem. Findet die Wolke ihr WLAN drei Minuten lang nicht, öffnet sie
 von selbst wieder das WLAN „Wolke-Setup“ für fünf Minuten. Dann einfach die Schritte oben wiederholen.
@@ -115,25 +115,26 @@ also bis zu 10 Minuten dauern. Die Anzeige kennt nur Buchstaben, Zahlen, Satzzei
 
 Der Halo ist der Lichtkranz rund um die Wolke.
 
-**Tagsüber zeigt er das Wetter draußen:**
+**Ist die Anzeige an, zeigt er das Wetter draußen:**
 
 | Farbe | Wetter |
 | --- | --- |
 | Warmes Orange-Gelb | Sonne |
-| Sanftes Beige | Teils bewölkt |
+| Dunkles Blau, ruhig | Klare Nacht |
+| Sanftes Beige, nachts Blaugrau | Teils bewölkt |
 | Grau | Bewölkt |
 | Grau, langsam heller und dunkler | Nebel |
 | Blau, langsam heller und dunkler werdend | Regen |
 | Hellblau, langsam ins Weiße wechselnd | Schnee |
 | Violett mit weißen Blitzen | Gewitter |
 
-Der Halo zeigt das Wetter, solange die Anzeige an ist – auch im Dunkeln, dann nur ganz schwach und bei Gewitter ohne
-Blitze.
+Das gilt auch im Dunkeln, dann leuchtet er nur ganz schwach und bei Gewitter ohne Blitze. Hat die Wolke kein Wetter,
+bleibt der Halo aus.
 
 **Ist die Anzeige aus und es ist dunkel**, leuchtet der Halo als schwaches, warmes Nachtlicht. Bei Tag bleibt er dann
 aus. Während der Pause ist alles aus.
 
-**Bei einer neuen Nachricht** atmet der Halo grün, bis sie mit einem Tippen bestätigt ist.
+**Bei einer neuen Nachricht** atmet der Halo grün, solange sie über die Anzeige läuft.
 
 **Bei einer Warnung** hat der Halo Vorrang und leuchtet in der Farbe der Warnung (siehe Abschnitt 5).
 
@@ -170,7 +171,7 @@ Vorn auf der Wolke ist ein **blauer Ring**. Das ist die Taste. Man muss nicht dr
 
 | Was man tut | Was passiert |
 | --- | --- |
-| **Einmal antippen** | Nächste Anzeige. Läuft gerade eine Meldung, wird sie bestätigt und verschwindet. |
+| **Einmal antippen** | Nächste Anzeige. Läuft gerade eine Meldung, wird sie bestätigt und verschwindet. Wartet eine ungelesene Nachricht, kommt sie sofort. |
 | **Zweimal schnell antippen** | Die letzte Meldung noch einmal zeigen. |
 | **3 Sekunden festhalten** | „Pause“: Anzeige und Halo gehen für **1 Stunde** aus. Einmal antippen beendet die Pause früher. |
 | **10 Sekunden festhalten** | Info-Anzeige: WLAN, Adresse (IP) der Wolke, Version. |
@@ -239,7 +240,7 @@ leuchtet unten rechts ein einzelner **blauer Punkt**.
 So wird es installiert:
 
 1. Einstellungsseite öffnen.
-2. Auf **Update installieren** tippen.
+2. Auf **Update installieren** tippen und die Rückfrage bestätigen.
 3. Warten. Auf der Wolke steht „Update“ und ein Balken füllt sich. Danach startet sie von selbst neu.
 
 Während des Updates bitte **nicht den Stecker ziehen**. Sollte doch etwas schiefgehen, kehrt die Wolke von selbst zur
