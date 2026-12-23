@@ -1,6 +1,7 @@
 3d/exports/
 3d/slicer/
 3d/tests/
+anycubic_slicer/
 .DS_Store
 dist/
 firmware/*/build/
