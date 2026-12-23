@@ -173,7 +173,7 @@ class MessageLayer : public Layer {
   uint8_t n = 0, showing = 0;          // number of the message on screen, 0 = none
   uint8_t pos = 0;                     // index among the waiting direct messages within the current run
   bool running = false, startNow = true;
-  uint32_t lastRead = 0, nextRun = 0, newest = 0;   // newest: latest arrival time already run
+  uint32_t lastRead = 0, runEnd = 0, newest = 0;    // runEnd: millis when the last run ended; newest: latest arrival already run
   bool replaying = false;              // double tap: the last read message once more
   char lastText[sizeof sc.text] = "";
 
@@ -196,14 +196,14 @@ public:
     read(now);
     if (replaying) return true;
     if (!direct(0)) { running = false; showing = 0; return false; }
-    if (!running && (startNow || arrived() || (int32_t)(now - nextRun) >= 0)) {
+    if (!running && (startNow || arrived() || now - runEnd >= msgRepeatMs())) {   // interval read each time: a change in the web applies at once
       running = true; startNow = false; pos = 0;
       for (uint8_t i = 0; i < n; i++) if (list[i].type == TG_DIRECT && list[i].start > newest) newest = list[i].start;
     }
     if (!running) return false;
     const TgMsg* m = direct(pos);
-    if (!m) {                                     // run over: again in 5 minutes
-      running = false; showing = 0; nextRun = now + msgRepeatMs();
+    if (!m) {                                     // run over: again after the interval set in the web
+      running = false; showing = 0; runEnd = now;
       return false;
     }
     if (m->num != showing) {
