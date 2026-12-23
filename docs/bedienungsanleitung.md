@@ -199,33 +199,36 @@ Oben rechts lässt sich die Sprache umstellen (Deutsch oder Englisch). Sie gilt 
 auf der Wolke selbst (Wochentage, „Willkommen zurück!“, WLAN-Hinweise). Warnmeldungen kommen immer auf Deutsch.
 Die Wahl bleibt in der Wolke gespeichert und gilt für jedes Gerät, mit dem man die Seite öffnet.
 
-Auf der Seite gibt es:
+Die Seite hat oben mehrere Reiter:
 
-- **Status** – ob die Wolke verbunden ist und seit wann sie läuft.
-- **Firmware** – hier gibt es Updates (siehe unten).
-- **Standort** – ist schon eingerichtet. Bitte nur ändern, wenn man umzieht, und dafür am besten Bescheid geben.
-- **Seitenwechsel** – wie viele Sekunden Uhrzeit, Datum, Wetter, Raumtemperatur und Mond jeweils zu sehen sind.
-  0 schaltet eine Seite ganz ab. Danach **Speichern** tippen.
-- **Helligkeit** – oben steht, wie hell es gerade im Raum ist (der Lichtwert, 0 ist dunkel, 4095 sehr hell), und wie
-  hell Anzeige und Halo deshalb gerade leuchten. Darunter gibt es vier Stufen, von dunkel bis hell. Jede Stufe hat
-  einen Lichtwert und je einen Regler für die Anzeige und den Halo. Die Stufe (oder die zwei Stufen), in deren Nähe
+- **Übersicht** – ob die Wolke verbunden ist und seit wann sie läuft, die **Firmware** (hier gibt es Updates, siehe
+  unten) und der **Standort**. Der Standort ist schon eingerichtet; bitte nur ändern, wenn man umzieht, und dafür am
+  besten Bescheid geben.
+- **Nachrichten** – wer der Wolke über Telegram schreiben darf, mit dem Namen, der vor seinen Nachrichten läuft, und was
+  gerade gespeichert ist. Darunter: wie lange eine Zeitraum-Nachricht zu sehen ist, wie oft ein Countdown kommt, wie oft
+  eine ungelesene Nachricht wiederkommt, und ihre Farbe.
+- **Seitenwechsel und Zeiten** – wie viele Sekunden Uhrzeit, Datum, Wetter, Raumtemperatur und Mond jeweils zu sehen
+  sind (0 schaltet eine Seite ganz ab). Darunter, wie lange die Anzeige nach der letzten Bewegung an bleibt (Standard
+  10 Minuten), nach wie vielen Stunden ohne Bewegung „Willkommen zurück!“ kommt (0 schaltet es ab), wie lange die Pause
+  beim 3-Sekunden-Halten dauert und wie weich überblendet wird.
+- **Helligkeit und Farben** – oben steht, wie hell es gerade im Raum ist (der Lichtwert, 0 ist dunkel, 4095 sehr hell),
+  und wie hell Anzeige und Halo deshalb gerade leuchten. Darunter gibt es vier Stufen, von dunkel bis hell. Jede Stufe
+  hat einen Lichtwert und je einen Regler für die Anzeige und den Halo. Die Stufe (oder die zwei Stufen), in deren Nähe
   der Raum gerade liegt, ist blau markiert. So geht es am einfachsten: das Zimmer so beleuchten, wie es oft ist (zum
-  Beispiel abends nur mit einer Lampe), bei einer markierten Stufe **jetzt** antippen und die Regler schieben, bis es angenehm ist. Die Wolke ändert sich
-  sofort. Am Ende **Speichern** tippen. **Standardwerte** stellt alles wieder zurück.
-- **Raumtemperatur** – zeigt, was der Sensor misst und was die Wolke anzeigt. Geht die Wolke im Vergleich zu einem
-  anderen Thermometer immer etwas falsch, die Abweichung als **Korrektur** eintragen (zum Beispiel 1 oder -0,5) und
-  **Speichern** tippen.
-- **Weitere Einstellungen** – wie lange die Anzeige nach der letzten Bewegung an bleibt (Standard 10 Minuten), nach
-  wie vielen Stunden ohne Bewegung „Willkommen zurück!“ kommt (0 schaltet es ab), wie lange die Pause beim
-  3-Sekunden-Halten dauert, ab wie viel Grad eine Temperatur blau (kalt) oder orange (warm) erscheint, wie weich
-  überblendet wird, und die Farben von Nachtlicht, Laufschrift, Temperaturen und Halo je nach Wetter. Alles auf einmal
-  mit **Speichern** übernehmen; **Standardwerte** trägt die ursprünglichen Werte ein.
-- **Feste Werte** – zum Nachschauen, zum Beispiel ab welcher Stufe Warnungen die Anzeige unterbrechen. Ändern lässt
-  sich hier nichts.
-- **Farben und Kalibrierung** – unter „Farben der Anzeige“ kann man die Farbe von Uhrzeit, Datum und Mond selbst
+  Beispiel abends nur mit einer Lampe), bei einer markierten Stufe **jetzt** antippen und die Regler schieben, bis es
+  angenehm ist. Die Wolke ändert sich sofort. Am Ende **Speichern** tippen. Weiter unten die Farben von Nachtlicht,
+  Laufschrift, Temperaturen und Halo je nach Wetter.
+- **Temperatur** – zeigt, was der Sensor misst und was die Wolke anzeigt. Geht die Wolke im Vergleich zu einem anderen
+  Thermometer immer etwas falsch, die Abweichung als **Korrektur** eintragen (zum Beispiel 1 oder -0,5) und
+  **Speichern** tippen. Darunter, ab wie viel Grad eine Temperatur blau (kalt) oder orange (warm) erscheint.
+- **Kalibrierung** – unter „Farben der Anzeige“ kann man die Farbe von Uhrzeit, Datum, Mond und Raumtemperatur selbst
   aussuchen. Auf das Farbfeld tippen, Farbe wählen, dann **Speichern**. **Standardfarben** stellt alles wieder zurück.
   Die übrigen Regler sind schon passend eingestellt; bitte nicht daran drehen.
-- **Neu starten** – startet die Wolke neu, falls einmal etwas hängt.
+- **Info** – feste Werte zum Nachschauen (zum Beispiel ab welcher Stufe Warnungen die Anzeige unterbrechen; ändern
+  lässt sich hier nichts) und **Neu starten**, falls einmal etwas hängt.
+
+Jeder Kasten hat sein eigenes **Speichern**; **Standardwerte** trägt dort die ursprünglichen Werte ein (erst
+**Speichern** übernimmt sie). Nach einem Update oder Neustart lädt sich die Seite von selbst neu.
 
 ### Updates
 

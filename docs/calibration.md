@@ -13,7 +13,7 @@ There are two ways to set the gains; both use the same data.
 ## In the web interface (main firmware)
 
 Open http://wolkenpost.local (or the IP from the info page), tab "Kalibrierung" (direct link: http://wolkenpost.local/#cal).
-Switching back to the "Einstellungen" tab ends the preview.
+Switching to any other tab ends the preview.
 
 1. **Vorschau**: pick a test colour (Uhrzeit, Datum, Mond, Raumtemperatur, Weiß, Rot, Grün, Blau). The four display colours
    are set under "Farben der Anzeige" further down; Raumtemperatur is the indoor temperature between the cold and warm thresholds. The cloud shows it on the

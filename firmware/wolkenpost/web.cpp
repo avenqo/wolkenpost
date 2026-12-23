@@ -79,7 +79,7 @@ body.wait{visibility:hidden}
 <div style="display:flex;justify-content:space-between;align-items:center"><h1>☁️ Wolkenpost</h1>
 <select id="lang" aria-label="Language / Sprache" style="font-size:1rem;padding:.3rem;border-radius:.4rem;background:#1b2230;color:inherit;border:1px solid #3a4458">
 <option value="en">English</option><option value="de">Deutsch</option></select></div>
-<div class="chips tabs" id="tabs"><button data-t="main">Einstellungen</button><button data-t="cal">Kalibrierung</button></div>
+<div class="chips tabs" id="tabs"><button data-t="main">Übersicht</button><button data-t="msg">Nachrichten</button><button data-t="pages">Seitenwechsel und Zeiten</button><button data-t="light">Helligkeit und Farben</button><button data-t="temp">Temperatur</button><button data-t="cal">Kalibrierung</button><button data-t="info">Info</button></div>
 <section><h2>Status</h2><div id="info" class="muted">…</div></section>
 <section><h2>Firmware</h2>
 <div>Installiert: <b id="fw"></b></div>
@@ -99,7 +99,7 @@ body.wait{visibility:hidden}
 <label for="ars">Regionalschlüssel (12 Ziffern)</label><input type="text" id="ars" inputmode="numeric" placeholder="110000000000">
 <button id="save">Speichern</button> <span id="saved" class="muted"></span>
 </section>
-<section><h2>Nachrichten (Telegram)</h2>
+<section data-tab="msg"><h2>Nachrichten (Telegram)</h2>
 <p class="muted">Über einen eigenen Telegram-Bot kann man der Wolke schreiben. Den Bot legt man in Telegram bei @BotFather
 mit /newbot an und trägt sein Token hier ein. Die Wolke fragt alle 10 Minuten nach neuen Nachrichten. Nur freigegebene
 Chat-IDs kommen auf die Anzeige; wer unbekannt schreibt, bekommt seine ID als Antwort und erscheint hier zum Freigeben.</p>
@@ -112,14 +112,18 @@ Chat-IDs kommen auf die Anzeige; wer unbekannt schreibt, bekommt seine ID als An
 <div class="fixed" id="tgmsgs"></div>
 <details style="margin-top:.8rem"><summary class="muted">So schreibt man der Wolke</summary><div id="tghelp" class="muted"></div></details>
 </section>
-<section><h2>Seitenwechsel</h2>
+<section data-tab="msg"><h2>Anzeige der Nachrichten</h2>
+<div class="setblock" data-b="msg"><div class="pages sets"></div><div class="cols setcols"></div>
+<button class="ssave">Speichern</button><button class="sec sdef">Standardwerte</button> <span class="ssaved muted"></span></div>
+</section>
+<section data-tab="pages"><h2>Seitenwechsel</h2>
 <p class="muted">Wie viele Sekunden jede Seite der normalen Anzeige stehen bleibt, bevor die nächste kommt. 0 schaltet eine
 Seite ab. Seiten ohne Daten (kein Wetter, kein Sensor, Mond tagsüber) werden übersprungen. Ein Tippen auf den Ring
 blättert sofort weiter.</p>
 <div class="pages" id="pages"></div>
 <button id="psave">Speichern</button><button id="pdef" class="sec">Standardwerte</button> <span id="psaved" class="muted"></span>
 </section>
-<section><h2>Helligkeit</h2>
+<section data-tab="light"><h2>Helligkeit</h2>
 <p class="muted">Der Lichtsensor misst von 0 (dunkel) bis 4095 (sehr hell). Vier Stufen legen fest, wie hell Anzeige und Halo
 bei welchem Lichtwert leuchten (0 bis 255); zwischen zwei Stufen geht es gleitend über, unter der ersten und über der
 letzten bleibt es bei deren Werten. Änderungen wirken sofort, „Speichern“ macht sie dauerhaft.</p>
@@ -133,21 +137,28 @@ Anzeige <b id="dlv"></b> · Halo <b id="hlv"></b></div>
 <button id="lsave">Speichern</button><button id="lrevert" class="sec">Verwerfen</button><button id="ldef" class="sec">Standardwerte</button>
 <div id="lstate" class="muted"></div><pre id="lerr" class="bad"></pre>
 </section>
-<section><h2>Raumtemperatur</h2>
+<section data-tab="temp"><h2>Raumtemperatur</h2>
 <p class="muted">Zeigt der Sensor zu viel oder zu wenig, hier die Korrektur in Grad eintragen (zum Beispiel 1 oder -0,5).
 Sie wird zum Messwert addiert; die Anzeige rundet auf halbe Grad.</p>
 <div class="now">Sensor misst <b id="traw">…</b> · angezeigt wird <b id="tcor">…</b></div>
 <label for="toff">Korrektur in °C (−10 bis 10)</label><input type="number" id="toff" step="0.1" min="-10" max="10" style="max-width:8rem">
 <button id="tsave">Speichern</button> <span id="tsaved" class="muted"></span>
 </section>
-<section><h2>Weitere Einstellungen</h2>
-<p class="muted">Zeiten, Temperaturfarben und Überblenden. „Speichern“ übernimmt alles auf einmal und behält es auch nach
-einem Neustart. Die Kalt- und Warm-Schwellen legen fest, ab wann eine Temperatur in der Kalt- oder Warm-Farbe erscheint.</p>
-<div class="pages" id="sets"></div>
-<div class="cols" id="setcols"></div>
-<button id="ssave">Speichern</button><button id="sdef" class="sec">Standardwerte</button> <span id="ssaved" class="muted"></span>
+<section data-tab="temp"><h2>Temperaturfarben</h2>
+<p class="muted">Die Kalt- und Warm-Schwellen legen fest, ab wann eine Temperatur in der Kalt- oder Warm-Farbe erscheint.</p>
+<div class="setblock" data-b="temp"><div class="pages sets"></div><div class="cols setcols"></div>
+<button class="ssave">Speichern</button><button class="sec sdef">Standardwerte</button> <span class="ssaved muted"></span></div>
 </section>
-<section><h2>Feste Werte</h2>
+<section data-tab="pages"><h2>Zeiten und Überblenden</h2>
+<div class="setblock" data-b="time"><div class="pages sets"></div><div class="cols setcols"></div>
+<button class="ssave">Speichern</button><button class="sec sdef">Standardwerte</button> <span class="ssaved muted"></span></div>
+</section>
+<section data-tab="light"><h2>Farben</h2>
+<p class="muted">Die Farben für Uhrzeit, Datum, Mond und Raumtemperatur stehen unter „Kalibrierung“, weil sie dort mit der Vorschau eingestellt werden.</p>
+<div class="setblock" data-b="col"><div class="pages sets"></div><div class="cols setcols"></div>
+<button class="ssave">Speichern</button><button class="sec sdef">Standardwerte</button> <span class="ssaved muted"></span></div>
+</section>
+<section data-tab="info"><h2>Feste Werte</h2>
 <p class="muted">Diese Werte stehen fest in der Firmware und lassen sich hier nur ansehen.</p>
 <div class="fixed" id="fixed"></div>
 </section>
@@ -191,7 +202,7 @@ in ihrer Farbe. Erst „Speichern“ unten macht es dauerhaft.</p>
 <button id="calsave">Speichern</button><button id="calrevert" class="sec">Verwerfen</button><button id="calreset" class="sec">Alles zurücksetzen</button>
 <div id="calstate" class="muted"></div>
 </section>
-<section><h2>Gerät</h2><button id="restart" class="sec">Neu starten</button></section>
+<section data-tab="info"><h2>Gerät</h2><button id="restart" class="sec">Neu starten</button></section>
 <script>
 const $=id=>document.getElementById(id);let filled=false,tfilled=false,langSet=false;
 // ---------- language: the page is written in German; EN translates it (English is the default) ----------
@@ -244,11 +255,13 @@ const EN={
 'Koordinaten ungültig (z. B. 52.520 und 13.405)':'Invalid coordinates (e.g. 52.520 and 13.405)','Regionalschlüssel: 5 bis 12 Ziffern':'Regional key: 5 to 12 digits',
 'Sekunden 0 bis 60, ganze Zahlen':'Seconds 0 to 60, whole numbers','Flash-Fehler':'Flash error','Lichtwerte 0 bis 4095':'Light values 0 to 4095',
 'Helligkeit 0 bis 255':'Brightness 0 to 255','Modul 1 bis 4':'Module 1 to 4','Farbe ungültig':'Invalid colour','Wert ungültig':'Invalid value',
-'Weitere Einstellungen':'More settings',
-'Zeiten, Temperaturfarben und Überblenden. „Speichern“ übernimmt alles auf einmal und behält es auch nach einem Neustart. Die Kalt- und Warm-Schwellen legen fest, ab wann eine Temperatur in der Kalt- oder Warm-Farbe erscheint.':
- 'Times, temperature colours and fades. “Save” applies everything at once and keeps it after a restart too. The cold and warm thresholds set from when on a temperature shows in the cold or warm colour.',
+'Übersicht':'Overview','Seitenwechsel und Zeiten':'Pages and times','Helligkeit und Farben':'Brightness and colours','Temperatur':'Temperature','Info':'Info',
+'Anzeige der Nachrichten':'Showing messages','Zeiten und Überblenden':'Times and fades',
+'Die Kalt- und Warm-Schwellen legen fest, ab wann eine Temperatur in der Kalt- oder Warm-Farbe erscheint.':'The cold and warm thresholds set from when on a temperature shows in the cold or warm colour.',
+'Die Farben für Uhrzeit, Datum, Mond und Raumtemperatur stehen unter „Kalibrierung“, weil sie dort mit der Vorschau eingestellt werden.':'The colours for clock, date, moon and room temperature are under “Calibration”, where they are set with the preview.',
+'Wird geprüft …':'Checking …','Neueste Version auf GitHub: {0}':'Latest version on GitHub: {0}',
 'Feste Werte':'Fixed values','Diese Werte stehen fest in der Firmware und lassen sich hier nur ansehen.':'These values are fixed in the firmware and can only be viewed here.',
-'Zeiten':'Times','Temperaturfarben':'Temperature colours','Überblenden':'Fades','Farben':'Colours','Halo nach Wetter':'Halo by weather',
+'Zeiten':'Times','Temperaturfarben':'Temperature colours','Überblenden':'Fades','Farben':'Colours','Halo nach Wetter':'Halo by weather','Farbe':'Colour',
 'Anzeige an nach der letzten Bewegung':'Display stays on after the last motion','„Willkommen zurück“ nach (0 = aus)':'“Welcome back” after (0 = off)',
 'Pause beim 3-Sekunden-Halten':'Pause when held for 3 seconds','Raum: Kalt-Farbe unter':'Indoor: cold colour below','Raum: Warm-Farbe über':'Indoor: warm colour above',
 'Draußen: Kalt-Farbe unter':'Outdoor: cold colour below','Draußen: Warm-Farbe über':'Outdoor: warm colour above','Anzeige an und aus':'Display on and off',
@@ -301,20 +314,27 @@ const STATIC=[];   // text nodes and attributes of the page as written (German)
 function applyLang(l){LANG=l=='de'?'de':'en';document.documentElement.lang=LANG;$('lang').value=LANG;
  for(const[n,a,v]of STATIC){if(a)n.setAttribute(a,T(v));else n.nodeValue=v.trim()?v.replace(v.trim(),T(v)):v}
  document.body.classList.remove('wait')}
-$('lang').onchange=async()=>{applyLang($('lang').value);await post('/api/lang',form({lang:LANG}));load();if(cal)drawCal();if(lt)drawLight();if(pg)drawPages(pg.secs);if(st)drawSet(false);drawTg()};
+$('lang').onchange=async()=>{applyLang($('lang').value);await post('/api/lang',form({lang:LANG}));load();if(cal)drawCal();if(lt)drawLight();if(pg)drawPages(pg.secs);if(st)drawSet();drawTg()};
 setTimeout(()=>document.body.classList.remove('wait'),2500);
 function wxWhy(s){if(!s.hasCoords)return T('kein Standort');if(!s.online)return T('kein Internet');if(!s.timeOk)return T('Uhrzeit fehlt');
  if(!s.wxTry)return T('noch kein Abruf');return T('letzter Abruf {0}, Antwort {1}, zuletzt ok {2}',ago(s.wxTry),s.wxCode,ago(s.wxOk))}
 function ago(t){if(!t)return T('noch nie');const d=new Date(t*1000);return d.toLocaleString(LANG=='de'?'de-DE':'en-GB',{dateStyle:'short',timeStyle:'short'})}
 async function post(url,body){const r=await fetch(url,{method:'POST',body});return r.json().catch(()=>({}))}
+let bootFw=null,lastUp=null,checkAsked=false;
 async function load(){
  let s;try{s=await (await fetch('/api/status')).json()}catch(e){$('info').textContent=T('Keine Verbindung zur Wolke …');document.body.classList.remove('wait');return}
- if(s.lang&&!langSet){langSet=true;applyLang(s.lang);drawTg();if(pg)drawPages(pg.secs);if(st)drawSet(false);if(lt)drawLight();if(cal)drawCal()}   // lists drawn before the language was known
+ if(s.lang&&!langSet){langSet=true;applyLang(s.lang);drawTg();if(pg)drawPages(pg.secs);if(st)drawSet();if(lt)drawLight();if(cal)drawCal()}   // lists drawn before the language was known
  $('info').innerHTML=T('WLAN {0} dBm · IP {1} · läuft seit {2} h {3} min',s.rssi,s.ip,Math.floor(s.uptime/3600),Math.floor(s.uptime%3600/60))+(s.reset?' ('+T('gestartet durch: {0}',T(s.reset))+')':'')+
   (s.temp!==null?' · '+T('Innen {0} °C',s.temp.toFixed(1)):'')+`<br>${T('Wetter:')} ${s.weather?'<span class=ok>ok</span>':'<span class=bad>'+T('fehlt')+'</span> ('+wxWhy(s)+')'} · ${T('Warnungen:')} ${s.ars?'<span class=ok>ok</span>':'<span class=bad>'+T('kein Regionalschlüssel')+'</span>'}`;
+ // After an update or a restart the cloud runs again: load the page anew (new firmware, new page)
+ if(bootFw===null)bootFw=s.fw;
+ if(s.fw!==bootFw||(lastUp!==null&&s.uptime<lastUp)){location.reload();return}
+ lastUp=s.uptime;
  $('fw').textContent=s.fw;const o=s.ota;
+ // Not checked since the start (e.g. right after an update): ask GitHub now instead of waiting for the daily check
+ if(!o.checked&&!checkAsked&&s.online&&o.phase=='idle'){checkAsked=true;post('/api/check')}
  $('latest').innerHTML=o.available?`<span class=new>${T('Neue Version {0} verfügbar',o.latest)}</span>`:
-  (o.latest?T('Neueste Version auf GitHub: {0} – aktuell',o.latest):T('Noch keine Version auf GitHub gefunden'))+
+  (o.phase=='checking'||!o.checked&&checkAsked?T('Wird geprüft …'):o.latest==s.fw?T('Neueste Version auf GitHub: {0} – aktuell',o.latest):o.latest?T('Neueste Version auf GitHub: {0}',o.latest):T('Noch keine Version auf GitHub gefunden'))+
   '<br>'+T('Geprüft: {0}',ago(o.checked))+(o.error?` · <span class=bad>${T(o.error)}</span>`:'');
  $('notes').textContent=o.available?o.notes:'';
  const busy=['checking','downloading','uploading','restarting'].includes(o.phase);
@@ -441,31 +461,37 @@ $('psave').onclick=async()=>{const o={};pg.names.forEach((n,i)=>o['s'+i]=$('ps'+
 $('pdef').onclick=()=>{drawPages(pg.defaults);$('psaved').textContent=T('Standardwerte eingetragen – zum Übernehmen „Speichern“');$('psaved').className='muted'};
 // ---------- further settings and fixed values ----------
 let st=null;
-const SN_GROUPS=[['Zeiten',['disp','welcome','pause']],['Temperaturfarben',['incold','inhot','outcold','outhot']],['Überblenden',['fdisp','fpage','fhalo']],['Nachrichten',['msgsecs','cdmin','msgrep']]];
-const SC_GROUPS=[['Farben',['night','text','cold','hot','msg']],['Halo nach Wetter',['sun','clearn','partly','partlyn','cloudy','fog','rain','snow','thunder']]];
+// [title, keys, block]: each block is a box with its own save button in its tab; saving sends all values
+const SN_GROUPS=[['Zeiten',['disp','welcome','pause'],'time'],['Überblenden',['fdisp','fpage','fhalo'],'time'],['',['incold','inhot','outcold','outhot'],'temp'],['',['msgsecs','cdmin','msgrep'],'msg']];
+const SC_GROUPS=[['',['night','text','cold','hot'],'col'],['Halo nach Wetter',['sun','clearn','partly','partlyn','cloudy','fog','rain','snow','thunder'],'col'],['Farbe',['msg'],'msg']];
 function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
-async function loadSet(){try{st=await (await fetch('/api/settings')).json();drawSet(false)}catch(e){}}
-function drawSet(def){const g=$('sets'),c=$('setcols'),x=$('fixed');g.innerHTML=c.innerHTML=x.innerHTML='';
- for(const[h,keys]of SN_GROUPS){g.append(el('b',T(h)));for(const k of keys){const f=st.num.find(n=>n.key==k);if(!f)continue;
-  const l=el('label',T(f.label));l.htmlFor='sn_'+k;l.style.margin=0;const e=el('input');e.type='number';e.min=f.min;e.max=f.max;e.id='sn_'+k;e.value=def?f.def:f.value;
+const blk=b=>document.querySelector(`.setblock[data-b="${b}"]`);
+async function loadSet(){try{st=await (await fetch('/api/settings')).json();drawSet()}catch(e){}}
+function drawSet(){const x=$('fixed');x.innerHTML='';document.querySelectorAll('.setblock .sets,.setblock .setcols').forEach(e=>e.innerHTML='');
+ for(const[h,keys,b]of SN_GROUPS){const g=blk(b).querySelector('.sets');if(h)g.append(el('b',T(h)));for(const k of keys){const f=st.num.find(n=>n.key==k);if(!f)continue;
+  const l=el('label',T(f.label));l.htmlFor='sn_'+k;l.style.margin=0;const e=el('input');e.type='number';e.min=f.min;e.max=f.max;e.id='sn_'+k;e.value=f.value;
   g.append(l,e,el('span',f.unit,'muted'))}}
- for(const[h,keys]of SC_GROUPS){c.append(el('b',T(h)));for(const k of keys){const f=st.col.find(n=>n.key==k);if(!f)continue;
-  const e=el('input');e.type='color';e.id='sc_'+k;e.value=def?f.def:f.value;const v=el('span',hexRgb(e.value),'muted');e.oninput=()=>v.textContent=hexRgb(e.value);
+ for(const[h,keys,b]of SC_GROUPS){const c=blk(b).querySelector('.setcols');if(h)c.append(el('b',T(h)));for(const k of keys){const f=st.col.find(n=>n.key==k);if(!f)continue;
+  const e=el('input');e.type='color';e.id='sc_'+k;e.value=f.value;const v=el('span',hexRgb(e.value),'muted');v.id='scv_'+k;e.oninput=()=>v.textContent=hexRgb(e.value);
   const l=el('label',T(f.label));l.htmlFor='sc_'+k;l.style.margin=0;c.append(l,e,v)}}
  for(const[l,v]of st.info)x.append(el('span',T(l)),el('b',T(v)))}
-$('ssave').onclick=async()=>{const o={};st.num.forEach(f=>o[f.key]=$('sn_'+f.key).value.trim());st.col.forEach(f=>o[f.key]=$('sc_'+f.key).value);
- const r=await post('/api/settings',form(o)),f=r.field&&st.num.find(n=>n.key==r.field);
- $('ssaved').textContent=r.ok?T('Gespeichert'):f?T(f.label)+': '+T('{0} bis {1}',f.min,f.max)+' '+f.unit:T(r.error||'Fehler');$('ssaved').className=r.ok?'ok':'bad';if(r.ok)loadSet()};
-$('sdef').onclick=()=>{drawSet(true);$('ssaved').textContent=T('Standardwerte eingetragen – zum Übernehmen „Speichern“');$('ssaved').className='muted'};
+document.querySelectorAll('.setblock').forEach(bl=>{const b=bl.dataset.b,out=bl.querySelector('.ssaved');
+ bl.querySelector('.ssave').onclick=async()=>{const o={};st.num.forEach(f=>o[f.key]=$('sn_'+f.key).value.trim());st.col.forEach(f=>o[f.key]=$('sc_'+f.key).value);
+  const r=await post('/api/settings',form(o)),f=r.field&&st.num.find(n=>n.key==r.field);
+  out.textContent=r.ok?T('Gespeichert'):f?T(f.label)+': '+T('{0} bis {1}',f.min,f.max)+' '+f.unit:T(r.error||'Fehler');out.className=r.ok?'ok':'bad';if(r.ok)loadSet()};
+ bl.querySelector('.sdef').onclick=()=>{   // defaults only for this box
+  for(const[,keys,g]of SN_GROUPS)if(g==b)keys.forEach(k=>{const f=st.num.find(n=>n.key==k);if(f)$('sn_'+k).value=f.def});
+  for(const[,keys,g]of SC_GROUPS)if(g==b)keys.forEach(k=>{const f=st.col.find(n=>n.key==k);if(f){$('sc_'+k).value=f.def;$('scv_'+k).textContent=hexRgb(f.def)}});
+  out.textContent=T('Standardwerte eingetragen – zum Übernehmen „Speichern“');out.className='muted'}});
 // ---------- Telegram ----------
 let tg=null,tgFilled=false;
-const TGHELP={de:`<p><b>Nachricht:</b> einfach Text an den Bot schicken. Er läuft bis 23:59 desselben Tages immer wieder auf der Wolke (Abstand unter „Weitere Einstellungen“), bis jemand dabei auf den Ring tippt; dann meldet der Bot „Gelesen“. Tippen, während sie gerade nicht läuft, zeigt sie sofort.</p>
-<p><b>Zeitraum:</b> <code>/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!</code><br>Der Text kommt in diesem Zeitraum als eigene Seite zwischen Uhrzeit und Wetter (Dauer unter „Weitere Einstellungen“). Ohne Uhrzeit gilt der ganze Tag, ein Datum allein nur dieser Tag. Jahr nur, wenn nötig: <code>24.12.2027</code>.</p>
+const TGHELP={de:`<p><b>Nachricht:</b> einfach Text an den Bot schicken. Er läuft bis 23:59 desselben Tages immer wieder auf der Wolke (Abstand unter „Nachrichten“), bis jemand dabei auf den Ring tippt; dann meldet der Bot „Gelesen“. Tippen, während sie gerade nicht läuft, zeigt sie sofort.</p>
+<p><b>Zeitraum:</b> <code>/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!</code><br>Der Text kommt in diesem Zeitraum als eigene Seite zwischen Uhrzeit und Wetter (Dauer unter „Nachrichten“). Ohne Uhrzeit gilt der ganze Tag, ein Datum allein nur dieser Tag. Jahr nur, wenn nötig: <code>24.12.2027</code>.</p>
 <p><b>Countdown:</b> <code>/countdown 31.12. 23:59 Silvester</code><br>Zeigt etwa einmal pro Stunde „Silvester: noch 10 Tage“, am letzten Tag Stunden und Minuten. Danach verschwindet er.</p>
 <p><code>/liste</code> zeigt alles mit Nummer, <code>/loeschen 2</code> löscht Nummer 2, <code>/loeschen alle</code> alles. <code>/hilfe</code> erklärt es im Chat.</p>
 <p>Emojis kann die Matrix nicht anzeigen, sie fallen weg. Antworten des Bots kommen erst beim nächsten Abruf, also bis zu 10 Minuten später.</p>`,
-en:`<p><b>Message:</b> just send text to the bot. It scrolls on the cloud again and again until 23:59 that day (interval under “More settings”) until someone taps the ring while it runs; then the bot reports “Read”. A tap while it does not run shows it at once.</p>
-<p><b>Period:</b> <code>/period 24.12. 18:00 - 26.12. 22:00 Merry Christmas!</code><br>The text appears as its own page between clock and weather during this period (duration under “More settings”). Without a time the whole day counts, a single date means only that day. Add the year only when needed: <code>24.12.2027</code>. <code>/zeitraum</code> works too.</p>
+en:`<p><b>Message:</b> just send text to the bot. It scrolls on the cloud again and again until 23:59 that day (interval under “Messages”) until someone taps the ring while it runs; then the bot reports “Read”. A tap while it does not run shows it at once.</p>
+<p><b>Period:</b> <code>/period 24.12. 18:00 - 26.12. 22:00 Merry Christmas!</code><br>The text appears as its own page between clock and weather during this period (duration under “Messages”). Without a time the whole day counts, a single date means only that day. Add the year only when needed: <code>24.12.2027</code>. <code>/zeitraum</code> works too.</p>
 <p><b>Countdown:</b> <code>/countdown 31.12. 23:59 New Year</code><br>Shows “New Year: 10 days to go” about once an hour, hours and minutes on the last day. Afterwards it disappears.</p>
 <p><code>/list</code> shows everything with numbers, <code>/delete 2</code> deletes number 2, <code>/delete all</code> everything. <code>/help</code> explains it in the chat.</p>
 <p>The matrix cannot show emojis, they are left out. The bot's replies only come with the next check, so up to 10 minutes later.</p>`};
@@ -498,13 +524,14 @@ $('tgsave').onclick=async()=>{const o=tgChats(),t=$('tgtok').value.trim();if(t)o
  const r=await post('/api/tg',form(o));tgMsg(r.ok?T('Gespeichert'):T(r.error||'Fehler'),r.ok);if(r.ok){$('tgtok').value='';tgFilled=false}loadTg()};
 $('tgpoll').onclick=async()=>{await post('/api/tg/poll');tgMsg(T('Jetzt abrufen')+' …',true);setTimeout(loadTg,8000)};
 $('tgclear').onclick=async()=>{if(confirm(T('Token wirklich löschen? Die Wolke bekommt dann keine Nachrichten mehr.'))){const r=await post('/api/tg',form(Object.assign(tgChats(),{clear:1})));tgMsg(r.ok?T('Gespeichert'):T(r.error||'Fehler'),r.ok);loadTg()}};
-// ---------- tabs: settings and calibration ----------
-function showTab(t){document.querySelectorAll('section').forEach(e=>e.hidden=(e.dataset.tab||'main')!=t);
+// ---------- tabs (the address keeps the tab, e.g. #cal, so a reload stays there) ----------
+const TABS=[...document.querySelectorAll('#tabs button')].map(b=>b.dataset.t);
+function showTab(t){if(!TABS.includes(t))t='main';document.querySelectorAll('section').forEach(e=>e.hidden=(e.dataset.tab||'main')!=t);
  document.querySelectorAll('#tabs button').forEach(b=>b.className=b.dataset.t==t?'on':'');
- history.replaceState(null,'',t=='cal'?'#cal':location.pathname);
+ history.replaceState(null,'',t=='main'?location.pathname:'#'+t);
  if(t!='cal'&&cal&&cal.view!='off'){cal.view='off';drawViews();sendPreview()}}   // leaving the calibration ends its preview
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
-showTab(location.hash=='#cal'?'cal':'main');
+showTab(location.hash.slice(1));
 // The status brings the language; the lists are drawn only after it, so they never show up in the wrong language
 load().finally(()=>{loadPages();loadTg();loadSet();loadLight();loadCal();setInterval(load,2000);setInterval(loadTg,15000)});
 </script></body></html>)HTML";
