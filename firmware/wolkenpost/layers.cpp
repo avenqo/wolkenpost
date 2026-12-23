@@ -632,7 +632,7 @@ class BaseLayer : public Layer {
     float v = tempC();
     int tenths = (int)lroundf(v * 10);
     snprintf(buf, sizeof buf, "%s%d%c%d\xC2\xB0", tenths < 0 ? "-" : "", abs(tenths) / 10, uiEnglish() ? '.' : ',', abs(tenths) % 10);
-    RGB c = tempColour(v, setNum(SN_IN_COLD), setNum(SN_IN_HOT));
+    RGB c = v < setNum(SN_IN_COLD) ? setCol(SC_COLD) : v > setNum(SN_IN_HOT) ? setCol(SC_HOT) : C_INDOOR;   // own colour (calibration tab)
     int16_t tw = textWidth(buf, BIG);
     bool icon = 5 + 2 + tw <= W;                     // house icon only if it fits
     int16_t x0 = (W - (icon ? 7 + tw : tw)) / 2;

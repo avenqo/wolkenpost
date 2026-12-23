@@ -18,7 +18,7 @@ const SetNumInfo SET_NUM[SN_COUNT] = {
 
 const SetColInfo SET_COL[SC_COUNT] = {
   { "night",   "Nachtlicht und „Willkommen zurück“", DEF_WARM },
-  { "text",    "Laufschrift und Temperaturen",       DEF_TEXT },
+  { "text",    "Laufschrift und Außentemperatur",    DEF_TEXT },
   { "cold",    "Kalt und Tiefstwert",                DEF_COLD },
   { "hot",     "Warm und Höchstwert",                DEF_HOT },
   { "sun",     "Sonnig",                             DEF_H_SUN },

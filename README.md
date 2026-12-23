@@ -134,7 +134,7 @@ never the layout), read by `display.cpp`. Keep the format compatible:
 | `order` | 4 bytes: chain position per place, left to right |
 | `rot` | 4 bytes: rotation per place, 0..3 |
 | `mirror` | bool |
-| `col` | 9 bytes: R, G, B of the clock, date and moon colours (web interface only; defaults `DEF_*` in `config.h`) |
+| `col` | 12 bytes: R, G, B of the clock, date, moon and indoor temperature colours (web interface only; defaults `DEF_*` in `config.h`; 9 bytes without the indoor colour before 0.2.11 still load) |
 
 Without saved data the firmware uses the layout defaults from `config.h` and no colour calibration.
 How to calibrate: [`docs/calibration.md`](docs/calibration.md).

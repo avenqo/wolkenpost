@@ -180,6 +180,7 @@ in ihrer Farbe. Erst „Speichern“ unten macht es dauerhaft.</p>
 <span>Uhrzeit</span><input type="color" id="col0"><span class="muted" id="col0v"></span>
 <span>Datum</span><input type="color" id="col1"><span class="muted" id="col1v"></span>
 <span>Mond (Modul 2 und 3)</span><input type="color" id="col2"><span class="muted" id="col2v"></span>
+<span>Raumtemperatur (zwischen Kalt und Warm)</span><input type="color" id="col3"><span class="muted" id="col3v"></span>
 </div>
 <button id="coldef" class="sec">Standardfarben</button>
 <details style="margin-top:.8rem"><summary class="muted">Alle Werte als Befehle wie im Testprogramm (Sichern und Einfügen)</summary>
@@ -218,7 +219,7 @@ const EN={
  'Tap a cell: the pixel blinks on the cloud (the preview turns on for it), so you can find it. Set its colour with the three sliders below; 255 means unchanged. While you slide it glows steadily in the set colour, so you can compare it with its neighbours right away; 3 seconds later it blinks again. Coloured cells are already adjusted and shown in their colour. Only “Save” below keeps it.',
 'Pixel zurücksetzen':'Reset pixel','Alle angepassten Pixel (nur lesen, zum Kopieren als Sicherung)':'All adjusted pixels (read-only, copy it as a backup)','Pixel: Spalte {0}, Zeile {1}':'Pixel: column {0}, row {1}',
 'Pixel übernehmen':'Apply pixels','Nicht mehr blinken':'Stop blinking','Farben der Anzeige':'Display colours','Uhrzeit':'Clock','Datum':'Date',
-'Mond (Modul 2 und 3)':'Moon (modules 2 and 3)','Standardfarben':'Default colours',
+'Mond (Modul 2 und 3)':'Moon (modules 2 and 3)','Raumtemperatur (zwischen Kalt und Warm)':'Room temperature (between cold and warm)','Standardfarben':'Default colours',
 'Alle Werte als Befehle wie im Testprogramm (Sichern und Einfügen)':'All values as commands like in the test program (back up and paste)',
 'p 2 165 210 210 · p a b-10 · x 5 3 200 255 255 – eine Zeile pro Befehl. Das Feld zeigt die aktuellen Werte.':'p 2 165 210 210 · p a b-10 · x 5 3 200 255 255 – one command per line. The field shows the current values.',
 'Übernehmen':'Apply','Alles zurücksetzen':'Reset everything','Gerät':'Device','Neu starten':'Restart',
@@ -228,7 +229,7 @@ const EN={
 'Neue Version {0} verfügbar':'New version {0} available','Neueste Version auf GitHub: {0} – aktuell':'Latest version on GitHub: {0} – up to date',
 'Noch keine Version auf GitHub gefunden':'No version found on GitHub yet','Geprüft: {0}':'Checked: {0}','kein Sensor':'no sensor',
 'Update jetzt installieren? Die Wolke startet danach neu.':'Install the update now? The cloud restarts afterwards.','Wolke neu starten?':'Restart the cloud?',
-'Gespeichert':'Saved','Fehler':'Error','Aus':'Off','Mond':'Moon','Temperatur':'Temperature','Kalt':'Cold','Warm':'Warm','Einstellungen':'Settings','Kalibrierung':'Calibration','Weiß':'White','Rot':'Red','Grün':'Green','Blau':'Blue',
+'Gespeichert':'Saved','Fehler':'Error','Aus':'Off','Mond':'Moon','Einstellungen':'Settings','Kalibrierung':'Calibration','Weiß':'White','Rot':'Red','Grün':'Green','Blau':'Blue',
 'Ungespeicherte Änderungen':'Unsaved changes','ohne Speichern gehen sie beim Neustart verloren.':'without saving they are lost at the next restart.','Gespeichert.':'Saved.',
 'Modul {0}':'Module {0}','Dunkel (Stufe {0})':'Dark (level {0})','Stufe dunkel':'Dark level','Stufe hell':'Bright level','Dunkel muss kleiner als Hell sein':'Dark must be below bright','Hell (Stufe {0})':'Bright (level {0})','Modulwerte gelten für':'Module values apply to',
 'Die Module ändern ihre Farbe mit der Helligkeit unterschiedlich. Darum gibt es zwei Sätze: einen für dunkel und einen für hell. Dazwischen rechnet die Wolke um. Satz wählen (die Vorschau springt auf seine Helligkeit), Module angleichen, dann den anderen Satz.':'The modules change colour differently with brightness, so there are two sets: one for dark and one for bright. The cloud interpolates in between. Pick a set (the preview jumps to its level), match the modules, then do the other set.','x Spalte Zeile R G B':'x column row R G B','Speichern fehlgeschlagen':'Saving failed',
@@ -250,7 +251,7 @@ const EN={
 'Anzeige an nach der letzten Bewegung':'Display stays on after the last motion','„Willkommen zurück“ nach (0 = aus)':'“Welcome back” after (0 = off)',
 'Pause beim 3-Sekunden-Halten':'Pause when held for 3 seconds','Raum: Kalt-Farbe unter':'Indoor: cold colour below','Raum: Warm-Farbe über':'Indoor: warm colour above',
 'Draußen: Kalt-Farbe unter':'Outdoor: cold colour below','Draußen: Warm-Farbe über':'Outdoor: warm colour above','Anzeige an und aus':'Display on and off',
-'Halo':'Halo','Nachtlicht und „Willkommen zurück“':'Night light and “Welcome back”','Laufschrift und Temperaturen':'Scrolling text and temperatures',
+'Halo':'Halo','Nachtlicht und „Willkommen zurück“':'Night light and “Welcome back”','Laufschrift und Außentemperatur':'Scrolling text and outdoor temperature',
 'Kalt und Tiefstwert':'Cold and daily low','Warm und Höchstwert':'Warm and daily high','Sonnig':'Sunny','Klar (nachts)':'Clear (night)',
 'Leicht bewölkt':'Partly cloudy','Leicht bewölkt (nachts)':'Partly cloudy (night)','Bewölkt':'Cloudy','Nebel':'Fog','Regen':'Rain','Schnee':'Snow','Gewitter':'Thunderstorm',
 '{0} bis {1}':'{0} to {1}','Die Kalt-Schwelle muss unter der Warm-Schwelle liegen':'The cold threshold must be below the warm threshold',
@@ -333,7 +334,7 @@ $('upload').onclick=()=>{const file=$('file').files[0];if(!file)return;
  const f=new FormData();f.append('firmware',file);const x=new XMLHttpRequest();x.open('POST','/api/upload?size='+file.size);
  $('prog').hidden=false;x.upload.onprogress=e=>{$('prog').value=e.loaded*100/e.total};x.onloadend=load;x.send(f)};
 // ---------- calibration ----------
-const VIEWS=[['off','Aus'],['clock','Uhrzeit'],['date','Datum'],['moon','Mond'],['temp','Temperatur'],['cold','Kalt'],['hot','Warm'],['white','Weiß'],['red','Rot'],['green','Grün'],['blue','Blau']];
+const VIEWS=[['off','Aus'],['clock','Uhrzeit'],['date','Datum'],['moon','Mond'],['indoor','Raumtemperatur'],['white','Weiß'],['red','Rot'],['green','Grün'],['blue','Blau']];
 let cal=null;const timers={};
 function later(key,fn,ms=120){timers[key+'f']=fn;if(timers[key])return;timers[key]=setTimeout(()=>{timers[key]=null;timers[key+'f']()},ms)}   // at most one request per 120 ms, always the latest value
 function form(o){const f=new FormData();for(const k in o)f.append(k,o[k]);return f}
@@ -357,7 +358,7 @@ function drawCal(){
    const r=document.createElement('input');r.type='range';r.min=0;r.max=255;r.value=v[i];const n=document.createElement('span');n.textContent=v[i];
    r.oninput=()=>{v[i]=+r.value;n.textContent=r.value;later('p'+p,()=>post('/api/cal/panel',form({place:p+1,r:v[0],g:v[1],b:v[2]})).then(x=>{calState(x.dirty);$('cmds').value=x.text||$('cmds').value}))};
    g.append(l,r,n)})});
- for(let i=0;i<3;i++){$('col'+i).value=cal.colours[i];$('col'+i+'v').textContent=hexRgb(cal.colours[i])}
+ for(let i=0;i<4;i++){$('col'+i).value=cal.colours[i];$('col'+i+'v').textContent=hexRgb(cal.colours[i])}
  $('cmds').value=cal.text;drawPixels();calState(cal.dirty)}
 let pxSel=null;   // [x,y] of the pixel on the sliders
 function pxGains(){const m={};cal.text.split('\n').forEach(l=>{const v=l.trim().split(/\s+/);if(v[0]=='x'&&v.length==6)m[v[1]+' '+v[2]]=v.slice(3).map(Number)});return m}
@@ -391,9 +392,9 @@ $('pxreset').onclick=()=>{if(pxSel){pxSet(pxSel[0],pxSel[1],[255,255,255]);drawP
 function hexRgb(h){return [1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(' ')}
 async function loadCal(){try{cal=await (await fetch('/api/cal')).json();drawCal()}catch(e){}}
 $('lvl').oninput=()=>{cal.level=+$('lvl').value;$('lvlv').textContent=cal.level;if(cal.view=='off'){cal.view='white';drawViews()}later('lvl',sendPreview)};
-for(let i=0;i<3;i++)$('col'+i).oninput=()=>{const v=$('col'+i).value;cal.colours[i]=v;$('col'+i+'v').textContent=hexRgb(v);
+for(let i=0;i<4;i++)$('col'+i).oninput=()=>{const v=$('col'+i).value;cal.colours[i]=v;$('col'+i+'v').textContent=hexRgb(v);
  later('c'+i,()=>post('/api/cal/colour',form({which:i,hex:v})).then(r=>calState(r.dirty)))};
-$('coldef').onclick=async()=>{for(let i=0;i<3;i++)await post('/api/cal/colour',form({which:i,hex:cal.defaults[i]}));loadCal()};
+$('coldef').onclick=async()=>{for(let i=0;i<4;i++)await post('/api/cal/colour',form({which:i,hex:cal.defaults[i]}));loadCal()};
 $('pxunmark').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:'x'}));cal.mark=r.mark;drawPixels()};
 $('cmdgo').onclick=async()=>{const r=await post('/api/cal/cmd',form({text:$('cmds').value}));$('cmderr').textContent=TE(r.errors)||'';await loadCal();if(r.errors)$('cmderr').textContent=TE(r.errors)};
 $('calsave').onclick=async()=>{const r=await post('/api/cal/save');if(!r.ok)$('calstate').innerHTML='<span class=bad>'+T('Speichern fehlgeschlagen')+'</span>';else calState(false)};
@@ -809,9 +810,9 @@ static void handleCalGet() {
   }
   char h[8];
   JsonArray cols = doc["colours"].to<JsonArray>();
-  for (RGB c : { C_CLOCK, C_DATE, C_MOON }) { hex(h, c); cols.add(h); }
+  for (RGB c : { C_CLOCK, C_DATE, C_MOON, C_INDOOR }) { hex(h, c); cols.add(h); }
   JsonArray defs = doc["defaults"].to<JsonArray>();
-  for (RGB c : { DEF_CLOCK, DEF_DATE, DEF_MOON }) { hex(h, c); defs.add(h); }
+  for (RGB c : { DEF_CLOCK, DEF_DATE, DEF_MOON, DEF_INDOOR }) { hex(h, c); defs.add(h); }
   doc["text"] = calExport();
   uint8_t mx, my;
   if (calMarked(mx, my)) { JsonArray m = doc["mark"].to<JsonArray>(); m.add(mx); m.add(my); }
@@ -850,7 +851,7 @@ static void handleCalPanel() {
 static void handleCalColour() {
   int which = server.arg("which").toInt();
   RGB c;
-  if (which < 0 || which > 2 || !parseHex(server.arg("hex"), c)) return calReply(false, "Farbe ungültig");
+  if (which < 0 || which > 3 || !parseHex(server.arg("hex"), c)) return calReply(false, "Farbe ungültig");
   calSetColour(which, c);
   calReply();
 }

@@ -119,7 +119,8 @@ const RGB C_BLACK   = {0, 0, 0};
 const RGB DEF_CLOCK = {255, 190, 120};   // warm white
 const RGB DEF_DATE  = {150, 190, 255};   // soft blue
 const RGB DEF_MOON  = {200, 200, 215};
-extern RGB C_CLOCK, C_DATE, C_MOON;      // defined in display.cpp
+const RGB DEF_INDOOR = {255, 220, 170};  // indoor temperature between the cold and warm thresholds
+extern RGB C_CLOCK, C_DATE, C_MOON, C_INDOOR;   // defined in display.cpp
 // Text, night light, temperature and weather halo colours: defaults, changeable in the web interface (settings.cpp)
 const RGB DEF_TEXT  = {255, 220, 170};
 const RGB DEF_WARM  = {255, 150, 50};    // halo night light, welcome

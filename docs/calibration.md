@@ -15,8 +15,8 @@ There are two ways to set the gains; both use the same data.
 Open http://wolkenpost.local (or the IP from the info page), tab "Kalibrierung" (direct link: http://wolkenpost.local/#cal).
 Switching back to the "Einstellungen" tab ends the preview.
 
-1. **Vorschau**: pick a test colour (Uhrzeit, Datum, Mond, Temperatur, Kalt, Warm, Weiß, Rot, Grün, Blau; Temperatur, Kalt and
-   Warm are the temperature colours from "Weitere Einstellungen"). The cloud shows it on the
+1. **Vorschau**: pick a test colour (Uhrzeit, Datum, Mond, Raumtemperatur, Weiß, Rot, Grün, Blau). The four display colours
+   are set under "Farben der Anzeige" further down; Raumtemperatur is the indoor temperature between the cold and warm thresholds. The cloud shows it on the
    ticked modules instead of the normal pages, and goes back to normal 5 minutes after the last change, or with "Aus".
 2. **Module in der Vorschau**: tick two neighbours to compare them (method as in section 3 below: one channel at a time).
 3. **Helligkeit**: the main firmware runs at about 24–160 by day and 4 at night; judge at 60–100.

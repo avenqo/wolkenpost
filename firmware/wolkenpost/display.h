@@ -37,7 +37,7 @@ RGB  calPanel(uint8_t place);
 void calSetPanel(uint8_t place, RGB gain);
 RGB  calPixel(uint8_t x, uint8_t y);
 void calSetPixel(uint8_t x, uint8_t y, RGB gain);
-void calSetColour(uint8_t which, RGB c);   // 0 clock, 1 date, 2 moon (C_CLOCK, C_DATE, C_MOON)
+void calSetColour(uint8_t which, RGB c);   // 0 clock, 1 date, 2 moon, 3 indoor temperature (C_CLOCK, C_DATE, C_MOON, C_INDOOR)
 bool calSave();                            // gains and colours to flash; false on a flash error
 void calRevert();                          // back to what is in flash
 void calReset();                           // all gains 255 and default colours (in RAM, until calSave)

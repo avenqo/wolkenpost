@@ -5,7 +5,7 @@
 
 RGB fb[W * H];
 RGB halo[HALO_LEDS];
-RGB C_CLOCK = DEF_CLOCK, C_DATE = DEF_DATE, C_MOON = DEF_MOON;
+RGB C_CLOCK = DEF_CLOCK, C_DATE = DEF_DATE, C_MOON = DEF_MOON, C_INDOOR = DEF_INDOOR;
 
 static Adafruit_NeoPixel stripMatrix(MATRIX_LEDS, PIN_MATRIX, NEO_GRB + NEO_KHZ800);
 static Adafruit_NeoPixel stripHalo(HALO_LEDS, PIN_HALO, NEO_GRB + NEO_KHZ800);
@@ -46,7 +46,7 @@ static void loadFromFlash() {
   memcpy(moduleOrder, DEFAULT_MODULE_ORDER, MODULES);
   memcpy(moduleRot, DEFAULT_MODULE_ROT, MODULES);
   mirror = false;
-  C_CLOCK = DEF_CLOCK; C_DATE = DEF_DATE; C_MOON = DEF_MOON;
+  C_CLOCK = DEF_CLOCK; C_DATE = DEF_DATE; C_MOON = DEF_MOON; C_INDOOR = DEF_INDOOR;
   dirty = false;
   Preferences prefs;
   if (!prefs.begin("wolke", true)) {               // fails when nothing was ever saved
@@ -68,10 +68,12 @@ static void loadFromFlash() {
   if (prefs.getBytesLength("order") == MODULES) prefs.getBytes("order", moduleOrder, MODULES);
   if (prefs.getBytesLength("rot") == MODULES) prefs.getBytes("rot", moduleRot, MODULES);
   if (prefs.isKey("mirror")) mirror = prefs.getBool("mirror");
-  RGB col[3];
-  if (prefs.getBytesLength("col") == sizeof col) {
-    prefs.getBytes("col", col, sizeof col);
+  RGB col[4];                                      // 9 bytes before 0.2.11 (no indoor colour), now 12
+  size_t colLen = prefs.getBytesLength("col");
+  if (colLen == 3 * sizeof col[0] || colLen == sizeof col) {
+    prefs.getBytes("col", col, colLen);
     C_CLOCK = col[0]; C_DATE = col[1]; C_MOON = col[2];
+    if (colLen == sizeof col) C_INDOOR = col[3];
   }
   prefs.end();
   normaliseGains();
@@ -148,14 +150,14 @@ void calSetPixel(uint8_t x, uint8_t y, RGB v) {
 }
 
 void calSetColour(uint8_t which, RGB c) {
-  (which == 0 ? C_CLOCK : which == 1 ? C_DATE : C_MOON) = c;
+  (which == 0 ? C_CLOCK : which == 1 ? C_DATE : which == 2 ? C_MOON : C_INDOOR) = c;
   dirty = true;
 }
 
 bool calSave() {
   Preferences prefs;
   if (!prefs.begin("wolke", false)) return false;
-  RGB col[3] = { C_CLOCK, C_DATE, C_MOON };
+  RGB col[4] = { C_CLOCK, C_DATE, C_MOON, C_INDOOR };
   bool ok = prefs.putBytes("pix", pixGain, sizeof pixGain) == sizeof pixGain;
   ok &= prefs.putBytes("pan", panGain[1], sizeof panGain[1]) == sizeof panGain[1];
   ok &= prefs.putBytes("pan_lo", panGain[0], sizeof panGain[0]) == sizeof panGain[0];
@@ -172,7 +174,7 @@ void calRevert() { loadFromFlash(); }
 void calReset() {
   memset(pixGain, 255, sizeof pixGain);
   memset(panGain, 255, sizeof panGain);
-  C_CLOCK = DEF_CLOCK; C_DATE = DEF_DATE; C_MOON = DEF_MOON;
+  C_CLOCK = DEF_CLOCK; C_DATE = DEF_DATE; C_MOON = DEF_MOON; C_INDOOR = DEF_INDOOR;
   dirty = true;
 }
 
