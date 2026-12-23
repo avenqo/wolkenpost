@@ -296,7 +296,7 @@ const EN={
 'Token wirklich löschen? Die Wolke bekommt dann keine Nachrichten mehr.':'Really delete the token? The cloud then gets no more messages.',
 'Token sieht nicht richtig aus (Zahl:Zeichenfolge von @BotFather)':'The token does not look right (number:characters from @BotFather)',
 'Chat-IDs: Zahlen, mit Komma getrennt (höchstens 6)':'Chat IDs: numbers separated by commas (at most 6)','Nummer unbekannt':'Unknown number',
-'Antwort 401: Token falsch':'answer 401: wrong token','Zeitraum-Nachricht ohne Laufschrift: Dauer':'Period message that fits without scrolling: time','Countdown erscheint etwa alle':'Countdown shows about every','Laufschrift: Durchläufe pro Anzeige':'Scrolling text: run-throughs each time',
+'Antwort 401: Token falsch':'answer 401: wrong token','Zeitraum-Nachricht ohne Laufschrift: Dauer':'Period message that fits without scrolling: time','Intervall Countdown-Anzeige (ca.)':'Countdown display interval (approx.)','Laufschrift: Durchläufe pro Anzeige':'Scrolling text: run-throughs each time',
 'Telegram abrufen alle':'Telegram checked every','Ungelesene Nachricht verfällt':'Unread message expires at','Ungelesene Nachricht läuft alle':'Unread message scrolls every'};
 const EN_RE=[[/^GitHub nicht erreichbar \((.*)\)$/,'GitHub not reachable ($1)'],[/^Download fehlgeschlagen \((.*)\)$/,'Download failed ($1)'],
  [/^Update nicht möglich: (.*)$/,'Update not possible: $1'],[/^Download abgebrochen \((\d+) von (\d+) Bytes\)$/,'Download aborted ($1 of $2 bytes)'],
