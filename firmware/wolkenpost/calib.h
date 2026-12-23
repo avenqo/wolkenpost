@@ -11,7 +11,8 @@
 #pragma once
 #include "config.h"
 
-enum CalView : uint8_t { CV_OFF, CV_CLOCK, CV_DATE, CV_MOON, CV_WHITE, CV_RED, CV_GREEN, CV_BLUE };
+// Test views: colours of the display (clock, date, moon, temperatures normal/cold/warm) or plain colours. Only in RAM.
+enum CalView : uint8_t { CV_OFF, CV_CLOCK, CV_DATE, CV_MOON, CV_TEMP, CV_COLD, CV_HOT, CV_WHITE, CV_RED, CV_GREEN, CV_BLUE, CV_COUNT };
 
 void        calPreview(CalView v, uint8_t placeMask, uint8_t level);   // placeMask bit 0 = place 1
 void        calKeepAlive();             // any calibration request extends the preview

@@ -73,10 +73,12 @@ input[type=color]{width:3.5rem;height:2rem;border:0;background:none;padding:0}
 .fixed{display:grid;grid-template-columns:1fr auto;gap:.3rem .8rem}.fixed b{text-align:right;font-variant-numeric:tabular-nums}
 textarea{width:100%;box-sizing:border-box;min-height:8rem;background:#0f131b;color:inherit;border:1px solid #3a4458;border-radius:.4rem;font-family:monospace;font-size:.9rem;padding:.5rem}
 body.wait{visibility:hidden}
+.tabs{margin:0 0 1rem}.tabs button{font-size:1rem;padding:.5rem 1rem}
 </style></head><body class="wait">
 <div style="display:flex;justify-content:space-between;align-items:center"><h1>☁️ Wolkenpost</h1>
 <select id="lang" aria-label="Language / Sprache" style="font-size:1rem;padding:.3rem;border-radius:.4rem;background:#1b2230;color:inherit;border:1px solid #3a4458">
 <option value="en">English</option><option value="de">Deutsch</option></select></div>
+<div class="chips tabs" id="tabs"><button data-t="main">Einstellungen</button><button data-t="cal">Kalibrierung</button></div>
 <section><h2>Status</h2><div id="info" class="muted">…</div></section>
 <section><h2>Firmware</h2>
 <div>Installiert: <b id="fw"></b></div>
@@ -148,7 +150,7 @@ einem Neustart. Die Kalt- und Warm-Schwellen legen fest, ab wann eine Temperatur
 <p class="muted">Diese Werte stehen fest in der Firmware und lassen sich hier nur ansehen.</p>
 <div class="fixed" id="fixed"></div>
 </section>
-<section><h2>Farben und Kalibrierung</h2>
+<section data-tab="cal"><h2>Farben und Kalibrierung</h2>
 <p class="muted">Die Vorschau zeigt eine Testfarbe auf den gewählten Modulen statt der normalen Anzeige.
 Sie endet 5 Minuten nach der letzten Änderung von selbst. Module zählen von links nach rechts, von vorn gesehen.
 Werte unter 255 dunkeln einen Kanal ab; das dunkelste Modul ist der Maßstab.</p>
@@ -226,7 +228,7 @@ const EN={
 'Neue Version {0} verfügbar':'New version {0} available','Neueste Version auf GitHub: {0} – aktuell':'Latest version on GitHub: {0} – up to date',
 'Noch keine Version auf GitHub gefunden':'No version found on GitHub yet','Geprüft: {0}':'Checked: {0}','kein Sensor':'no sensor',
 'Update jetzt installieren? Die Wolke startet danach neu.':'Install the update now? The cloud restarts afterwards.','Wolke neu starten?':'Restart the cloud?',
-'Gespeichert':'Saved','Fehler':'Error','Aus':'Off','Mond':'Moon','Weiß':'White','Rot':'Red','Grün':'Green','Blau':'Blue',
+'Gespeichert':'Saved','Fehler':'Error','Aus':'Off','Mond':'Moon','Temperatur':'Temperature','Kalt':'Cold','Warm':'Warm','Einstellungen':'Settings','Kalibrierung':'Calibration','Weiß':'White','Rot':'Red','Grün':'Green','Blau':'Blue',
 'Ungespeicherte Änderungen':'Unsaved changes','ohne Speichern gehen sie beim Neustart verloren.':'without saving they are lost at the next restart.','Gespeichert.':'Saved.',
 'Modul {0}':'Module {0}','Dunkel (Stufe {0})':'Dark (level {0})','Stufe dunkel':'Dark level','Stufe hell':'Bright level','Dunkel muss kleiner als Hell sein':'Dark must be below bright','Hell (Stufe {0})':'Bright (level {0})','Modulwerte gelten für':'Module values apply to',
 'Die Module ändern ihre Farbe mit der Helligkeit unterschiedlich. Darum gibt es zwei Sätze: einen für dunkel und einen für hell. Dazwischen rechnet die Wolke um. Satz wählen (die Vorschau springt auf seine Helligkeit), Module angleichen, dann den anderen Satz.':'The modules change colour differently with brightness, so there are two sets: one for dark and one for bright. The cloud interpolates in between. Pick a set (the preview jumps to its level), match the modules, then do the other set.','x Spalte Zeile R G B':'x column row R G B','Speichern fehlgeschlagen':'Saving failed',
@@ -331,7 +333,7 @@ $('upload').onclick=()=>{const file=$('file').files[0];if(!file)return;
  const f=new FormData();f.append('firmware',file);const x=new XMLHttpRequest();x.open('POST','/api/upload?size='+file.size);
  $('prog').hidden=false;x.upload.onprogress=e=>{$('prog').value=e.loaded*100/e.total};x.onloadend=load;x.send(f)};
 // ---------- calibration ----------
-const VIEWS=[['off','Aus'],['clock','Uhrzeit'],['date','Datum'],['moon','Mond'],['white','Weiß'],['red','Rot'],['green','Grün'],['blue','Blau']];
+const VIEWS=[['off','Aus'],['clock','Uhrzeit'],['date','Datum'],['moon','Mond'],['temp','Temperatur'],['cold','Kalt'],['hot','Warm'],['white','Weiß'],['red','Rot'],['green','Grün'],['blue','Blau']];
 let cal=null;const timers={};
 function later(key,fn,ms=120){timers[key+'f']=fn;if(timers[key])return;timers[key]=setTimeout(()=>{timers[key]=null;timers[key+'f']()},ms)}   // at most one request per 120 ms, always the latest value
 function form(o){const f=new FormData();for(const k in o)f.append(k,o[k]);return f}
@@ -434,7 +436,6 @@ function drawPages(v){const g=$('pages');g.innerHTML='';pg.names.forEach((n,i)=>
 $('psave').onclick=async()=>{const o={};pg.names.forEach((n,i)=>o['s'+i]=$('ps'+i).value.trim());const r=await post('/api/pages',form(o));
  $('psaved').textContent=r.ok?T('Gespeichert'):T(r.error||'Fehler');$('psaved').className=r.ok?'ok':'bad';if(r.ok)loadPages()};
 $('pdef').onclick=()=>{drawPages(pg.defaults);$('psaved').textContent=T('Standardwerte eingetragen – zum Übernehmen „Speichern“');$('psaved').className='muted'};
-loadPages();
 // ---------- further settings and fixed values ----------
 let st=null;
 const SN_GROUPS=[['Zeiten',['disp','welcome','pause']],['Temperaturfarben',['incold','inhot','outcold','outhot']],['Überblenden',['fdisp','fpage','fhalo']],['Nachrichten',['msgsecs','cdmin']]];
@@ -485,11 +486,15 @@ $('tgsave').onclick=async()=>{const o={chats:$('tgchats').value.trim()},t=$('tgt
  const r=await post('/api/tg',form(o));tgMsg(r.ok?T('Gespeichert'):T(r.error||'Fehler'),r.ok);if(r.ok){$('tgtok').value='';tgFilled=false}loadTg()};
 $('tgpoll').onclick=async()=>{await post('/api/tg/poll');tgMsg(T('Jetzt abrufen')+' …',true);setTimeout(loadTg,8000)};
 $('tgclear').onclick=async()=>{if(confirm(T('Token wirklich löschen? Die Wolke bekommt dann keine Nachrichten mehr.'))){const r=await post('/api/tg',form({chats:$('tgchats').value.trim(),clear:1}));tgMsg(r.ok?T('Gespeichert'):T(r.error||'Fehler'),r.ok);loadTg()}};
-loadTg();setInterval(loadTg,15000);
-loadSet();
-loadLight();
-loadCal();
-load();setInterval(load,2000);
+// ---------- tabs: settings and calibration ----------
+function showTab(t){document.querySelectorAll('section').forEach(e=>e.hidden=(e.dataset.tab||'main')!=t);
+ document.querySelectorAll('#tabs button').forEach(b=>b.className=b.dataset.t==t?'on':'');
+ history.replaceState(null,'',t=='cal'?'#cal':location.pathname);
+ if(t!='cal'&&cal&&cal.view!='off'){cal.view='off';drawViews();sendPreview()}}   // leaving the calibration ends its preview
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+showTab(location.hash=='#cal'?'cal':'main');
+// The status brings the language; the lists are drawn only after it, so they never show up in the wrong language
+load().finally(()=>{loadPages();loadTg();loadSet();loadLight();loadCal();setInterval(load,2000);setInterval(loadTg,15000)});
 </script></body></html>)HTML";
 
 static const char* phaseName(OtaPhase p) {

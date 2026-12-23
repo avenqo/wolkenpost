@@ -1,5 +1,6 @@
 #include "calib.h"
 #include "display.h"
+#include "settings.h"
 
 static CalView  view = CV_OFF;
 static uint8_t  mask = 0x0F;
@@ -8,12 +9,12 @@ static uint32_t lastRequest = 0;
 static int8_t   markX = -1, markY = -1;
 static uint32_t markQuietUntil = 0;   // the marked pixel shows its colour (no blinking) until then
 
-static const char* const NAMES[] = { "off", "clock", "date", "moon", "white", "red", "green", "blue" };
+static const char* const NAMES[CV_COUNT] = { "off", "clock", "date", "moon", "temp", "cold", "hot", "white", "red", "green", "blue" };
 
-const char* calViewName(CalView v) { return NAMES[v <= CV_BLUE ? v : 0]; }
+const char* calViewName(CalView v) { return NAMES[v < CV_COUNT ? v : 0]; }
 
 CalView calViewFromName(const char* n) {
-  for (uint8_t i = 0; i <= CV_BLUE; i++) if (!strcmp(n, NAMES[i])) return (CalView)i;
+  for (uint8_t i = 0; i < CV_COUNT; i++) if (!strcmp(n, NAMES[i])) return (CalView)i;
   return CV_OFF;
 }
 
@@ -48,6 +49,9 @@ bool calPreviewDraw(uint32_t now, uint8_t& lvl) {
     case CV_CLOCK: c = C_CLOCK; break;
     case CV_DATE:  c = C_DATE; break;
     case CV_MOON:  c = C_MOON; break;
+    case CV_TEMP:  c = setCol(SC_TEXT); break;   // temperatures in the normal range (and scrolling text)
+    case CV_COLD:  c = setCol(SC_COLD); break;
+    case CV_HOT:   c = setCol(SC_HOT); break;
     case CV_RED:   c = {255, 0, 0}; break;
     case CV_GREEN: c = {0, 255, 0}; break;
     case CV_BLUE:  c = {0, 0, 255}; break;
