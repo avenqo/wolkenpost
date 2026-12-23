@@ -162,14 +162,18 @@ public:
 };
 
 // =====================================================================================
-// 2 Message – a direct message from Telegram scrolls until someone taps; then the sender gets "read".
-//   Several waiting messages come one after the other. The halo breathes in the message colour meanwhile.
+// 2 Message – a direct message from Telegram scrolls once every few minutes (web interface) until someone taps while it
+//   runs; then the sender gets "read". A tap while it waits shows it at once (not yet read). Unread messages expire
+//   at the end of their day (telegram.cpp). A run shows all waiting messages one after the other, oldest first; a new message
+//   starts a run at once. The halo breathes in the message colour while a run is on screen.
 // =====================================================================================
 class MessageLayer : public Layer {
   Scroller sc;
   TgMsg list[TG_MAX_MSGS];
   uint8_t n = 0, showing = 0;          // number of the message on screen, 0 = none
-  uint32_t lastRead = 0;
+  uint8_t pos = 0;                     // index among the waiting direct messages within the current run
+  bool running = false, startNow = true;
+  uint32_t lastRead = 0, nextRun = 0, newest = 0;   // newest: latest arrival time already run
   bool replaying = false;              // double tap: the last read message once more
   char lastText[sizeof sc.text] = "";
 
@@ -178,21 +182,36 @@ class MessageLayer : public Layer {
     lastRead = now;
     n = tgMessages(list);
   }
-  const TgMsg* first() const {
-    for (uint8_t i = 0; i < n; i++) if (list[i].type == TG_DIRECT) return &list[i];
+  const TgMsg* direct(uint8_t k) const {          // k-th waiting direct message, oldest first
+    for (uint8_t i = 0; i < n; i++) if (list[i].type == TG_DIRECT && k-- == 0) return &list[i];
     return nullptr;
+  }
+  bool arrived() const {                          // a message newer than the last run came in
+    for (uint8_t i = 0; i < n; i++) if (list[i].type == TG_DIRECT && list[i].start > newest) return true;
+    return false;
   }
 public:
   const char* name() const override { return "message"; }
   bool active(uint32_t now) override {
     read(now);
     if (replaying) return true;
-    const TgMsg* m = first();
-    if (!m) { showing = 0; return false; }
+    if (!direct(0)) { running = false; showing = 0; return false; }
+    if (!running && (startNow || arrived() || (int32_t)(now - nextRun) >= 0)) {
+      running = true; startNow = false; pos = 0;
+      for (uint8_t i = 0; i < n; i++) if (list[i].type == TG_DIRECT && list[i].start > newest) newest = list[i].start;
+    }
+    if (!running) return false;
+    const TgMsg* m = direct(pos);
+    if (!m) {                                     // run over: again in 5 minutes
+      running = false; showing = 0; nextRun = now + msgRepeatMs();
+      return false;
+    }
     if (m->num != showing) {
       showing = m->num;
       char buf[sizeof sc.text];
-      if (m->from[0]) snprintf(buf, sizeof buf, "%s: %s", m->from, m->text);
+      char pre[TG_NAME_LEN];
+      tgPrefix(m->chat, m->from, pre, sizeof pre);
+      if (pre[0]) snprintf(buf, sizeof buf, "%s: %s", pre, m->text);
       else strlcpy(buf, m->text, sizeof buf);
       sc.set(buf);
       Serial.printf("[tg] showing message %u\n", showing);
@@ -201,7 +220,9 @@ public:
   }
   void draw(uint32_t now) override {
     sc.draw(now, setCol(SC_MSG));
-    if (replaying && sc.passes >= 1) { replaying = false; showing = 0; }
+    if (sc.passes < 1) return;
+    if (replaying) { replaying = false; showing = 0; return; }
+    pos++; showing = 0;                           // once through: the next waiting message, or the run ends
   }
   bool drawHalo(uint32_t now) override {
     if (replaying) return false;
@@ -212,9 +233,17 @@ public:
     if (replaying) { replaying = false; showing = 0; return; }
     if (!showing) return;
     strlcpy(lastText, sc.text, sizeof lastText);
-    tgAck(showing);
+    tgAck(showing);                    // removed from the list, so pos now points at the next one
     showing = 0;
     lastRead = 0;                      // next message, if any, at once
+  }
+  // Tap while a message waits but does not run: show it now. False if none waits.
+  bool showNow() {
+    lastRead = 0;
+    read(millis());
+    if (!direct(0)) return false;
+    startNow = true; running = false; showing = 0;
+    return true;
   }
   void replay() override {
     if (!lastText[0]) return;
@@ -775,6 +804,9 @@ Layer* layersDraw(uint32_t now) {
 
 void layersTap(uint32_t now) {
   (void)now;
+  // A tap acknowledges what is on screen. Below the message layer it first brings a waiting message.
+  bool above = current == &infoLayer || current == &warningLayer || current == &messageLayer;
+  if (!above && messageLayer.showNow()) return;
   if (current) current->ack();
 }
 

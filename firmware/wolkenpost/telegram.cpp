@@ -11,6 +11,8 @@ static SemaphoreHandle_t mtx;
 static char     token[64] = "";
 static int64_t  chats[TG_MAX_CHATS];
 static uint8_t  nChats = 0;
+static char     names[TG_MAX_CHATS][TG_NAME_LEN];   // prefix per allowed chat (flash key "names", same order)
+static bool     namesSet = false;                   // "names" was saved at least once
 static TgMsg    msgs[TG_MAX_MSGS];
 static uint8_t  nMsgs = 0;
 static TgStatus st = {};
@@ -19,7 +21,7 @@ static int64_t  offset = 0;                       // next update_id to ask for (
 struct Lock { Lock() { xSemaphoreTake(mtx, portMAX_DELAY); } ~Lock() { xSemaphoreGive(mtx); } };
 
 // Outgoing replies, sent by the fetch task as soon as possible (not only every 10 minutes)
-struct Out { int64_t chat; uint8_t tries; char text[700]; };
+struct Out { int64_t chat; uint8_t tries; char text[800]; };
 static Out      outQ[6];
 static uint8_t  nOut = 0;
 static uint32_t nextSend = 0;
@@ -57,6 +59,8 @@ void tgBegin() {
   strlcpy(token, t.c_str(), sizeof token);
   size_t len = p.getBytes("chats", chats, sizeof chats);
   nChats = len / sizeof chats[0];
+  len = p.getBytesLength("names");                  // missing before 0.2.12: then the sender's first name is shown
+  if (len == sizeof names) namesSet = p.getBytes("names", names, sizeof names) == sizeof names;
   len = p.getBytesLength("msgs");
   if (len && len % sizeof msgs[0] == 0 && len <= sizeof msgs) nMsgs = p.getBytes("msgs", msgs, len) / sizeof msgs[0];
   offset = p.getLong64("off", 0);
@@ -169,6 +173,13 @@ static time_t toEpoch(const When& w, int year, bool endOfDay) {
   return t.tm_mday == w.d ? e : 0;                 // 31.2. would roll over into March
 }
 
+static time_t dayEnd(time_t e) {                   // 23:59:59 local time of that day
+  struct tm t;
+  localtime_r(&e, &t);
+  t.tm_hour = 23; t.tm_min = 59; t.tm_sec = 59; t.tm_isdst = -1;
+  return mktime(&t);
+}
+
 static void fmtWhen(time_t e, char* out, size_t size) {   // "24.12. 18:00"
   struct tm t;
   localtime_r(&e, &t);
@@ -179,10 +190,10 @@ static const char* skipSpaces(const char* p) { while (*p == ' ') p++; return p; 
 
 // ---------- commands ----------
 static const char* help(int64_t chat) {
-  static char buf[700];
+  static char buf[800];
   snprintf(buf, sizeof buf, tr(
     "Wolkenpost \xE2\x80\x93 so geht's:\n"
-    "\xE2\x80\xA2 Einfach Text schicken: l\xC3\xA4uft auf der Wolke, bis jemand auf den Ring tippt. Dann kommt hier \xE2\x80\x9EGelesen\xE2\x80\x9C.\n"
+    "\xE2\x80\xA2 Einfach Text schicken: l\xC3\xA4uft bis 23:59 immer wieder auf der Wolke, bis jemand auf den Ring tippt. Dann kommt hier \xE2\x80\x9EGelesen\xE2\x80\x9C.\n"
     "\xE2\x80\xA2 /zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!\n"
     "  zeigt den Text in diesem Zeitraum zwischen Uhrzeit und Wetter. Ohne Uhrzeit gilt der ganze Tag, ein Datum allein nur dieser Tag.\n"
     "\xE2\x80\xA2 /countdown 31.12. 23:59 Silvester\n"
@@ -192,7 +203,7 @@ static const char* help(int64_t chat) {
     "Die Wolke schaut alle 10 Minuten nach, Antworten kommen also mit Verz\xC3\xB6gerung. Emojis kann sie nicht anzeigen.\n"
     "Deine Chat-ID: %lld",
     "Wolkenpost \xE2\x80\x93 how it works:\n"
-    "\xE2\x80\xA2 Just send text: it scrolls on the cloud until someone taps the ring. Then you get \xE2\x80\x9CRead\xE2\x80\x9D here.\n"
+    "\xE2\x80\xA2 Just send text: it scrolls on the cloud again and again until 23:59 or until someone taps the ring. Then you get \xE2\x80\x9CRead\xE2\x80\x9D here.\n"
     "\xE2\x80\xA2 /period 24.12. 18:00 - 26.12. 22:00 Merry Christmas!\n"
     "  shows the text in this period between clock and weather. Without a time the whole day counts, a single date means only that day.\n"
     "\xE2\x80\xA2 /countdown 31.12. 23:59 New Year\n"
@@ -237,10 +248,11 @@ static void cmdDirect(int64_t chat, const char* from, const char* text) {
   if (!room(chat, true)) return;
   TgMsg* m = add(chat, from, TG_DIRECT, text);
   m->start = time(nullptr);
+  m->end = dayEnd(m->start);
   saveMsgs();
   char buf[200];
-  snprintf(buf, sizeof buf, tr("\xF0\x9F\x93\xA8 Angekommen (Nr. %u). L\xC3\xA4uft auf der Wolke, bis jemand auf den Ring tippt.",
-                               "\xF0\x9F\x93\xA8 Delivered (no. %u). Scrolls on the cloud until someone taps the ring."), m->num);
+  snprintf(buf, sizeof buf, tr("\xF0\x9F\x93\xA8 Angekommen (Nr. %u). L\xC3\xA4uft bis heute 23:59 immer wieder auf der Wolke, bis jemand auf den Ring tippt.",
+                               "\xF0\x9F\x93\xA8 Delivered (no. %u). Scrolls on the cloud again and again until 23:59 today or until someone taps the ring."), m->num);
   queueReply(chat, buf);
 }
 
@@ -478,7 +490,15 @@ static void dropExpired() {
   bool changed = false;
   for (uint8_t i = 0; i < nMsgs;) {
     const TgMsg& m = msgs[i];
-    if (m.type != TG_DIRECT && (time_t)m.end <= t) {
+    time_t until = m.end ? (time_t)m.end : dayEnd(m.start);   // stored by 0.2.11 without an end
+    bool unread = m.type == TG_DIRECT && m.start && until <= t;
+    if (unread) {
+      char buf[200];
+      snprintf(buf, sizeof buf, tr("\xE2\x8C\x9B Bis Tagesende nicht gelesen, abgelaufen: \xE2\x80\x9E%s\xE2\x80\x9C",
+                                   "\xE2\x8C\x9B Not read by the end of the day, expired: \xE2\x80\x9C%s\xE2\x80\x9D"), m.text);
+      queueReply(m.chat, buf);
+    }
+    if (unread || (m.type != TG_DIRECT && (time_t)m.end <= t)) {
       Serial.printf("[tg] no. %u over, removed\n", m.num);
       removeAt(i);
       changed = true;
@@ -515,6 +535,8 @@ TgStatus tgStatus() {
   s.hasToken = token[0];
   s.nChats = nChats;
   memcpy(s.chats, chats, sizeof chats);
+  s.namesSet = namesSet;
+  memcpy(s.names, names, sizeof names);
   return s;
 }
 
@@ -542,8 +564,17 @@ bool tgSetToken(const char* t) {
   return true;
 }
 
-bool tgSetChats(const char* list) {
+void tgPrefix(int64_t chat, const char* from, char* out, size_t size) {
+  Lock l;
+  if (namesSet)
+    for (uint8_t i = 0; i < nChats; i++)
+      if (chats[i] == chat) { strlcpy(out, names[i], size); return; }
+  strlcpy(out, from, size);
+}
+
+bool tgSetChats(const char* list, const char* const* nm, uint8_t nNames) {
   int64_t c[TG_MAX_CHATS];
+  char na[TG_MAX_CHATS][TG_NAME_LEN] = {};
   uint8_t n = 0;
   const char* p = list;
   for (;;) {
@@ -552,17 +583,21 @@ bool tgSetChats(const char* list) {
     char* e;
     long long v = strtoll(p, &e, 10);
     if (e == p || !v || (*e && !strchr(" ,;\n", *e)) || n >= TG_MAX_CHATS) return false;
+    if (n < nNames && nm[n]) fontClean(nm[n], na[n], sizeof na[n]);
     c[n++] = v;
     p = e;
   }
   Preferences pr;
   if (!pr.begin("tg", false)) return false;
   bool ok = n ? pr.putBytes("chats", c, n * sizeof c[0]) == n * sizeof c[0] : (pr.remove("chats"), true);
+  ok = ok && pr.putBytes("names", na, sizeof na) == sizeof na;
   pr.end();
   if (!ok) return false;
   Lock l;
   memcpy(chats, c, n * sizeof c[0]);
+  memcpy(names, na, sizeof na);
   nChats = n;
+  namesSet = true;
   if (allowed(st.unknownId)) { st.unknownId = 0; st.unknownName[0] = 0; }
   return true;
 }

@@ -12,8 +12,12 @@ Family and friends can write to the cloud through a Telegram bot. The cloud asks
 2. Open the web interface (http://wolkenpost.local), section „Nachrichten (Telegram)“, paste the token and press
    „Speichern“. The status line then shows the bot's name. „Jetzt abrufen“ asks Telegram at once instead of waiting.
 3. Everyone who should be able to write sends any message to the bot. The bot answers with their chat ID, and the
-   web interface shows the last unknown sender with a „Freigeben“ button. Allowed chat IDs can also be typed into the
-   field, separated by commas (at most 6). A group chat works too (its ID is negative); add the bot to the group.
+   web interface shows the last unknown sender with a „Freigeben“ button, which adds a row with the chat ID and the
+   sender's Telegram first name as prefix. „Chat hinzufügen“ adds an empty row to type an ID (at most 6 chats). A group
+   chat works too (its ID is negative); add the bot to the group.
+4. The prefix of each chat is what scrolls before its direct messages („Oma: Schönen Abend!“), so the recipient can
+   tell senders apart. An empty prefix shows the text alone. Prefixes are kept in flash (key `names`, same order as
+   `chats`); until they are saved the first time (clouds updated from 0.2.11), the sender's Telegram first name is shown.
 
 The token and the chat IDs are kept only in the cloud's flash (Preferences namespace `tg`): not in the code, not in this
 repository, and updates over the air leave them alone. The web interface never shows the token again; „Token löschen“
@@ -23,7 +27,7 @@ removes it. Messages from chats that are not allowed are never shown; the sender
 
 | Message to the bot | What the cloud does |
 | --- | --- |
-| Any text, e.g. `Schönen Abend!` | **Direct message.** Scrolls as „Heiko: Schönen Abend!“ in the message colour while the halo breathes in the same colour, until someone taps the touch spot. Then the sender gets „Gelesen um 19:42“. Several messages come one after the other (at most 4 waiting). Double tap shows the last read message once more |
+| Any text, e.g. `Schönen Abend!` | **Direct message.** Scrolls once as „Oma: Schönen Abend!“ (the chat's prefix) in the message colour while the halo breathes in the same colour, then again every 5 minutes („Ungelesene Nachricht läuft alle“ in the web interface, 1–60 min). A tap while it scrolls marks it read: the sender gets „Gelesen um 19:42“. A tap while it waits between two runs shows it at once (still unread). Unread, it expires at 23:59 of the day it reached the cloud (local time) and the sender gets „Bis Tagesende nicht gelesen“. A new message starts a run at once; a run shows all waiting messages one after the other (at most 4 waiting). Double tap shows the last read message once more |
 | `/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!` (`/period` works too) | **Period message.** Within the period the text is an extra page of the normal rotation between clock, date and weather. It stays „Zeitraum-Nachricht: Dauer pro Runde“ seconds (web interface, default 15 s); a text too long for the display scrolls through at least once. Without a time the whole day counts (`/zeitraum 24.12. - 26.12. …`), a single date means only that day. Several period messages take turns |
 | `/countdown 31.12. 23:59 Silvester` | **Countdown.** Scrolls „Silvester: noch 7 Tage“ about every 60 minutes (web interface „Countdown: etwa alle“, at random up to a quarter earlier or later), on the last day „noch 5 Std. 20 Min.“. A new countdown shows about 10 s after it arrived. It disappears when the time is reached |
 | `/liste` (`/list`) | Lists everything stored, with numbers |

@@ -15,6 +15,7 @@ enum SetNum : uint8_t {
   SN_FADE_DISP, SN_FADE_PAGE, SN_FADE_HALO,   // ms
   SN_MSG_SECS,        // Telegram period message: seconds on screen per turn of the page rotation
   SN_CD_MIN,          // Telegram countdowns: shown about every this many minutes (±25 % at random)
+  SN_MSG_REPEAT,      // Telegram direct message: scrolls again every this many minutes until read
   SN_COUNT
 };
 enum SetCol : uint8_t {
@@ -45,3 +46,4 @@ inline uint16_t fadeMs()           { return setNum(SN_FADE_DISP); }
 inline uint16_t pageFadeMs()       { return setNum(SN_FADE_PAGE); }
 inline uint16_t haloFadeMs()       { return setNum(SN_FADE_HALO); }
 inline uint32_t countdownEveryMs() { return setNum(SN_CD_MIN) * 60000UL; }
+inline uint32_t msgRepeatMs()      { return setNum(SN_MSG_REPEAT) * 60000UL; }

@@ -74,9 +74,10 @@ von selbst. Wenn nicht, siehe Abschnitt 8.
 ### Besondere Meldungen
 
 - **Nachrichten** – Familie und Freunde können der Wolke über Telegram schreiben. Eine neue Nachricht läuft in Grün
-  als Laufschrift mit dem Namen davor („Heiko: …“), und der Halo „atmet“ grün dazu. Sie läuft so lange, bis man
-  **einmal auf den Ring tippt**; dann erfährt der Absender, dass sie gelesen wurde. Zweimal schnell antippen zeigt die
-  letzte Nachricht noch einmal. Wie man schreibt, steht gleich unten.
+  als Laufschrift mit dem Namen davor („Oma: …“), und der Halo „atmet“ grün dazu. Danach kommt sie alle paar Minuten
+  wieder (einstellbar, anfangs 5 Minuten), bis man **auf den Ring tippt, während sie läuft**; dann erfährt der Absender, dass sie gelesen wurde.
+  Tippt man, während sie gerade nicht läuft, kommt sie sofort. Um 23:59 Uhr verschwindet sie, auch ohne Tippen.
+  Zweimal schnell antippen zeigt die letzte gelesene Nachricht noch einmal. Wie man schreibt, steht gleich unten.
 - **Termine und Countdowns** – zu besonderen Zeiten erscheint zwischen Uhrzeit und Wetter ein kurzer Text, zum Beispiel
   „Frohe Weihnachten!“. Ab und zu, etwa einmal pro Stunde, läuft ein Countdown durch, etwa „Silvester: noch 10 Tage“.
 - **„Willkommen zurück!“** – erscheint, wenn man nach langer Abwesenheit (über 16 Stunden) wieder da ist.
@@ -92,12 +93,13 @@ eingerichtet hat).
 1. In Telegram auf die Suche tippen, `BOTNAME` eingeben, den Kontakt öffnen und auf **Starten** tippen.
 2. Beim ersten Mal antwortet die Wolke mit einer Nummer, der Chat-ID. Erst wenn diese Nummer auf der Einstellungsseite
    freigegeben ist (Abschnitt 7, „Nachrichten (Telegram)“, Knopf „Freigeben“), zeigt die Wolke die Nachrichten an.
-   Fremde können der Wolke also nichts schicken.
+   Fremde können der Wolke also nichts schicken. Dort steht neben jeder Chat-ID auch der Name, der vor der Nachricht
+   läuft (zum Beispiel „Oma“); man kann ihn ändern oder leer lassen.
 3. Danach einfach schreiben:
 
 | Was man schreibt | Was die Wolke macht |
 | --- | --- |
-| Einen Text, z. B. `Schönen Abend!` | Läuft als Laufschrift, bis jemand auf den Ring tippt. Dann kommt „Gelesen um 19:42“ zurück. |
+| Einen Text, z. B. `Schönen Abend!` | Läuft als Laufschrift, dann alle paar Minuten wieder, bis jemand dabei auf den Ring tippt. Dann kommt „Gelesen um 19:42“ zurück. Um 23:59 Uhr desselben Tages verfällt sie. |
 | `/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!` | Zeigt den Text in diesem Zeitraum immer wieder zwischen Uhrzeit und Wetter. Ohne Uhrzeit gilt der ganze Tag. |
 | `/countdown 31.12. 23:59 Silvester` | Zeigt etwa einmal pro Stunde „Silvester: noch 7 Tage“, bis der Zeitpunkt da ist. |
 | `/liste` | Zeigt alles Gespeicherte mit Nummern. |

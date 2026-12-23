@@ -159,7 +159,8 @@ How to calibrate: [`docs/calibration.md`](docs/calibration.md).
 4. ~~Official warnings from the NINA dashboard~~ done (every 5 min, DWD and MoWaS, level 2 and higher interrupts,
    level 1 only as an icon, halo in the severity colour, dim and steady while nobody is present). Warnings never depend
    on the VPS. The regional key is set over the serial console for now; later it can come from the JSON.
-5. ~~Messages without a server~~ done in 0.2.11: Telegram bot, direct messages until tapped (sender gets „read“),
+5. ~~Messages without a server~~ done in 0.2.11: Telegram bot, direct messages every few min until tapped, until 23:59 at most
+   (sender gets „read“; per-chat prefix since 0.2.12),
    period messages as a page, countdowns about hourly; see [`docs/telegram.md`](docs/telegram.md).
 6. News headlines: the VPS condenses RSS feeds into `headlines`; the ESP limits them per feed and day.
 7. VPS script: reads the source JSON, fetches feeds, derives district key and coordinates from the municipality key,
