@@ -76,13 +76,36 @@ von selbst. Wenn nicht, siehe Abschnitt 8.
 - **Nachrichten** – Familie und Freunde können der Wolke über Telegram schreiben. Eine neue Nachricht läuft in Grün
   als Laufschrift mit dem Namen davor („Heiko: …“), und der Halo „atmet“ grün dazu. Sie läuft so lange, bis man
   **einmal auf den Ring tippt**; dann erfährt der Absender, dass sie gelesen wurde. Zweimal schnell antippen zeigt die
-  letzte Nachricht noch einmal.
+  letzte Nachricht noch einmal. Wie man schreibt, steht gleich unten.
 - **Termine und Countdowns** – zu besonderen Zeiten erscheint zwischen Uhrzeit und Wetter ein kurzer Text, zum Beispiel
   „Frohe Weihnachten!“. Ab und zu, etwa einmal pro Stunde, läuft ein Countdown durch, etwa „Silvester: noch 10 Tage“.
 - **„Willkommen zurück!“** – erscheint, wenn man nach langer Abwesenheit (über 16 Stunden) wieder da ist.
 - **Silvester** – in der letzten Minute des Jahres zählt die Wolke die Sekunden herunter, um Mitternacht gibt es ein
   Feuerwerk und „Frohes neues Jahr“.
 - **Vollmond** – bei Vollmond leuchtet der Halo silbern und „atmet“ langsam, solange das Mondbild zu sehen ist.
+
+### Der Wolke eine Nachricht schicken
+
+Die Wolke hat in Telegram einen eigenen Kontakt: **@BOTNAME** (den echten Namen trägt die Person ein, die die Wolke
+eingerichtet hat).
+
+1. In Telegram auf die Suche tippen, `BOTNAME` eingeben, den Kontakt öffnen und auf **Starten** tippen.
+2. Beim ersten Mal antwortet die Wolke mit einer Nummer, der Chat-ID. Erst wenn diese Nummer auf der Einstellungsseite
+   freigegeben ist (Abschnitt 7, „Nachrichten (Telegram)“, Knopf „Freigeben“), zeigt die Wolke die Nachrichten an.
+   Fremde können der Wolke also nichts schicken.
+3. Danach einfach schreiben:
+
+| Was man schreibt | Was die Wolke macht |
+| --- | --- |
+| Einen Text, z. B. `Schönen Abend!` | Läuft als Laufschrift, bis jemand auf den Ring tippt. Dann kommt „Gelesen um 19:42“ zurück. |
+| `/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!` | Zeigt den Text in diesem Zeitraum immer wieder zwischen Uhrzeit und Wetter. Ohne Uhrzeit gilt der ganze Tag. |
+| `/countdown 31.12. 23:59 Silvester` | Zeigt etwa einmal pro Stunde „Silvester: noch 7 Tage“, bis der Zeitpunkt da ist. |
+| `/liste` | Zeigt alles Gespeicherte mit Nummern. |
+| `/loeschen 2` oder `/loeschen alle` | Löscht Nummer 2 oder alles. |
+| `/hilfe` | Erklärt die Befehle. |
+
+Die Wolke schaut nur alle 10 Minuten bei Telegram nach. Bis eine Nachricht erscheint oder die Wolke antwortet, kann es
+also bis zu 10 Minuten dauern. Die Anzeige kennt nur Buchstaben, Zahlen, Satzzeichen und ä ö ü ß; Emojis fallen weg.
 
 ---
 
