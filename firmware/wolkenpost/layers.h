@@ -8,8 +8,9 @@
 //
 // Priorities as in the feature concept (implemented: Info, Warning, Telegram message, New Year's Eve, Telegram
 // countdown, Welcome back and the base rotation with Telegram period messages as an extra page; birthdays,
-// special days and news follow). New Year's Eve comes before the countdowns, so nothing cuts into its last minute.
-//   0 Info page (hold 10 s)   1 Warning   2 Message (Telegram)   3 Birthday   5 New Year's Eve   4 Countdown
+// special days and news follow). New Year's Eve (23:59 to 00:10) comes before messages and countdowns, so only the info
+// page and official warnings cut into it; a message waits until the show is over.
+//   0 Info page (hold 10 s)   1 Warning   5 New Year's Eve   2 Message (Telegram)   3 Birthday   4 Countdown
 //   6 Welcome back            7 Special day   8 News   9 Base rotation (period messages from Telegram as a page)
 #pragma once
 #include "config.h"

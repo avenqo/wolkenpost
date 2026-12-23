@@ -27,7 +27,7 @@ removes it. Messages from chats that are not allowed are never shown; the sender
 
 | Message to the bot | What the cloud does |
 | --- | --- |
-| Any text, e.g. `Schönen Abend!` | **Direct message.** Scrolls „Laufschrift: Durchläufe pro Anzeige“ times (default 2) as „Oma: Schönen Abend!“ (the chat's prefix) in the message colour while the halo breathes in the same colour, then again every 5 minutes, with as many run-throughs („Ungelesene Nachricht läuft alle“ in the web interface, 1–60 min). A tap while it scrolls marks it read: the sender gets „Gelesen um 19:42“. A tap while it waits between two runs shows it at once (still unread). Unread, it expires at 23:59 of the day it reached the cloud (local time) and the sender gets „Bis Tagesende nicht gelesen“. A new message starts a run at once; a run shows all waiting messages one after the other (at most 4 waiting). Double tap shows the last read message once more |
+| Any text, e.g. `Schönen Abend!` | **Direct message.** Scrolls „Laufschrift: Durchläufe pro Anzeige“ times (default 2) as „Oma: Schönen Abend!“ (the chat's prefix) in the message colour while the halo breathes in the same colour, then again every 5 minutes, with as many run-throughs („Ungelesene Nachricht läuft alle“ in the web interface, 1–60 min). A tap while it scrolls marks it read: the sender gets „Gelesen um 19:42“. A tap while it waits between two runs shows it at once (still unread). Unread, it expires at 23:59 of the day it reached the cloud (local time; on 31 Dec at 00:59 the next morning, because the New Year show holds it back) and the sender gets „Bis Tagesende nicht gelesen“. A new message starts a run at once; a run shows all waiting messages one after the other (at most 4 waiting). Double tap shows the last read message once more |
 | `/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!` (`/period` works too) | **Period message.** Within the period the text is an extra page of the normal rotation between clock, date and weather. A text that fits the display stays „Zeitraum-Nachricht ohne Laufschrift: Dauer“ seconds (web interface, default 15 s); a longer text scrolls through „Laufschrift: Durchläufe pro Anzeige“ times (default 2). Without a time the whole day counts (`/zeitraum 24.12. - 26.12. …`), a single date means only that day. Several period messages take turns |
 | `/countdown 31.12. 23:59 Silvester` | **Countdown.** Scrolls „Silvester: noch 7 Tage“ (as many run-throughs as above) about every 60 minutes (web interface „Intervall Countdown-Anzeige (ca.)“, at random up to a quarter earlier or later), on the last day „noch 5 Std. 20 Min.“. A new countdown shows about 10 s after it arrived. It disappears when the time is reached |
 | `/liste` (`/list`) | Lists everything stored, with numbers |
@@ -50,8 +50,9 @@ The web interface lists them with a „Löschen“ button each.
 ## Priorities
 
 Direct messages come right after official warnings: a warning interrupts a message, then the message continues.
-New Year's Eve (23:59 to 00:10) comes before countdowns, so no countdown cuts into the last minute; a warning or an
-unread direct message still can. Period messages are a
+New Year's Eve (23:59 to 00:10) comes before direct messages and countdowns, so only a warning (or the info page)
+cuts into the last minute and the fireworks; a message waits and runs right after the show. A tap during the show ends
+it, as before, and does not fetch a waiting message. Period messages are a
 page of the base rotation. While nobody is present the display is dark and messages wait; they show when someone
 comes. A tap that only wakes the dark display does not acknowledge the message.
 
@@ -61,7 +62,7 @@ comes. A tap that only wakes the dark display does not acknowledge the message.
   a restart; at most 5 × 20 updates per poll), command parsing, replies (`sendMessage`, queued, sent by the fetch task
   as soon as possible, up to 5 tries), the stored messages (`msgs` blob in namespace `tg`, an array of `TgMsg`; keep its
   layout), and expiry of period messages and countdowns.
-- `layers.cpp`: `MessageLayer` (priority 2), `CountdownLayer` (after New Year's Eve), and the page `MSG` in the base
+- `layers.cpp`: `MessageLayer` (priority 2, after New Year's Eve), `CountdownLayer` (after New Year's Eve), and the page `MSG` in the base
   rotation for period messages.
 - `display.cpp`: `fontClean()` turns any UTF-8 text into what the fonts can draw.
 - `settings.cpp`: `msgsecs`, `cdmin`, `msgrep`, `msgpass` and the colour `msg` (appended to the stored arrays).

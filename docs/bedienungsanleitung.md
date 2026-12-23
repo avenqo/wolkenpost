@@ -82,7 +82,8 @@ von selbst. Wenn nicht, siehe Abschnitt 8.
   „Frohe Weihnachten!“. Ab und zu, etwa einmal pro Stunde, läuft ein Countdown durch, etwa „Silvester: noch 10 Tage“.
 - **„Willkommen zurück!“** – erscheint, wenn man nach langer Abwesenheit (über 16 Stunden) wieder da ist.
 - **Silvester** – in der letzten Minute des Jahres zählt die Wolke die Sekunden herunter, um Mitternacht gibt es ein
-  Feuerwerk und „Frohes neues Jahr“.
+  Feuerwerk und „Frohes neues Jahr“. Nachrichten warten so lange und kommen danach; eine Nachricht vom 31.12. bleibt
+  deshalb bis 1 Uhr nachts.
 - **Vollmond** – bei Vollmond leuchtet der Halo silbern und „atmet“ langsam, solange das Mondbild zu sehen ist.
 
 ### Der Wolke eine Nachricht schicken

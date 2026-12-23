@@ -173,10 +173,19 @@ static time_t toEpoch(const When& w, int year, bool endOfDay) {
   return t.tm_mday == w.d ? e : 0;                 // 31.2. would roll over into March
 }
 
-static time_t dayEnd(time_t e) {                   // 23:59:59 local time of that day
+static bool newYearsEve(time_t e) {
+  struct tm t;
+  localtime_r(&e, &t);
+  return t.tm_mon == 11 && t.tm_mday == 31;
+}
+
+// When an unread direct message expires: 23:59:59 local time of that day. On New Year's Eve 00:59:59 of the
+// next day instead, because the New Year show (23:59 to 00:10) holds messages back; afterwards they still run.
+static time_t dayEnd(time_t e) {
   struct tm t;
   localtime_r(&e, &t);
   t.tm_hour = 23; t.tm_min = 59; t.tm_sec = 59; t.tm_isdst = -1;
+  if (newYearsEve(e)) { t.tm_mday++; t.tm_hour = 0; }   // mktime normalises 32.12. to 1.1. of the next year
   return mktime(&t);
 }
 
@@ -251,8 +260,12 @@ static void cmdDirect(int64_t chat, const char* from, const char* text) {
   m->end = dayEnd(m->start);
   saveMsgs();
   char buf[200];
-  snprintf(buf, sizeof buf, tr("\xF0\x9F\x93\xA8 Angekommen (Nr. %u). L\xC3\xA4uft bis heute 23:59 immer wieder auf der Wolke, bis jemand auf den Ring tippt.",
-                               "\xF0\x9F\x93\xA8 Delivered (no. %u). Scrolls on the cloud again and again until 23:59 today or until someone taps the ring."), m->num);
+  if (newYearsEve(m->start))
+    snprintf(buf, sizeof buf, tr("\xF0\x9F\x93\xA8 Angekommen (Nr. %u). L\xC3\xA4uft bis 1:00 Uhr nachts immer wieder auf der Wolke, bis jemand auf den Ring tippt. Von 23:59 bis 0:10 hat das Silvester-Feuerwerk Vorrang.",
+                                 "\xF0\x9F\x93\xA8 Delivered (no. %u). Scrolls on the cloud again and again until 1:00 at night or until someone taps the ring. From 23:59 to 0:10 the New Year show comes first."), m->num);
+  else
+    snprintf(buf, sizeof buf, tr("\xF0\x9F\x93\xA8 Angekommen (Nr. %u). L\xC3\xA4uft bis heute 23:59 immer wieder auf der Wolke, bis jemand auf den Ring tippt.",
+                                 "\xF0\x9F\x93\xA8 Delivered (no. %u). Scrolls on the cloud again and again until 23:59 today or until someone taps the ring."), m->num);
   queueReply(chat, buf);
 }
 

@@ -106,7 +106,7 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
   its state and resumes. The halo is asked separately in the same order; `main.cpp` crossfades it with the night light, which shows only
   while the display is off and it is dark.
   Priorities: 0 info, 1 warning, 2 greeting, 3 birthday, 4 countdown, 5 New Year's Eve, 6 welcome back,
-  7 special day, 8 news, 9 base rotation. Implemented: 0, 1, 2 (Telegram message), 4 (Telegram countdown, placed after 5),
+  7 special day, 8 news, 9 base rotation. Implemented: 0, 1, 2 (Telegram message, placed after 5), 4 (Telegram countdown, placed after 5),
   5, 6, 9 (with Telegram period messages as a page).
 - `display.cpp`: `fb[32*8]` and `halo[26]` are drawn at full intensity; `show(dispLevel, haloLevel)` applies the colour
   calibration, the levels and the current limit. Text: UTF-8 in, `BIG` 5 × 7 and `SMALL` 3 × 5 proportional fonts

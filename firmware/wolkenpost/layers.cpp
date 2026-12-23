@@ -732,7 +732,7 @@ static NewYearLayer   newYearLayer;
 static CountdownLayer countdownLayer;
 static WelcomeLayer   welcomeLayer;
 static BaseLayer      baseLayer;
-static Layer* const LAYERS[] = { &infoLayer, &warningLayer, &messageLayer, &newYearLayer, &countdownLayer,
+static Layer* const LAYERS[] = { &infoLayer, &warningLayer, &newYearLayer, &messageLayer, &countdownLayer,
                                  &welcomeLayer, &baseLayer };
 static Layer* current = nullptr;
 static Layer* lastMessage = nullptr;
@@ -805,7 +805,8 @@ Layer* layersDraw(uint32_t now) {
 void layersTap(uint32_t now) {
   (void)now;
   // A tap acknowledges what is on screen. Below the message layer it first brings a waiting message.
-  bool above = current == &infoLayer || current == &warningLayer || current == &messageLayer;
+  // During the New Year show a tap ends the show as before; a waiting message follows by itself.
+  bool above = current == &infoLayer || current == &warningLayer || current == &newYearLayer || current == &messageLayer;
   if (!above && messageLayer.showNow()) return;
   if (current) current->ack();
 }
