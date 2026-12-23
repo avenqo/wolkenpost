@@ -12,9 +12,10 @@ const SetNumInfo SET_NUM[SN_COUNT] = {
   { "fdisp",   "Anzeige an und aus",                       "ms", 100, 5000, DEF_FADE_MS },
   { "fpage",   "Seitenwechsel",                            "ms", 100, 5000, DEF_PAGE_FADE_MS },
   { "fhalo",   "Halo",                                     "ms", 100, 5000, DEF_HALO_FADE_MS },
-  { "msgsecs", "Zeitraum-Nachricht: Dauer pro Runde",      "s",   3, 120, DEF_MSG_SECS },
-  { "cdmin",   "Countdown: etwa alle",                     "min", 5, 720, DEF_COUNTDOWN_MIN },
+  { "msgsecs", "Zeitraum-Nachricht ohne Laufschrift: Dauer", "s",   3, 120, DEF_MSG_SECS },
+  { "cdmin",   "Countdown erscheint etwa alle",            "min", 5, 720, DEF_COUNTDOWN_MIN },
   { "msgrep",  "Ungelesene Nachricht läuft alle",          "min", 1, 60, DEF_MSG_REPEAT_MIN },
+  { "msgpass", "Laufschrift: Durchläufe pro Anzeige",      "×",   1, 10, DEF_MSG_PASSES },
 };
 
 const SetColInfo SET_COL[SC_COUNT] = {

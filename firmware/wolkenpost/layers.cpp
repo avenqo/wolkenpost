@@ -220,7 +220,7 @@ public:
   }
   void draw(uint32_t now) override {
     sc.draw(now, setCol(SC_MSG));
-    if (sc.passes < 1) return;
+    if (sc.passes < (replaying ? 1 : msgPasses())) return;
     if (replaying) { replaying = false; showing = 0; return; }
     pos++; showing = 0;                           // once through: the next waiting message, or the run ends
   }
@@ -295,7 +295,7 @@ public:
   }
   void draw(uint32_t now) override {
     sc.draw(now, setCol(SC_MSG));
-    if (sc.passes >= 1) on = false;
+    if (sc.passes >= msgPasses()) on = false;
   }
   void ack() override { on = false; }
   void replay() override { due = millis(); lastCheck = 0; }
@@ -697,7 +697,7 @@ public:
   void draw(uint32_t now) override {
     if (!pageStart) pageStart = now;
     bool expired = page != SETUP ? (int32_t)(now - pageStart) > (int32_t)duration(page) : setupText.passes >= 1;   // signed: a tap sets pageStart from millis(), after "now"
-    if (page == MSG && !msgFits && msgText.passes < 1) expired = false;   // a long text scrolls through at least once
+    if (page == MSG && !msgFits) expired = msgText.passes >= msgPasses();   // a scrolling text: run-throughs, not seconds
     if (expired || !available(page)) nextPage(now);
     if (!available(page)) { drawClock(); return; }    // nothing to show yet: "--:--"
     switch (page) {

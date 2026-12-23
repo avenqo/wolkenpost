@@ -205,8 +205,8 @@ Die Seite hat oben mehrere Reiter:
   unten) und der **Standort**. Der Standort ist schon eingerichtet; bitte nur ändern, wenn man umzieht, und dafür am
   besten Bescheid geben.
 - **Nachrichten** – wer der Wolke über Telegram schreiben darf, mit dem Namen, der vor seinen Nachrichten läuft, und was
-  gerade gespeichert ist. Darunter: wie lange eine Zeitraum-Nachricht zu sehen ist, wie oft ein Countdown kommt, wie oft
-  eine ungelesene Nachricht wiederkommt, und ihre Farbe.
+  gerade gespeichert ist. Darunter: wie oft eine Laufschrift pro Anzeige durchläuft (anfangs zweimal), wie oft eine ungelesene Nachricht
+  wiederkommt, wie oft ein Countdown erscheint, wie lange eine kurze Zeitraum-Nachricht zu sehen ist, und die Farbe.
 - **Seitenwechsel und Zeiten** – wie viele Sekunden Uhrzeit, Datum, Wetter, Raumtemperatur und Mond jeweils zu sehen
   sind (0 schaltet eine Seite ganz ab). Darunter, wie lange die Anzeige nach der letzten Bewegung an bleibt (Standard
   10 Minuten), nach wie vielen Stunden ohne Bewegung „Willkommen zurück!“ kommt (0 schaltet es ab), wie lange die Pause

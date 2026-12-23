@@ -296,7 +296,7 @@ const EN={
 'Token wirklich löschen? Die Wolke bekommt dann keine Nachrichten mehr.':'Really delete the token? The cloud then gets no more messages.',
 'Token sieht nicht richtig aus (Zahl:Zeichenfolge von @BotFather)':'The token does not look right (number:characters from @BotFather)',
 'Chat-IDs: Zahlen, mit Komma getrennt (höchstens 6)':'Chat IDs: numbers separated by commas (at most 6)','Nummer unbekannt':'Unknown number',
-'Antwort 401: Token falsch':'answer 401: wrong token','Zeitraum-Nachricht: Dauer pro Runde':'Period message: time per round','Countdown: etwa alle':'Countdown: about every',
+'Antwort 401: Token falsch':'answer 401: wrong token','Zeitraum-Nachricht ohne Laufschrift: Dauer':'Period message that fits without scrolling: time','Countdown erscheint etwa alle':'Countdown shows about every','Laufschrift: Durchläufe pro Anzeige':'Scrolling text: run-throughs each time',
 'Telegram abrufen alle':'Telegram checked every','Ungelesene Nachricht verfällt':'Unread message expires at','Ungelesene Nachricht läuft alle':'Unread message scrolls every'};
 const EN_RE=[[/^GitHub nicht erreichbar \((.*)\)$/,'GitHub not reachable ($1)'],[/^Download fehlgeschlagen \((.*)\)$/,'Download failed ($1)'],
  [/^Update nicht möglich: (.*)$/,'Update not possible: $1'],[/^Download abgebrochen \((\d+) von (\d+) Bytes\)$/,'Download aborted ($1 of $2 bytes)'],
@@ -462,7 +462,7 @@ $('pdef').onclick=()=>{drawPages(pg.defaults);$('psaved').textContent=T('Standar
 // ---------- further settings and fixed values ----------
 let st=null;
 // [title, keys, block]: each block is a box with its own save button in its tab; saving sends all values
-const SN_GROUPS=[['Zeiten',['disp','welcome','pause'],'time'],['Überblenden',['fdisp','fpage','fhalo'],'time'],['',['incold','inhot','outcold','outhot'],'temp'],['',['msgsecs','cdmin','msgrep'],'msg']];
+const SN_GROUPS=[['Zeiten',['disp','welcome','pause'],'time'],['Überblenden',['fdisp','fpage','fhalo'],'time'],['',['incold','inhot','outcold','outhot'],'temp'],['',['msgpass','msgrep','cdmin','msgsecs'],'msg']];
 const SC_GROUPS=[['',['night','text','cold','hot'],'col'],['Halo nach Wetter',['sun','clearn','partly','partlyn','cloudy','fog','rain','snow','thunder'],'col'],['Farbe',['msg'],'msg']];
 function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
 const blk=b=>document.querySelector(`.setblock[data-b="${b}"]`);
@@ -486,12 +486,12 @@ document.querySelectorAll('.setblock').forEach(bl=>{const b=bl.dataset.b,out=bl.
 // ---------- Telegram ----------
 let tg=null,tgFilled=false;
 const TGHELP={de:`<p><b>Nachricht:</b> einfach Text an den Bot schicken. Er läuft bis 23:59 desselben Tages immer wieder auf der Wolke (Abstand unter „Nachrichten“), bis jemand dabei auf den Ring tippt; dann meldet der Bot „Gelesen“. Tippen, während sie gerade nicht läuft, zeigt sie sofort.</p>
-<p><b>Zeitraum:</b> <code>/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!</code><br>Der Text kommt in diesem Zeitraum als eigene Seite zwischen Uhrzeit und Wetter (Dauer unter „Nachrichten“). Ohne Uhrzeit gilt der ganze Tag, ein Datum allein nur dieser Tag. Jahr nur, wenn nötig: <code>24.12.2027</code>.</p>
+<p><b>Zeitraum:</b> <code>/zeitraum 24.12. 18:00 - 26.12. 22:00 Frohe Weihnachten!</code><br>Der Text kommt in diesem Zeitraum als eigene Seite zwischen Uhrzeit und Wetter (Durchläufe und Dauer unter „Nachrichten“). Ohne Uhrzeit gilt der ganze Tag, ein Datum allein nur dieser Tag. Jahr nur, wenn nötig: <code>24.12.2027</code>.</p>
 <p><b>Countdown:</b> <code>/countdown 31.12. 23:59 Silvester</code><br>Zeigt etwa einmal pro Stunde „Silvester: noch 10 Tage“, am letzten Tag Stunden und Minuten. Danach verschwindet er.</p>
 <p><code>/liste</code> zeigt alles mit Nummer, <code>/loeschen 2</code> löscht Nummer 2, <code>/loeschen alle</code> alles. <code>/hilfe</code> erklärt es im Chat.</p>
 <p>Emojis kann die Matrix nicht anzeigen, sie fallen weg. Antworten des Bots kommen erst beim nächsten Abruf, also bis zu 10 Minuten später.</p>`,
 en:`<p><b>Message:</b> just send text to the bot. It scrolls on the cloud again and again until 23:59 that day (interval under “Messages”) until someone taps the ring while it runs; then the bot reports “Read”. A tap while it does not run shows it at once.</p>
-<p><b>Period:</b> <code>/period 24.12. 18:00 - 26.12. 22:00 Merry Christmas!</code><br>The text appears as its own page between clock and weather during this period (duration under “Messages”). Without a time the whole day counts, a single date means only that day. Add the year only when needed: <code>24.12.2027</code>. <code>/zeitraum</code> works too.</p>
+<p><b>Period:</b> <code>/period 24.12. 18:00 - 26.12. 22:00 Merry Christmas!</code><br>The text appears as its own page between clock and weather during this period (run-throughs and time under “Messages”). Without a time the whole day counts, a single date means only that day. Add the year only when needed: <code>24.12.2027</code>. <code>/zeitraum</code> works too.</p>
 <p><b>Countdown:</b> <code>/countdown 31.12. 23:59 New Year</code><br>Shows “New Year: 10 days to go” about once an hour, hours and minutes on the last day. Afterwards it disappears.</p>
 <p><code>/list</code> shows everything with numbers, <code>/delete 2</code> deletes number 2, <code>/delete all</code> everything. <code>/help</code> explains it in the chat.</p>
 <p>The matrix cannot show emojis, they are left out. The bot's replies only come with the next check, so up to 10 minutes later.</p>`};

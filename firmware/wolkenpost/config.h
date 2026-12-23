@@ -3,7 +3,7 @@
 #pragma once
 #include <Arduino.h>
 
-#define FW_VERSION "0.2.13"
+#define FW_VERSION "0.2.14"
 
 // ---------- pins (ESP32 DevKit, see hardware/wolke.kicad_sch) ----------
 const uint8_t PIN_MATRIX = 5;    // through 74AHCT125 gate A and R1
@@ -103,6 +103,7 @@ const uint8_t  TG_MAX_MSGS         = 8;                     // stored messages (
 const uint8_t  TG_MAX_DIRECT       = 4;                     // of these at most this many direct messages waiting
 const uint8_t  TG_MAX_CHATS        = 6;                     // allowed chat IDs
 const uint8_t  TG_NAME_LEN         = 24;                    // prefix per chat, with the final 0
+const int16_t  DEF_MSG_PASSES      = 2;                     // a scrolling message runs through this often each time it shows (web interface)
 const int16_t  DEF_MSG_REPEAT_MIN  = 5;                     // an unread direct message scrolls once this often (web interface)
 // An unread direct message expires at 23:59:59 local time of the day it arrived on the cloud.
 const int16_t  DEF_MSG_SECS        = 15;                    // period message: seconds per turn (web interface)
