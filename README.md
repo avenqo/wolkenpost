@@ -9,13 +9,13 @@ Family and friends send messages and countdowns through a Telegram bot; everythi
 web interface. It needs no server of its own and no MQTT at home. Greetings, birthdays and news feeds from a JSON
 file on a server are planned (see Roadmap).
 
-Made by [luchlabs.de](https://luchlabs.de). Target for the first release: **24 December 2026**.
+Made by [luchlabs.de](https://luchlabs.de). The first one was built as a gift for **24 December 2026**.
 
 ![Front](docs/images/vorschau.png)
 
 More detail: firmware in [`firmware/README.md`](firmware/README.md), updates over the air in [`docs/ota.md`](docs/ota.md),
-messages over Telegram in [`docs/telegram.md`](docs/telegram.md),
-wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient (German) in
+messages over Telegram in [`docs/telegram.md`](docs/telegram.md), colour calibration in
+[`docs/calibration.md`](docs/calibration.md), wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient (German) in
 [`docs/bedienungsanleitung.md`](docs/bedienungsanleitung.md).
 
 ## Status
@@ -24,12 +24,12 @@ wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient 
 | --- | --- |
 | Mechanics (front, base, grid, clamps, glued parts) | Front and base printed and joined with hot glue; the corrected frame and clamps are not in the STL files yet, see Open points |
 | Schematic | Complete (KiCad, rev 4); no PCB, wired by hand |
-| Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA), messages, period messages and countdowns over a Telegram bot. Web interface (http://wolkenpost.local) with location settings, colour calibration and signed updates from GitHub Releases on button press |
+| Firmware | Clock, date, indoor temperature, moon after sunset, presence, touch, New Year's Eve, welcome back, weather (Open-Meteo) with weather halo, official warnings (NINA), messages, period messages and countdowns over a Telegram bot. Web interface (http://wolkenpost.local) with all settings (location, brightness, times, colours, messages), colour calibration and signed updates from GitHub Releases on button press |
 | Server side (JSON, feeds) | Concept only |
 
 ## Conventions
 
-- Code, code comments, READMEs and docs are in English. Text shown on the display is German or English (the language setting of the web interface); NINA warnings are always German.
+- Code, code comments, READMEs and docs are in English; only the user manual is German. Text shown on the display is German or English (the language setting of the web interface); NINA warnings are always German.
 - Parts that are already printed (front and base) are not changed without asking first.
 - No personal data of the recipient in the repository (name, town, location keys, name of the Telegram bot).
   Those live only in the flash of the cloud, set in the web interface.
@@ -95,7 +95,7 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
 ```
 
 - Core arduino-esp32 4.0.0 (signed updates; `build_opt.h` defines `UPDATE_SIGN`). Libraries: Adafruit NeoPixel, OneWire, DallasTemperature, WiFiManager (tzapu), ArduinoJson 7.
-- Partition scheme **min_spiffs** (two 1.9 MB app slots) is required: the firmware is already well over 1.2 MB.
+- Partition scheme **min_spiffs** (two 1.9 MB app slots) is required: the firmware is about 1.5 MB, too large for the default scheme.
 - Serial monitor 115200 baud, `h` lists the commands.
 
 ### Architecture (`firmware/wolkenpost`)
@@ -105,9 +105,9 @@ arduino-cli upload  -b esp32:esp32:esp32:PartitionScheme=min_spiffs -p <port> fi
 - `layers.cpp`: display layers in priority order. The first active layer draws the display; an interrupted layer keeps
   its state and resumes. The halo is asked separately in the same order; `main.cpp` crossfades it with the night light, which shows only
   while the display is off and it is dark.
-  Priorities: 0 info, 1 warning, 2 greeting, 3 birthday, 4 countdown, 5 New Year's Eve, 6 welcome back,
-  7 special day, 8 news, 9 base rotation. Implemented: 0, 1, 2 (Telegram message, placed after 5), 4 (Telegram countdown, placed after 5),
-  5, 6, 9 (with Telegram period messages as a page).
+  Order in the code, highest first: info, warning, New Year's Eve, end of a countdown (last minute and greeting),
+  Telegram message, countdown, welcome back, base rotation (with Telegram period messages as a page). Still to come:
+  birthday, special day, news. The numbers in the comments of `layers.h` are those of the feature concept, not this order.
 - `display.cpp`: `fb[32*8]` and `halo[26]` are drawn at full intensity; `show(dispLevel, haloLevel)` applies the colour
   calibration, the levels and the current limit. Text: UTF-8 in, `BIG` 5 × 7 and `SMALL` 3 × 5 proportional fonts
   with ä ö ü ß °; other characters become `?` (`fontClean()` prepares outside text: plain quotes, no accents, no emojis). `Scroller` resumes without jumping.

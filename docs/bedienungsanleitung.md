@@ -139,7 +139,7 @@ aus. Während der Pause ist alles aus.
 
 **Bei einer neuen Nachricht** atmet der Halo grün, solange sie über die Anzeige läuft.
 
-**Bei einer Warnung** hat der Halo Vorrang und leuchtet in der Farbe der Warnung (siehe Abschnitt 5).
+**Bei einer Warnung** hat deren Farbe Vorrang vor dem Wetter (siehe Abschnitt 5).
 
 ---
 

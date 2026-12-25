@@ -20,7 +20,7 @@
 arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=min_spiffs firmware/wolkenpost
 ```
 
-The main firmware is about 1.5 MB (0.2.14), too large for the 1.25 MB app slot of the default scheme. The scheme above has
+The main firmware is about 1.5 MB (0.2.16), too large for the 1.25 MB app slot of the default scheme. The scheme above has
 two 1.9 MB slots, which leaves room for the features still to come and for updates over the air. The partition table
 can only be changed over USB. Calibration and layout in flash survive the change, because the NVS partition keeps its place;
 only "Erase All Flash Before Sketch Upload" would delete them.
@@ -69,13 +69,13 @@ public services, so every feature that needs them waits until the cloud is onlin
 | Soft changes | Page and message changes fade the old content out and the new one in (`PAGE_FADE_MS`, 0.6 s); when another layer takes over the halo, its colours crossfade (`HALO_FADE_MS`, 1.2 s) |
 | Presence | Display and halo fade in on motion or touch and fade out 10 min after the last one (web interface, tab „Seitenwechsel und Zeiten“). While the display is off and it is dark, the halo is a warm night light instead (crossfaded with the display fade); a weather warning while away takes precedence; during the 1 h pause everything stays off |
 | Welcome back | First motion after 16 h without motion: „Willkommen zurück!“ with a warm halo; the hours (0 = off) are set in the web interface |
-| New Year's Eve | 31 Dec 23:59: seconds countdown, halo fills up; at 00:00 fireworks and „Frohes neues Jahr“ until 00:10 |
+| New Year's Eve | 31 Dec 23:59: seconds countdown, halo fills up; at 00:00 fireworks and „Frohes neues Jahr“ until 00:10. Only warnings and the info page interrupt it; Telegram messages wait until it is over |
 | Full moon | Slow silver halo while the moon page shows, about ±1 day around full moon |
 | Indoor temperature | DS18B20 every 60 s, rounded to 0.5 °C. A correction (web interface section „Raumtemperatur“ or `toff`) is added to the reading and kept in flash (Preferences namespace `sens`); the page shows the raw and the corrected value |
 | Light | Four brightness points map the smoothed LDR value (0–4095) to a level for the matrix and one for the halo, linear in between; below the night threshold (with hysteresis) the halo uses the night level and shows no thunder flashes, and while the display is off it is a warm night light. Set in the web interface (section „Helligkeit“, with the live sensor value and a „jetzt“ button per point) and kept in flash (Preferences namespace `light`); `config.h` only holds the defaults |
 | Touch | Tap: acknowledge the message, or next page. Double tap: show the last message again. Hold 3 s: everything off for 1 h, settable in the web interface (a tap ends it). Hold 10 s: info page (Wi-Fi, IP, version, whether location and regional key are set). A bar on the bottom row shows how long the touch has been held. After power-on the IP address scrolls by twice as soon as the Wi-Fi is connected |
 | Wi-Fi | First start opens the hotspot „Wolke-Setup“ for choosing the network. Without a connection for 3 min the hotspot opens again for 5 min, then the saved network is tried again |
-| Messages (Telegram) | A Telegram bot, polled every 10 min: plain text scrolls every few minutes (web interface) until tapped while it runs, until 23:59 that day (the sender gets „read“), with a prefix per chat, `/zeitraum` adds a page to the rotation for a period, `/countdown` shows „noch N Tage“ about hourly, more often at the end, the last minute in seconds and at zero a greeting with fireworks. Token and allowed chat IDs are set in the web interface and kept only in flash. Details: [`../docs/telegram.md`](../docs/telegram.md) |
+| Messages (Telegram) | A Telegram bot, polled every 10 min: plain text scrolls every few minutes (web interface) until tapped while it runs, until 23:59 that day (31 Dec: 00:59 the next morning; the sender gets „read“), with a prefix per chat, `/zeitraum` adds a page to the rotation for a period, `/countdown` shows „noch N Tage“ about hourly, more often at the end, the last minute in seconds and at zero a greeting with fireworks. Token and allowed chat IDs are set in the web interface and kept only in flash. Details: [`../docs/telegram.md`](../docs/telegram.md) |
 | Calibration | Module layout and colour calibration come from flash, as saved by `hardware_test` or (gains and colours) in the web interface; how-to in [`../docs/calibration.md`](../docs/calibration.md) |
 | Current limit | 3 A for matrix and halo together, after calibration |
 

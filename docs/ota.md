@@ -298,10 +298,11 @@ cloud keeps running 0.2.0. Press *Update installieren* again, or note the messag
 ### 7. Afterwards
 
 - Keep the releases; the next real release simply gets a higher number (0.2.2, 0.3.0, ...).
-- Before giving the cloud away: install the newest release, set the recipient's location in the web interface, and
-  tell the recipient the address http://wolkenpost.local and what the blue pixel means.
+- Before giving the cloud away: install the newest release, set the recipient's location and the language (German for
+  the German manual; a new cloud starts in English) in the web interface, and tell the
+  recipient the address http://wolkenpost.local and what the blue pixel means.
 
-## Test plan before Christmas
+## Test plan (December 2026)
 
 The update from 0.2.0 to 0.2.1 over the air (steps 1 to 3) worked on 19 Dec 2026. No results are recorded for steps 4 to 7.
 
@@ -309,7 +310,7 @@ The update from 0.2.0 to 0.2.1 over the air (steps 1 to 3) worked on 19 Dec 2026
 2. Publish 0.2.1 as described above: within a minute after *Jetzt prüfen* the page shows it, and the blue pixel appears.
 3. *Update installieren*: progress on the page and the display, restart, page shows 0.2.1, serial shows
    `[ota] new firmware confirmed`.
-4. Upload the plain `build/wolkenpost.ino.bin` (unsigned) in the browser: rejected, old version stays.
+4. Upload the plain, unsigned `firmware/wolkenpost/build/esp32.esp32.esp32/wolkenpost.ino.bin` in the browser: rejected, old version stays.
 5. Upload `dist/wolkenpost-0.2.1.bin` in the browser: accepted (same version is fine over upload).
 6. Pull the power during a download: the old version still runs.
 7. Optional: a test build that never calls `WiFi.begin()`, signed and uploaded: after 10 minutes it is back on the
