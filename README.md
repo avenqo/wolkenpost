@@ -46,7 +46,7 @@ messages over Telegram in [`docs/telegram.md`](docs/telegram.md), colour calibra
 | GL5528 LDR + 10 kΩ | Ambient light |
 | DS18B20 + 4.7 kΩ | Indoor temperature, on a short lead outside the cloud |
 | TTP223 module | Touch spot behind the front |
-| 5 V supply, 4–6 A, 5 A fuse, 1000 µF capacitor | Firmware limits LED current to 3 A |
+| 5 V supply, 2 A, 5 A fuse, 1000 µF capacitor | Firmware limits LED current to 3 A |
 
 ### Pin map (fixed)
 
