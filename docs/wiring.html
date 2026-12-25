@@ -76,7 +76,7 @@ b { font-weight: 600; }
     <!-- PSU -->
     <rect class="blk" x="20" y="46" width="110" height="88" rx="5"/>
     <text class="tb" x="75" y="84" text-anchor="middle">PSU</text>
-    <text class="ts" x="75" y="104" text-anchor="middle">5 V ⎓ 4–6 A</text>
+    <text class="ts" x="75" y="104" text-anchor="middle">5 V ⎓ 2 A</text>
     <text class="tv5" x="120" y="66" text-anchor="end">+</text>
     <text class="tg" x="120" y="126" text-anchor="end">−</text>
 
@@ -302,7 +302,7 @@ b { font-weight: 600; }
         <thead><tr><th>Part</th><th>Value / type</th><th>Note</th></tr></thead>
         <tbody>
           <tr><td class="m">U2</td><td>ESP32 DevKit (WROOM-32D), 52 × 28.8 mm</td><td>in the holder above the display, cable ties</td></tr>
-          <tr><td>PSU</td><td>5 V, 4–6 A</td><td>barrel jack or screw terminals</td></tr>
+          <tr><td>PSU</td><td>5 V, 2 A</td><td>barrel jack or screw terminals</td></tr>
           <tr><td class="m">F1</td><td>Fuse 5 A</td><td>automotive blade fuse with holder</td></tr>
           <tr><td class="m">C1</td><td>Electrolytic 1000 µF, 16 V</td><td>mind the polarity</td></tr>
           <tr><td class="m">U1, C2</td><td>74AHCT125 (DIP-14), 100 nF</td><td>Level shifter 3.3 → 5 V</td></tr>
@@ -330,7 +330,7 @@ b { font-weight: 600; }
       <li><b>Level shifter U1.</b> The prototype ran one module without it. With four modules, the strip and longer leads it is the safe choice. Without U1, GPIO 5 and GPIO 18 go straight to R1 and R2. Place C2 as close as possible to pins 14 and 7. Unused gates 3 and 4: inputs and OE to GND.</li>
       <li><b>DS18B20 outside the cloud.</b> LEDs and ESP warm the inside by several kelvin. Lead the sensor 10–15 cm through the cable notch of the base so it hangs below the cloud against the wall. Put R5 (4.7 kΩ) between DQ and 3.3 V near the ESP.</li>
       <li><b>TTP223 behind the front.</b> The module sits in its holder at the bottom centre, sensor pad facing forward. As delivered, I/O is high while touched (pads A and B open). Most modules ship without the Cs capacitor, which is maximum sensitivity. If it triggers on its own, a few pF at Cs make it less sensitive.</li>
-      <li><b>Limit current in the firmware.</b> All 282 LEDs at full white would need about 17 A on paper. The firmware limits to 3 A, which suits a 4 A supply.</li>
+      <li><b>Limit current in the firmware.</b> All 282 LEDs at full white would need about 17 A on paper. The firmware limits its estimate to 3 A; measured on the built cloud, that is 1.9 A with all LEDs white, just within the 2 A supply. In normal use it draws 0.7 A at brightness 14 and less than 1 A at 60.</li>
       <li><b>USB and PSU at the same time.</b> Many boards separate USB and the 5V pin with a diode, but not all. If in doubt, unplug the PSU while flashing.</li>
       <li><b>Wire gauges.</b> 0.75 mm² from the PSU to the distribution block, 0.5 mm² to modules and strip, 0.14–0.25 mm² for data and sensors.</li>
     </ol>

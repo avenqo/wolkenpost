@@ -34,23 +34,24 @@ only "Erase All Flash Before Sketch Upload" would delete them.
 ### Maximum load
 
 `max` lights all 256 matrix LEDs and all 26 halo LEDs in plain white and lets the current limit choose the brightness,
-exactly like the main firmware: the estimate stays at the 3 A budget (`MAX_MA`), which is the most the finished cloud
-can ever draw for its LEDs. Calibration gains are ignored, so it is the true worst case at that budget. Use it to check
+exactly like the main firmware: the estimate stays at the 3 A budget (`MAX_MA`), the upper limit for the LEDs of the
+finished cloud (measured: 1.9 A, see below). Calibration gains are ignored, so it is the true worst case at that budget. Use it to check
 the supply, the 5 A fuse, the wiring (warm leads or connectors, voltage drop at the far module) and the heat inside the
 cloud, and to tune the current estimate.
 
 | Command | Action |
 | --- | --- |
 | `max` | All LEDs full white at the firmware budget of 3000 mA (brightness 91/255 with `MA_PER_CH` 9) |
-| `max 4000` | The same with another budget, 500–4500 mA; above 3000 mA it warns, because the main firmware never goes there |
+| `max 4000` | The same with another budget, 500–4500 mA; above 3000 mA it warns, because the main firmware never goes there. Not with the 2 A supply: 3000 mA already draws 1.9 A |
 | `0`, any test, touch | End it early; it switches itself off after 60 s |
 
 The serial monitor prints the brightness and the estimated LED current. To tune the estimate, measure at the 5 V
 supply once with `max` and once with `0` (all off), then set `MA_PER_CH` in `wolkenpost/config.h` and in
 `hardware_test.ino` to `MA_PER_CH × (max − off) / (estimate − idle)`; the printout gives the factor and the divisor.
 Measured on the built cloud (Dec 2026, `MA_PER_CH` 20 then): 1.34 A with `max` at brightness 40, 0.18 A all off
-(Wi-Fi off), so 1.16 A for 2654 mA estimated: 8.7 mA per channel, set to 9. With 9 the firmware may now really draw
-close to its 3 A budget; the main firmware adds about 0.1 A average for Wi-Fi. There is no mode without a limit on
+(Wi-Fi off), so 1.16 A for 2654 mA estimated: 8.7 mA per channel, set to 9. With 9, `max` at
+brightness 91 draws 1.9 A instead of the estimated 3 A, probably because of voltage drop; the main firmware adds about
+0.1 A average for Wi-Fi. In normal use the cloud draws 0.7 A at brightness 14 and less than 1 A at 60. There is no mode without a limit on
 purpose: all 282 LEDs at full white would draw about 7.5 A by this measurement (17 A by the datasheet), beyond the supply and the fuse.
 
 Always run it on the 5 V supply, never on USB alone.
