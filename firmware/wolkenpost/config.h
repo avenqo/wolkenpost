@@ -3,7 +3,7 @@
 #pragma once
 #include <Arduino.h>
 
-#define FW_VERSION "0.2.16"
+#define FW_VERSION "0.2.17"
 
 // ---------- pins (ESP32 DevKit, see hardware/wolke.kicad_sch) ----------
 const uint8_t PIN_MATRIX = 5;    // through 74AHCT125 gate A and R1
@@ -23,7 +23,7 @@ const uint8_t DEFAULT_MODULE_ORDER[MODULES] = {3, 2, 1, 0};
 const uint8_t DEFAULT_MODULE_ROT[MODULES]   = {2, 2, 2, 2};
 
 // ---------- current limit ----------
-const uint16_t MAX_MA    = 3000;  // 5 V supply budget for matrix + halo
+const uint16_t MAX_MA    = 2000;  // budget for matrix + halo (estimated), for the 2 A supply
 const uint8_t  MA_PER_CH = 9;     // measured on the built cloud with "max" in the hardware test (Dec 2026: 8.7); datasheet worst case 20
 
 // ---------- presence and touch ----------

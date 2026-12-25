@@ -22,7 +22,7 @@
     + / -   brightness       a   run tests 1–7 automatically       h   help
 
   Maximum load (worst case for supply, fuse, wiring and heat):
-    max        matrix and halo full white, limited to the firmware's current budget (MAX_MA, 3 A)
+    max        matrix and halo full white, limited to the firmware's current budget (MAX_MA, 2 A)
     max 4000   the same with another budget, 500..4500 mA (the supply fuse is 5 A)
   Calibration gains are ignored, so this is the highest current the LEDs can draw within that budget.
   The printout explains how to tune MA_PER_CH from two readings at the supply (max and 0).
@@ -68,7 +68,7 @@ const uint8_t  MODULES   = 4;
 const uint8_t  W = 8 * MODULES, H = 8;
 const uint16_t MATRIX_LEDS = W * H;
 const uint16_t HALO_LEDS   = 26;
-const uint16_t MAX_MA      = 3000;   // current limit for matrix + halo together (5 V supply)
+const uint16_t MAX_MA      = 2000;   // current limit for matrix + halo together (2 A supply), keep equal to firmware/wolkenpost/config.h
 const uint16_t MA_PER_CH   = 9;      // estimate per colour channel at full level, keep equal to firmware/wolkenpost/config.h
 const uint16_t MAXLOAD_MIN_MA = 500, MAXLOAD_MAX_MA = 4500;   // budgets allowed for "max <mA>", below the 5 A fuse
 const uint32_t MAXLOAD_MS  = 60000;  // the max load test switches itself off after this time

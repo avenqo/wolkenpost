@@ -46,7 +46,7 @@ messages over Telegram in [`docs/telegram.md`](docs/telegram.md), colour calibra
 | GL5528 LDR + 10 kΩ | Ambient light |
 | DS18B20 + 4.7 kΩ | Indoor temperature, on a short lead outside the cloud |
 | TTP223 module | Touch spot behind the front |
-| 5 V supply, 2 A, 5 A fuse, 1000 µF capacitor | Measured on the built cloud: 0.7 A at brightness 14, less than 1 A at 60; at most 1.9 A in the maximum load test (all LEDs white) |
+| 5 V supply, 2 A, 5 A fuse, 1000 µF capacitor | Measured on the built cloud: 0.7 A at brightness 14, less than 1 A at 60. The firmware limits the LEDs to an estimated 2 A |
 
 ### Pin map (fixed)
 
