@@ -16,7 +16,7 @@ Made by [luchlabs.de](https://luchlabs.de). The first one was built as a gift fo
 More detail: firmware in [`firmware/README.md`](firmware/README.md), updates over the air in [`docs/ota.md`](docs/ota.md),
 messages over Telegram in [`docs/telegram.md`](docs/telegram.md), colour calibration in
 [`docs/calibration.md`](docs/calibration.md), wiring in [`docs/wiring.html`](docs/wiring.html), user manual for the recipient (German) in
-[`docs/bedienungsanleitung.md`](docs/bedienungsanleitung.md).
+[`docs/Wolkenpost-Bedienungsanleitung.docx`](docs/Wolkenpost-Bedienungsanleitung.docx) (Word or Pages).
 
 ## Status
 
@@ -78,7 +78,7 @@ firmware/    wolkenpost: main firmware; hardware_test: checks every LED and sens
              tools/release.sh: builds, signs and publishes a release
 logo/        Wolkenpost logo as PNG (all rights reserved), gen_signatur.py, Nunito font (SIL OFL)
 docs/        ota.md (updates and releases), telegram.md (messages over Telegram), calibration.md (colour calibration how-to),
-             bedienungsanleitung.md (user manual, German), wiring page and images
+             Wolkenpost-Bedienungsanleitung.docx (user manual, German), wiring page and images
 calibration.txt  first calibration values of the built cloud (`p` and `x` lines, 18 Dec 2026), as an example
 ```
 
@@ -235,6 +235,7 @@ Electronic parts are listed in [`docs/wiring.html`](docs/wiring.html). In additi
 
 | What | How |
 | --- | --- |
+| User manual as PDF | The .docx is the only source. Install `logo/fonts/Nunito-Regular.ttf` and `Nunito-Bold.ttf`, open it in Word or Pages, replace `@BOTNAME` by the name of the bot, export as PDF. Keep that copy and the PDF out of the repository |
 | STL files | OpenSCAD 2021+: `openscad -o 3d/front.stl -D 'teil="front"' 3d/wolke.scad` |
 | Schematic | `python3 hardware/gen_sch.py` (needs the KiCad symbol libraries; set `KICAD_SYMBOL_DIR` if not found) |
 | Logo outlines for the sign | `pip install fonttools brotli shapely numpy`, then `python3 logo/gen_signatur.py` (writes `3d/signatur_2d.scad`) |

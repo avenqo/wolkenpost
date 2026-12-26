@@ -7,8 +7,8 @@ Family and friends can write to the cloud through a Telegram bot. The cloud asks
 
 1. In Telegram, write `/newbot` to [@BotFather](https://t.me/BotFather), choose a name and a user name ending in `bot`.
    BotFather answers with a token like `123456789:AAH…`.
-   The repository is public, so the bot's user name stays out of it: the user manual says `@BOTNAME`, and only
-   the printed copy for the recipient carries the real name.
+   The repository is public, so the bot's user name stays out of it: the user manual
+   (`Wolkenpost-Bedienungsanleitung.docx`) says `@BOTNAME`, and only the printed copy for the recipient carries the real name.
 2. Open the web interface (http://wolkenpost.local), tab „Nachrichten“, section „Nachrichten (Telegram)“, paste the token and press
    „Speichern“. The status line then shows the bot's name. „Jetzt abrufen“ asks Telegram at once instead of waiting.
 3. Everyone who should be able to write sends any message to the bot. The bot answers with their chat ID, and the
