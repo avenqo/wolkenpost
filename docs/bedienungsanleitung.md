@@ -1,5 +1,7 @@
 # Wolkenpost – Bedienungsanleitung
 
+Stand: Version 0.2.17
+
 Die Wolkenpost ist eine leuchtende Wolke für die Wand. Sie zeigt die Uhrzeit, das Datum, das Wetter und die
 Temperatur im Raum. Bei Unwetter oder anderen amtlichen Warnungen meldet sie sich von selbst. Ein Lichtkranz rund um
 die Wolke, der **Halo**, zeigt mit seiner Farbe das Wetter an.
@@ -14,7 +16,7 @@ Die Wolke braucht keine Pflege. Sie stellt sich selbst ein und holt sich Uhrzeit
 2. Das Netzteil in die Steckdose stecken. Die Wolke hat keinen Schalter, sie startet sofort.
 3. Beim ersten Start muss die Wolke einmal mit dem WLAN verbunden werden (siehe Abschnitt 2).
 
-Bitte nur das mitgelieferte Netzteil verwenden. Ein Handy-Ladegerät ist zu schwach.
+Ein Netzteil liegt nicht bei. Empfohlen wird ein Netzteil mit 5 Volt und mindestens 2 A.
 
 ---
 
